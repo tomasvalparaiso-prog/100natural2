@@ -3810,7 +3810,7 @@ async function plocPagar(cliId, valor) {
   if (!ps.length) return;
   PLOC.ocupado = cliId; renderPloc(); let n = 0, m = 0;
   for (const p of ps) {
-    const datos = valor ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: nom, ...(p.pagoCliente ? { pagoCliAdm: false } : { pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: nom + " (administrador)", pagoCliAdm: true }), pagoMarcadoAdm: true }
+    const datos = valor ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: nom, pagoAuto: false, ...(p.pagoCliente ? { pagoCliAdm: false } : { pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: nom + " (administrador)", pagoCliAdm: true }), pagoMarcadoAdm: true }
       : { pagoAdmin: false, pagoAdminEn: 0, pagoAdminPor: "", ...(p.pagoCliAdm ? { pagoCliente: false, pagoClienteEn: 0, pagoClientePor: "" } : {}), pagoCliAdm: false, pagoMarcadoAdm: false };
     try { await conReintento(() => S.db.doc("pedidos/" + p.id).update(datos)); Object.assign(p, datos); n++; m += plocM(p); } catch (e) { console.warn("ploc pagar", p.id, e); }
   }
@@ -6009,7 +6009,7 @@ const esEfectivo = p => p.pago === "Efectivo";
 const segOk = p => esEfectivo(p) ? !!(p.pagoRep || p.pagoAdmin) : !!p.pagoAdmin;
 const segQuien = p => esEfectivo(p) ? "repartidor" : "administrador";
 const pagado = p => !!(p.pagoCliente && segOk(p));
-const pagoChipsHTML = p => `<span class="pago-chips"><span class="pc ${p.pagoCliente ? "ok" : ""}">${p.pagoCliente ? "Cliente confirmó" + (p.pagoClientePor ? " · " + esc(p.pagoClientePor) : "") : "Falta cliente"}</span><span class="pc ${segOk(p) ? "ok" : ""}">${esEfectivo(p) ? (p.pagoRep ? "Repartidor confirmó" + (p.pagoRepPor ? " · " + esc(p.pagoRepPor) : "") : p.pagoAdmin ? "Administrador confirmó" : "Falta repartidor") : p.pagoAdmin ? "Administrador confirmó" : "Falta administrador"}</span></span>`;
+const pagoChipsHTML = p => `<span class="pago-chips"><span class="pc ${p.pagoCliente ? "ok" : ""}">${p.pagoCliente ? "Cliente confirmó" + (p.pagoClientePor ? " · " + esc(p.pagoClientePor) : "") : "Falta cliente"}</span><span class="pc ${segOk(p) ? "ok" : ""}">${esEfectivo(p) ? (p.pagoRep ? "Repartidor confirmó" + (p.pagoRepPor ? " · " + esc(p.pagoRepPor) : "") : p.pagoAdmin ? "Administrador confirmó" : "Falta repartidor") : p.pagoAdmin ? (p.pagoAuto ? "🤖 Confirmado automático · comprobante revisado" : "Administrador confirmó" + (p.pagoAdminPor ? " · " + esc(p.pagoAdminPor) : "")) : "Falta administrador"}</span></span>`;
 const pagoEstadoHTML = p => `<div class="pago-estado ${pagado(p) ? "pag" : p.pagoCliente || segOk(p) ? "conf" : "pend"}"><span class="pe-lbl">Pago</span><b>${pagado(p) ? "Pagado" : p.pagoCliente ? `Por confirmar (falta ${segQuien(p)})` : segOk(p) ? "Por confirmar (falta cliente)" : "Pendiente de pago"}</b>${p.pago ? `<small>${esc(p.pago)}</small>` : ""}${p.comprobante ? `<small>📎 Con comprobante</small>` : ""}</div>`;
 const pagoEstHTML = (act, actual, nPend, mPend, nPag, mPag) => `<div class="pago-est" role="group" aria-label="Estado de pago">
     <button type="button" class="pe-pend" data-act="${act}" data-e="pend" aria-pressed="${actual !== "pag"}"><span>Pendiente de pago</span><b>${fmtN(nPend)}</b><small>${clp(mPend)}</small></button>
@@ -6653,6 +6653,7 @@ async function pagarConComprobante(id, btn) {
   }
   S.pagoForm = null; S.compSel = null;
   await marcarPago("cliente", id, true, btn);
+  if (sel) { const p = S.pedidos.find(x => x.id === id); compAutoPago([id], sel.data, p && p.total); }
 }
 async function marcarPagoCli(id, valor, btn) {
   const c = S.ses.cliente;
@@ -6668,6 +6669,7 @@ async function marcarPagoCli(id, valor, btn) {
     }
     await conReintento(() => S.db.doc("pedidos/" + id).update(datos));
     const p = S.pedidos.find(x => x.id === id); if (p) Object.assign(p, datos);
+    if (sel && p) compAutoPago([id], sel.data, p.total);
     S.pagoForm = null; S.compSel = null;
     toast(!valor ? "Confirmación de pago quitada." : p && pagado(p) ? `Pedido pagado: confirmaron tú y el ${p ? segQuien(p) : "administrador"}.` : `Marcaste el pedido como pagado${sel ? " y adjuntaste el comprobante" : ""}. Falta la confirmación del ${p ? segQuien(p) : "administrador"}.`);
     renderListas();
@@ -14611,7 +14613,7 @@ function pedAdmCardHTML(p, o) {
       ${o && o.sinFac ? "" : facturaHTML(p)}${o && o.sinFac ? `<div class="ult-acc">` : ""}${delPedHTML(p)}
       ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-prio">${prioBtnHTML(p)}</div>` : ""}
       ${o.rep && S.ses.admin ? (S.repPed === p.id && S.repF ? repPedHTML(p) : S.repHoy === p.id ? repHoyHTML(p) : `<div class="acciones rep-ped-acc"><button type="button" class="btn chico rep-ped-btn" data-act="rep-hoy" data-id="${esc(p.id)}">🔁 Repetir pedido hoy</button></div>`) : ""}
-      ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-pago">${pagado(p) ? `<span class="ult-pagado">✅ Pagado${p.pagoAdminPor ? ` · ${esc(p.pagoAdminPor)}` : ""}</span>${p.pagoMarcadoAdm ? `<button type="button" class="link" data-act="ult-despagar" data-id="${esc(p.id)}">Deshacer</button>` : ""}` : `<button type="button" class="btn chico ult-pagar" data-act="ult-pagar" data-id="${esc(p.id)}">💰 Marcar como pagado</button>`}</div>` : ""}${o && o.sinFac ? `</div>` : ""}
+      ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-pago">${pagado(p) ? `<span class="ult-pagado">✅ Pagado${p.pagoAdminPor ? ` · ${p.pagoAuto ? "🤖 " : "👤 "}${esc(p.pagoAdminPor)}` : ""}${p.pagoAdminEn ? ` · ${esc(fmtFecha(ymd(new Date(p.pagoAdminEn))))} ${esc(new Date(p.pagoAdminEn).toTimeString().slice(0, 5))}` : ""}</span>${p.pagoMarcadoAdm ? `<button type="button" class="link" data-act="ult-despagar" data-id="${esc(p.id)}">Deshacer</button>` : ""}` : `<button type="button" class="btn chico ult-pagar" data-act="ult-pagar" data-id="${esc(p.id)}">💰 Marcar como pagado</button>`}</div>` : ""}${o && o.sinFac ? `</div>` : ""}
     </article>`;
   }
 /* ---------- Administrador · Repetir pedido (mismo cliente y productos, con fecha nueva y cantidades editables) ---------- */
@@ -15498,7 +15500,7 @@ async function ultPagar(id, valor, btn) {
   if (!S.db || !(S.portal === "admin" && S.ses.admin)) return;
   const p = S.pedidos.find(x => x.id === id); if (!p) return;
   const nom = (quienAdm() || {}).nombre || "Administrador";
-  const datos = valor ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: nom, ...(p.pagoCliente ? { pagoCliAdm: false } : { pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: nom + " (administrador)", pagoCliAdm: true }), pagoMarcadoAdm: true }
+  const datos = valor ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: nom, pagoAuto: false, ...(p.pagoCliente ? { pagoCliAdm: false } : { pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: nom + " (administrador)", pagoCliAdm: true }), pagoMarcadoAdm: true }
     : { pagoAdmin: false, pagoAdminEn: 0, pagoAdminPor: "", ...(p.pagoCliAdm ? { pagoCliente: false, pagoClienteEn: 0, pagoClientePor: "" } : {}), pagoCliAdm: false, pagoMarcadoAdm: false };
   ocupar(btn, true, "Guardando…");
   try {
@@ -19232,6 +19234,7 @@ async function loteConfirmar(btn) {
       try { await conReintento(() => S.db.doc("pedidos/" + p.id).update(datos)); Object.assign(p, datos); ok++; } catch (_) {}
     }
     S.compCache[lid] = { data: c.data, nombre: c.nombre };
+    compAutoPago(x.ps.filter(p => p.compLote === lid).map(p => p.id), c.data, x.ps.filter(p => p.compLote === lid).reduce((s, p) => s + (Number(p.total) || 0), 0));
     S.pagoLote = null; S.loteComp = null;
     toast(ok === x.ps.length ? `Pago enviado: ${ok} ${ok === 1 ? "pedido marcado" : "pedidos marcados"} como pagados. Falta la confirmación del administrador.` : `Se marcaron ${ok} de ${x.ps.length} pedidos. Revisa los que faltan.`);
   } catch (e) { toast(msgError(e)); }
@@ -19487,6 +19490,21 @@ async function ocrVerificar(id) {
     if (c.lote && Array.isArray(c.pedidos)) for (const o of S.pedidos) if (o.id !== id && c.pedidos.includes(o.id) && !o.compVerif) { o.compVerif = v; S.db.doc("pedidos/" + o.id).update({ compVerif: v }).catch(() => {}); }
   } catch (e) { toast(/cargar el lector/.test(e.message) ? e.message + ". Revisa la conexión." : "No se pudo leer el comprobante."); }
   finally { delete OCR.en[id]; refrescarComp(); }
+}
+/* Clientes: al adjuntar el comprobante se lee el monto automáticamente; si coincide con el total, el pago queda confirmado solo
+   (en la ficha del pedido el administrador ve «Pagado · 🤖 Automático (comprobante revisado)»; si lo marca él, aparece su nombre). */
+async function compAutoPago(ids, data, esperado) {
+  ids = (ids || []).filter(Boolean); if (!ids.length || !data || !S.db) return;
+  esperado = Math.round(Number(esperado) || 0); if (!esperado) return;
+  try {
+    const T = await ocrLib(), r = await T.recognize(data, "spa"), ms = ocrMontos(r && r.data && r.data.text);
+    const igual = ms.find(x => x.n === esperado), mejor = igual || ms.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
+    const v = { ok: !!igual, monto: mejor ? mejor.n : null, esperado, lote: ids.length > 1, en: Date.now(), auto: true };
+    const datos = Object.assign({ compVerif: v }, igual ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true } : {});
+    for (const id of ids) { try { await conReintento(() => S.db.doc("pedidos/" + id).update(datos)); const p = (S.pedidos || []).find(x => x.id === id); if (p) Object.assign(p, datos); } catch (_) {} }
+    toast(igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
+    try { renderListas(); } catch (_) {}
+  } catch (_) { /* si no se puede leer, el administrador lo revisa como siempre */ }
 }
 function compVerifHTML(p) {
   if (S.portal !== "admin" || !p.comprobante) return "";
