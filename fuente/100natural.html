@@ -6604,7 +6604,7 @@ function pagoPedidoCliHTML(p) {
 }
 function compLinkHTML(p) {
   if (!p.comprobante) return "";
-  return `<button type="button" class="link comp-ver" data-act="comp-ver" data-id="${esc(p.id)}">${S.compVer[p.id] ? "Ocultar comprobante" : "Ver comprobante"}</button>${S.compVer[p.id] ? compVistaHTML(p.id) : ""}`;
+  return `<button type="button" class="link comp-ver" data-act="comp-ver" data-id="${esc(p.id)}">${S.compVer[p.id] ? "Ocultar comprobante" : "Ver comprobante"}</button>${typeof compVerifHTML === "function" ? `<span class="cv">${compVerifHTML(p)}</span>` : ""}${S.compVer[p.id] ? compVistaHTML(p.id) : ""}`;
 }
 function compVistaHTML(id) {
   const c = S.compCache[id];
@@ -6622,6 +6622,7 @@ async function verComprobante(id) {
   try { const s = await conReintento(() => S.db.doc("comprobantes/" + did).get()); S.compCache[id] = s.exists ? (s.data() || {}) : {}; if (did !== id) S.compCache[did] = S.compCache[id]; }
   catch (e) { toast(msgError(e)); delete S.compVer[id]; }
   refrescarComp();
+  if (S.portal === "admin" && pp && !pp.compVerif && S.compCache[id] && S.compCache[id].data) ocrVerificar(id);
 }
 function refrescarComp() { renderListas(); if (S.portal === "admin" && $("#ad-pag-cont")) rerenderAdCli(); if ($("#ult-panel")) renderUlt(); }
 async function elegirComprobante(id, file) {
@@ -19451,6 +19452,53 @@ function sinPrLimpiar() {
   for (const n of ns) { const v = n.nodeValue.replace(SINPR_RE, "").replace(/\(\s*\)/g, "").replace(/\s·\s*(·|$)/g, "$1").replace(/^\s*·\s*/, ""); n.nodeValue = v; const pe = n.parentElement; if (pe && !pe.textContent.trim() && !pe.querySelector("svg,img,input,button")) pe.style.display = "none"; }
 }
 (() => { let t = 0; new MutationObserver(() => { if (!sinPrecios()) return; clearTimeout(t); t = setTimeout(sinPrLimpiar, 30); }).observe(document.body, { childList: true, subtree: true, characterData: true }); setInterval(sinPrLimpiar, 2000); })();
+/* ---------- Administrador: comprobar que el monto del comprobante de transferencia sea igual al total del pedido.
+   Se lee la imagen del comprobante con reconocimiento de texto (en este teléfono) y el resultado queda guardado en el pedido. ---------- */
+const OCR = { lib: null, cola: [], corriendo: false, en: {} };
+function ocrLib() {
+  if (OCR.lib) return OCR.lib;
+  OCR.lib = new Promise((ok, mal) => { if (window.Tesseract) return ok(window.Tesseract); const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = () => ok(window.Tesseract); s.onerror = () => { OCR.lib = null; mal(new Error("No se pudo cargar el lector de comprobantes")); }; document.head.appendChild(s); });
+  return OCR.lib;
+}
+/* Montos que aparecen en el texto: «$ 12.345», «12.345», «$12345». */
+function ocrMontos(txt) {
+  const t = String(txt || "").replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, "0"), out = [];
+  const re = /(\$\s?)?(\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:,\d{1,2})?/g; let m;
+  while ((m = re.exec(t))) { const n = Number(m[2].replace(/[.,]/g, "")); const ctx = t.slice(Math.max(0, m.index - 30), m.index).toLowerCase();
+    if (n >= 100 && n <= 50000000 && !/(rut|cuenta|n[°º]|operaci|folio|c[oó]digo|tel|fono)/.test(ctx.slice(-18))) out.push({ n, peso: (m[1] ? 2 : 0) + (/(monto|total|transferi|importe|pagado|valor)/.test(ctx) ? 3 : 0) }); }
+  return out;
+}
+async function ocrVerificar(id) {
+  if (OCR.en[id]) return; OCR.en[id] = true; refrescarComp();
+  try {
+    const p = (S.pedidos || []).find(x => x.id === id); if (!p) return;
+    let c = S.compCache[id];
+    if (!c) { const did = p.compLote || id; const s = await conReintento(() => S.db.doc("comprobantes/" + did).get()); c = S.compCache[id] = s.exists ? (s.data() || {}) : {}; }
+    if (!c.data) throw new Error("sin imagen");
+    const esperado = Math.round(Number(c.lote && c.total ? c.total : p.total) || 0);
+    const T = await ocrLib();
+    const r = await T.recognize(c.data, "spa");
+    const ms = ocrMontos(r && r.data && r.data.text);
+    const igual = ms.find(x => x.n === esperado);
+    const mejor = igual || ms.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
+    const v = { ok: !!igual, monto: mejor ? mejor.n : null, esperado, lote: !!c.lote, en: Date.now() };
+    p.compVerif = v;
+    try { await conReintento(() => S.db.doc("pedidos/" + id).update({ compVerif: v })); } catch (_) {}
+    if (c.lote && Array.isArray(c.pedidos)) for (const o of S.pedidos) if (o.id !== id && c.pedidos.includes(o.id) && !o.compVerif) { o.compVerif = v; S.db.doc("pedidos/" + o.id).update({ compVerif: v }).catch(() => {}); }
+  } catch (e) { toast(/cargar el lector/.test(e.message) ? e.message + ". Revisa la conexión." : "No se pudo leer el comprobante."); }
+  finally { delete OCR.en[id]; refrescarComp(); }
+}
+function compVerifHTML(p) {
+  if (S.portal !== "admin" || !p.comprobante) return "";
+  if (OCR.en[p.id]) return `<span class="cv-chip cv-car">🔎 Leyendo el monto del comprobante…</span>`;
+  const v = p.compVerif;
+  if (!v) return `<button type="button" class="link cv-btn" data-act="comp-verif" data-id="${esc(p.id)}">🔎 Comprobar monto</button>`;
+  const re = `<button type="button" class="link cv-re" data-act="comp-verif" data-id="${esc(p.id)}" aria-label="Volver a comprobar el monto">↻</button>`;
+  if (v.ok) return `<span class="cv-chip cv-ok">✅ El comprobante coincide: ${clp(v.esperado)}${v.lote ? " (pago de varios pedidos)" : ""}</span>${re}`;
+  if (v.monto) return `<span class="cv-chip cv-mal">⚠️ El comprobante dice ${clp(v.monto)} y ${v.lote ? "el pago" : "el pedido"} es ${clp(v.esperado)}</span>${re}`;
+  return `<span class="cv-chip cv-nd">❔ No se pudo leer el monto del comprobante</span>${re}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="comp-verif"]'); if (!b || S.portal !== "admin") return; const p = (S.pedidos || []).find(x => x.id === b.dataset.id); if (p) { delete p.compVerif; } ocrVerificar(b.dataset.id); });
 /* Barra neón bajo el banner (clientes): texto en movimiento con la oferta del día y las campañas que el administrador escribe en Administrador › Barra neón. Se guarda en config/neon. */
 /* Dos barras: una para clientes Particulares (config/neon) y otra para Locales comerciales (config/neon_local). */
 const NEON = { subs: false, cfgs: { part: null, local: null }, eds: { part: null, local: null }, sucios: { part: false, local: false }, tab: "part" };
@@ -20711,7 +20759,7 @@ html:has(#msj-pan:not([hidden])) #respaldo-btn,html:has(#msj-pan:not([hidden])) 
 .jg-t0{background:#e0f2fe;border-color:#7dd3fc}.jg-t1{background:#fef3c7;border-color:#fcd34d}.jg-t2{background:#dcfce7;border-color:#86efac}.jg-c.resto .jg-frente{filter:saturate(.55);opacity:.85}.jg-c.elegida .jg-frente{border-color:#7c3aed}.jg-c.gano .jg-frente{border-color:#f59e0b;background:#fffbeb;animation:jg-brillo 1s ease-in-out 3}@keyframes jg-brillo{50%{box-shadow:0 0 0 4px #fde68a,0 0 22px #f59e0b}}
 .jg-hint{text-align:center;color:var(--muted);margin:4px 0}.jg-res{margin:8px 0;padding:12px;border-radius:14px;background:var(--surface-2);text-align:center;font-weight:600}.jg-res.gano{background:#fef3c7;color:#92400e;font-size:1.05rem}.jg-otra{display:block;width:100%;max-width:360px;margin:8px auto}
 .jg-prem-t{margin:14px 0 6px;font-weight:700;text-align:center}.jg-prem{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.jg-prem span{padding:6px 10px;border-radius:999px;background:var(--surface-2);font-size:.85rem;font-weight:600}.jg-pend{margin-top:12px;padding:12px;border-radius:14px;background:#ecfdf5;border:1px solid #a7f3d0}.jg-pend p{margin:6px 0 0}
-.jg-ad-prods{display:grid;gap:6px}.pr-oculto{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:10px 12px;border-radius:14px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f}.pr-oculto>span{font-size:1.4rem}.pr-oculto div{display:grid;gap:2px;flex:1}.pr-oculto small{font-size:.8rem}.pr-oculto .btn{flex:none;min-height:40px}
+.jg-ad-prods{display:grid;gap:6px}.cv{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.cv-chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700}.cv-ok{background:#dcfce7;color:#166534}.cv-mal{background:#fee2e2;color:#991b1b}.cv-nd,.cv-car{background:var(--surface-2);color:var(--muted)}.cv-re{font-size:1rem;padding:2px 6px}.pr-oculto{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:10px 12px;border-radius:14px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f}.pr-oculto>span{font-size:1.4rem}.pr-oculto div{display:grid;gap:2px;flex:1}.pr-oculto small{font-size:.8rem}.pr-oculto .btn{flex:none;min-height:40px}
 /* La barra flotante no tapa las ventanas de pantalla completa (Mensajes, Música, etc.). */html:has(#msj-pan:not([hidden])) .adt-bar,html:has(#rad-pan:not([hidden])) .adt-bar,html:has(.adbq-modal:not([hidden])) .adt-bar{display:none!important}#adt-esp{height:56px}#adt-esp[hidden]{display:none}.adt-bar[hidden]{display:none!important}.adt-bar.oculta{transform:translateY(calc(-100% - 14px));opacity:0;pointer-events:none}@media (prefers-reduced-motion:reduce){.adt-bar.oculta{transform:none}}.adt-bar{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:0;right:0;z-index:9980;transition:transform .28s ease,opacity .28s ease;display:flex;align-items:center;justify-content:space-between;gap:4px;width:min(calc(100% - 24px),var(--maxw,1100px));margin:0 auto;padding:5px 6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 8px 22px -16px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .adt-b{position:relative;flex:1 1 0;max-width:52px;height:40px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--c,var(--ink));cursor:pointer;transition:background .18s,transform .12s}
 .adt-b::before{content:"";position:absolute;inset:3px 6px;border-radius:999px;background:var(--c,var(--ink));opacity:0;transition:opacity .18s}.adt-b:hover::before{opacity:.1}.adt-b:active{transform:scale(.92)}.adt-b svg{position:relative}
