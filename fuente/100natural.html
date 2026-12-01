@@ -414,7 +414,7 @@ body[data-portal="cfd"][data-cfdv="mn"] #barra .btn.primario{background:#fff;col
 @media(max-width:520px){.ploc-res{grid-template-columns:1fr 1fr}.ploc-res .ploc-tt{grid-column:1/-1}}
 .ploc-tbl{min-width:0!important;width:100%}.ploc-tbl td,.ploc-tbl th{white-space:normal}.ploc-tbl .num{white-space:nowrap}
 .ploc-tbl th{font-size:.7rem!important;letter-spacing:0!important}.ploc-tbl tfoot td{font-weight:800;border-top:2px solid var(--line)}
-.ploc-cero td{color:var(--muted)}.ploc-pdf{display:flex;gap:8px;flex-wrap:wrap}.ploc-pdf .btn{flex:1 1 220px;min-height:52px}.ploc-pdf .btn.ploc-wa{background:#25d366;color:#fff;border-color:#25d366;display:grid;place-items:center;text-decoration:none;font-weight:800}.ploc-wa-t{margin:-4px 0 0}.ploc-kg{display:block;font-size:.75rem;color:var(--muted);font-weight:500}.ploc-nk{color:#0e7490;font-weight:700;white-space:nowrap}.ploc-h small{font-size:.9rem;font-weight:600;color:var(--muted);margin-left:6px}
+.ploc-cero td{color:var(--muted)}.ploc-pdf{display:flex;gap:8px;flex-wrap:wrap}.ploc-pdf .btn{flex:1 1 220px;min-height:52px}.ploc-pdf .btn.ploc-wa{background:#25d366;color:#fff;border-color:#25d366;display:grid;place-items:center;text-decoration:none;font-weight:800}.ploc-wa-t{margin:-4px 0 0}.ploc-kg{display:block;font-size:.75rem;color:var(--muted);font-weight:500}.ploc-nk{color:#0e7490;font-weight:700;white-space:nowrap}.ploc-nk-p{display:block;font-weight:500;color:var(--muted);font-size:.7rem;white-space:normal;margin-bottom:2px}.ploc-h small{font-size:.9rem;font-weight:600;color:var(--muted);margin-left:6px}
 .ok-t{color:var(--ok)}.pend-t{color:#c2410c}
 @media(max-width:520px){.ploc-tbl{font-size:.85rem}.ploc-tbl th,.ploc-tbl td{padding-left:4px!important;padding-right:4px!important}}
 .suel{display:grid;gap:10px;margin-bottom:18px}.suel .sec{margin:0}
@@ -3801,7 +3801,19 @@ function plocNetoKg(ps) {
   for (const p of ps) for (const i of items(p)) { if (famDe(i) !== "papa") continue; const kgU = edKg(i.id), c = Number(i.cant) || 0; if (!kgU || !c) continue; const pr = (Number(i.precio) || 0) * c; m += p.sinBoleta ? pr : pr / (1 + IVA); k += kgU * c; }
   return k ? Math.round(m / k) : 0;
 }
-const plocNkHTML = ps => { if (PLOC.fam === "agua") return ""; const v = plocNetoKg(ps); return v ? `<small class="ploc-kg ploc-nk">🥔 ${clp(v)}/kg neto</small>` : ""; };
+/* Neto por kilo de cada producto de papas (no se promedian productos distintos). */
+function plocNkLista(ps) {
+  const m = new Map();
+  for (const p of ps) for (const i of items(p)) { if (famDe(i) !== "papa") continue; const kgU = edKg(i.id), c = Number(i.cant) || 0; if (!kgU || !c) continue; const pr = Number(i.precio) || 0, v = Math.round((p.sinBoleta ? pr : pr / (1 + IVA)) / kgU), k = i.id + "|" + v; const g = m.get(k) || { id: i.id, v, kg: 0 }; g.kg += kgU * c; m.set(k, g); }
+  return [...m.values()].sort((a, b) => b.kg - a.kg);
+}
+const plocNkHTML = (ps, total) => {
+  if (PLOC.fam === "agua") return "";
+  const l = plocNkLista(ps); if (!l.length) return "";
+  if (l.length === 1 || new Set(l.map(x => x.v)).size === 1) return `<small class="ploc-kg ploc-nk">🥔 ${clp(l[0].v)}/kg neto</small>`;
+  if (total) return "";
+  return l.map(x => `<small class="ploc-kg ploc-nk">🥔 ${clp(x.v)}/kg neto<span class="ploc-nk-p">${esc(etiqueta(PROD[x.id]) || x.id)} · ${fmtL(x.kg)} kg</span></small>`).join("");
+};
 function plocLocales(tipo) {
   const par = (tipo || "loc") === "par", ok = t => par ? t !== "Local comercial" : t === "Local comercial";
   const m = new Map();
@@ -3880,7 +3892,7 @@ function plocHTML() {
       <tbody>${porLoc.map(r => { const deshacer = peds.some(p => p.clienteId === r.l.id && p.pagoMarcadoAdm && pagado(p));
         const acc = !r.n ? "" : r.pe > 0 ? `<button type="button" class="btn chico ploc-pagar ${PLOC.conf === r.l.id ? "conf" : ""}" data-act="ploc-pagar" data-id="${esc(r.l.id)}" ${PLOC.ocupado ? "disabled" : ""}>${PLOC.ocupado === r.l.id ? "Guardando…" : PLOC.conf === r.l.id ? `¿Confirmar ${clp(r.pe)}?` : "✓ Confirmar pago"}</button>` : `<span class="ploc-ok">✅ Pagado</span>${deshacer ? `<button type="button" class="link ploc-desh" data-act="ploc-despagar" data-id="${esc(r.l.id)}" ${PLOC.ocupado ? "disabled" : ""}>Deshacer</button>` : ""}`;
         return `<tr class="${r.n ? "" : "ploc-cero"}"><td>${esc(r.l.nombre)}${r.mm ? `<small class="ploc-mm">🥀 Merma −${clp(r.mm)}</small>` : ""}${acc ? `<div class="ploc-acc-m">${acc}</div>` : ""}</td><td class="num">${fmtN(r.n)}</td><td class="num"><b>${clp(r.t)}</b>${plocNkHTML(peds.filter(p => p.clienteId === r.l.id))}</td><td class="num ok-t">${clp(r.pg)}</td><td class="num pend-t">${clp(r.pe)}</td><td class="num ploc-acc">${acc}</td></tr>`; }).join("")}</tbody>
-      <tfoot><tr><td>Total</td><td class="num">${fmtN(peds.length)}</td><td class="num">${clp(tot(peds))}${plocNkHTML(peds)}</td><td class="num">${clp(tot(pag))}</td><td class="num">${clp(Math.max(0, tot(pend) - mmTot))}</td><td></td></tr></tfoot></table></div>
+      <tfoot><tr><td>Total</td><td class="num">${fmtN(peds.length)}</td><td class="num">${clp(tot(peds))}${plocNkHTML(peds, true)}</td><td class="num">${clp(tot(pag))}</td><td class="num">${clp(Math.max(0, tot(pend) - mmTot))}</td><td></td></tr></tfoot></table></div>
     ${PLOC.per !== "dia" && filasG.length ? `<div class="tbl-wrap ploc-tbl2"><table class="tbl ploc-tbl"><thead><tr><th>${PLOC.per === "anio" ? "Mes" : "Día"}</th><th class="num">Pedidos</th><th class="num">🥔 Papas</th><th class="num">💧 Agua</th><th class="num">Total</th><th class="num">Pagado</th></tr></thead><tbody>${filasG.map(([k, g]) => `<tr><td>${esc(glab(k))}</td><td class="num">${fmtN(g.n)}</td><td class="num">${g.kp ? `<b>${fmtL(g.kp)} kg</b>` : "—"}</td><td class="num">${g.la ? `<b>${fmtL(g.la)} L</b>` : "—"}</td><td class="num"><b>${clp(g.t)}</b></td><td class="num ok-t">${clp(g.pg)}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td>Total</td><td class="num">${fmtN(peds.length)}</td><td class="num">${fmtL(filasG.reduce((a, [, g]) => a + g.kp, 0))} kg</td><td class="num">${fmtL(filasG.reduce((a, [, g]) => a + g.la, 0))} L</td><td class="num">${clp(tot(peds))}</td><td class="num">${clp(tot(pag))}</td></tr></tfoot></table></div>` : ""}`
     : vacio(`Elige al menos un ${uno}`, `Toca los ${varios} de arriba para ver sus totales.`)}
