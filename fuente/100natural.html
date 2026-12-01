@@ -385,7 +385,7 @@ body[data-portal="cfd"][data-cfdv="mn"] #barra .btn.primario{background:#fff;col
 .ploc{display:grid;gap:12px}
 .ploc-sel{display:grid;gap:10px;margin:0}
 .ploc-sel-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.ploc-sel-h b{font-size:1.1rem}.ploc-sel-h>span{color:var(--muted);font-size:.9rem}.ploc-sel-a{margin-left:auto}
-.ploc-q{margin:0}
+.ploc-q{margin:0}.ploc-q-w{position:relative;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:0 10px;min-height:46px}.ploc-q-w:focus-within{border-color:#0e7490}.ploc-q-w input.ploc-q{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:1rem;color:var(--ink);padding:10px 0;box-shadow:none}.ploc-q-x{border:0;background:var(--line);color:var(--ink);width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:.8rem;display:grid;place-items:center;padding:0}.ploc-q-t{margin:-4px 0 0}
 .ploc-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;max-height:260px;overflow:auto;padding:1px}
 @media(min-width:620px){.ploc-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:900px){.ploc-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -3848,7 +3848,7 @@ function plocHTML() {
   const mmDe = id => plocEsPar() ? 0 : mlMonto(mlDe(id, a, b));
   const mmTot = [...sel].reduce((t, id) => t + mmDe(id), 0), mmKg = plocEsPar() ? 0 : [...sel].reduce((t, id) => t + mlKg(mlDe(id, a, b)), 0);
   const porLoc = locs.filter(l => sel.has(l.id)).map(l => { const ps = peds.filter(p => p.clienteId === l.id), mm = mmDe(l.id); return { l, n: ps.length, t: tot(ps), pg: tot(ps.filter(pagado)), mm, pe: Math.max(0, tot(ps.filter(p => !pagado(p))) - mm) }; }).sort((x, y) => y.t - x.t || x.l.nombre.localeCompare(y.l.nombre, "es"));
-  const q = "", vis = locs.filter(l => !q || rNorm(l.nombre).includes(q));
+  const q = rNorm(PLOC.q), vis = locs.filter(l => !q || rNorm(l.nombre + " " + l.id).includes(q));
   /* Desglose dentro del período: por día (día/semana/mes) o por mes (año). */
   const grupos = new Map();
   for (const p of peds) { const k = PLOC.per === "anio" ? p.fechaEntrega.slice(0, 7) : p.fechaEntrega; const g = grupos.get(k) || { n: 0, t: 0, pg: 0, kp: 0, la: 0 }; g.n++; g.t += plocM(p); if (pagado(p)) g.pg += plocM(p); for (const i of items(p)) { const pr = PROD[i.id]; if (!pr) continue; if (pr.fam === "papa") g.kp += kgEntrega(i); else g.la += kgEntrega(i); } grupos.set(k, g); }
@@ -3862,7 +3862,9 @@ function plocHTML() {
     ${PLOC.fam ? `<p class="muted-s ploc-fam-t">Solo pedidos con ${PLOC.fam === "papa" ? "papas" : "agua"}; los montos consideran solo la parte de ${PLOC.fam === "papa" ? "papas" : "agua"} de cada pedido.</p>` : ""}
     <section class="card ploc-sel">
       <div class="ploc-sel-h"><b>${par ? "Particulares" : "Locales"}</b><span>${fmtN(sel.size)} de ${fmtN(locs.length)} seleccionados</span>
-        <span class="ploc-sel-a"><button type="button" class="link" data-act="ploc-todos">Todos</button> · <button type="button" class="link" data-act="ploc-ninguno">Ninguno</button></span></div>
+        <span class="ploc-sel-a"><button type="button" class="link" data-act="ploc-todos">${q ? "Marcar estos" : "Todos"}</button> · <button type="button" class="link" data-act="ploc-ninguno">${q ? "Quitar estos" : "Ninguno"}</button></span></div>
+      <label class="ploc-q-w"><span aria-hidden="true">🔎</span><input id="ploc-q" class="ploc-q" type="search" autocomplete="off" placeholder="Buscar ${par ? "cliente" : "local"}…" value="${esc(PLOC.q || "")}" aria-label="Buscar ${par ? "cliente" : "local"}">${PLOC.q ? `<button type="button" class="ploc-q-x" data-act="ploc-q-x" aria-label="Borrar búsqueda">✕</button>` : ""}</label>
+      ${q ? `<p class="muted-s ploc-q-t">${fmtN(vis.length)} ${vis.length === 1 ? "coincidencia" : "coincidencias"} · toca para marcar o desmarcar${vis.length ? ` · <button type="button" class="link" data-act="ploc-solo">Ver solo ${vis.length === 1 ? "este" : "estos"}</button>` : ""}</p>` : ""}
       <div class="ploc-car">${vis.length > 2 ? `<button type="button" class="ploc-fl" data-act="ploc-chips-mov" data-d="-1" aria-label="Anteriores">‹</button>` : ""}<div class="ploc-chips${vis.length > 2 ? " ploc-chips-2" : ""}" id="ploc-chips">${vis.length ? vis.map(l => { const st = stLoc(l.id), ini = String(l.nombre || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase(); return `<button type="button" class="ploc-chip" data-act="ploc-loc" data-id="${esc(l.id)}" aria-pressed="${sel.has(l.id)}"><span class="pch-av" aria-hidden="true">${esc(ini)}</span><span class="pch-t"><b>${esc(l.nombre)}</b><small class="${!st.n ? "" : st.pe ? "pch-pe" : "pch-ok"}">${!st.n ? "Sin pedidos" : `${fmtN(st.n)} ${st.n === 1 ? "pedido" : "pedidos"} · ${st.pe ? "debe " + clp(st.pe) : "al día"}`}</small></span><span class="pch-ck" aria-hidden="true">✓</span></button>`; }).join("") : `<p class="muted-s">${locs.length ? `Ningún ${uno} coincide.` : par ? "Aún no hay clientes particulares." : "Aún no hay clientes de tipo Local comercial."}</p>`}</div>${vis.length > 2 ? `<button type="button" class="ploc-fl" data-act="ploc-chips-mov" data-d="1" aria-label="Siguientes">›</button>` : ""}</div>
     </section>
     ${segHTML("ploc-per", PLOC.per)}
@@ -3894,8 +3896,14 @@ document.addEventListener("click", e => {
   else if (a === "ploc-fam") { PLOC.fam = b.dataset.v; try { localStorage.setItem("pya.plocFam", PLOC.fam); } catch (_) {} }
   else if (a === "ploc-pagar") { const id = b.dataset.id; if (PLOC.conf !== id) { PLOC.conf = id; renderPloc(); setTimeout(() => { if (PLOC.conf === id) { PLOC.conf = ""; renderPloc(); } }, 6000); return; } PLOC.conf = ""; plocPagar(id, true); return; }
   else if (a === "ploc-despagar") { plocPagar(b.dataset.id, false); return; }
-  else if (a === "ploc-todos") { PLOC.sel = locs.map(l => l.id); plocGuardar(); }
-  else if (a === "ploc-ninguno") { PLOC.sel = []; plocGuardar(); }
+  else if (a === "ploc-todos" || a === "ploc-ninguno" || a === "ploc-solo") {
+    const q = rNorm(PLOC.q), vis = locs.filter(l => !q || rNorm(l.nombre + " " + l.id).includes(q)).map(l => l.id), set = new Set(PLOC.sel || []);
+    if (a === "ploc-solo") PLOC.sel = vis;
+    else if (!q) PLOC.sel = a === "ploc-todos" ? locs.map(l => l.id) : [];
+    else { vis.forEach(id => a === "ploc-todos" ? set.add(id) : set.delete(id)); PLOC.sel = [...set]; }
+    plocGuardar();
+  }
+  else if (a === "ploc-q-x") { PLOC.q = ""; renderPloc(); const n = $("#ploc-q"); if (n) n.focus(); return; }
   else if (a === "ploc-per") PLOC.per = b.dataset.g;
   else if (a === "ploc-mover") PLOC.ref = moverPeriodo(PLOC.per, PLOC.ref, Number(b.dataset.d));
   else if (a === "ploc-hoy") PLOC.ref = hoy();
