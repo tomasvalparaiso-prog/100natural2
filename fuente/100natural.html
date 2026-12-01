@@ -5886,8 +5886,18 @@ function cliIniPintar() {
 }
 new MutationObserver(() => { if (S.portal === "cliente" || S.portal === "cfd") cliIniPintar(); }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cli-ini-tile"); if (b) setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 30); });
-function itemsHTML(list, sinPrecio) {
-  return `<ul class="items">${list.map(i => `<li><span class="q">${Number(i.cant) || 0}×</span><span class="n">${esc(itRen(i).nombre)}<small>${/alcalina|purificada/i.test(String(i.detalle || "")) && (!PROD[i.id] || PROD[i.id].fam !== "papa") ? `<b class="it-tipo">${esc(i.detalle)}</b>` : esc(i.detalle)}${PROD[i.id] && PROD[i.id].fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe(i))} kg</b>${S.portal === "admin" && !sinPrecio && Number(i.precio) && kgDe(i) ? (k => ` · <b class="it-pkg">${clp(Math.round(Number(i.precio) / k))}/kg</b> <span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / k / (1 + IVA)))})</span>`)(kgDe(i) / (Number(i.cant) || 1)) : ""}` : !sinPrecio && Number(i.precio) && (S.portal === "admin" || (S.portal === "cliente" && verPrecios())) ? ` · <b class="it-pkg">${clp(Number(i.precio))} c/u</b> <span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / (1 + IVA)))})</span>` : ""}</small></span>${sinPrecio ? "" : `<span class="s">${clp((Number(i.precio) || 0) * (Number(i.cant) || 0))}</span>`}</li>`).join("")}</ul>`;
+/* Cliente con «Cobrar precio neto (sin IVA)»: su precio ya es el final, así que en el detalle no se muestra «neto» sino «precio final». */
+function pedSinIva(p) {
+  if (!p) return false;
+  if (p.sinBoleta) return true; /* Venta sin boleta / factura: se muestra el precio final, no el neto */
+  const id = p.clienteId, sc = S.ses && S.ses.cliente;
+  const c = (sc && sc.id === id ? sc : null) || (AD.clientes || []).find(x => x.id === id) || ((US.data && US.data.clientes) || []).find(x => x.id === id);
+  if (c) return !!c.sinIva;
+  return !p.conIva && !!p.ivaQuitado;
+}
+function itemsHTML(list, sinPrecio, ped) {
+  const sinIv = pedSinIva(ped);
+  return `<ul class="items">${list.map(i => `<li><span class="q">${Number(i.cant) || 0}×</span><span class="n">${esc(itRen(i).nombre)}<small>${/alcalina|purificada/i.test(String(i.detalle || "")) && (!PROD[i.id] || PROD[i.id].fam !== "papa") ? `<b class="it-tipo">${esc(i.detalle)}</b>` : esc(i.detalle)}${PROD[i.id] && PROD[i.id].fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe(i))} kg</b>${S.portal === "admin" && !sinPrecio && Number(i.precio) && kgDe(i) ? (k => ` · <b class="it-pkg">${clp(Math.round(Number(i.precio) / k))}/kg</b> ${sinIv ? `<span class="it-pkg-n it-pf">(precio final ${clp(Math.round(Number(i.precio) / k))}/kg)</span>` : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / k / (1 + IVA)))})</span>`}`)(kgDe(i) / (Number(i.cant) || 1)) : ""}` : !sinPrecio && Number(i.precio) && (S.portal === "admin" || (S.portal === "cliente" && verPrecios())) ? ` · <b class="it-pkg">${clp(Number(i.precio))} c/u</b> ${sinIv ? `<span class="it-pkg-n it-pf">(precio final ${clp(Number(i.precio))})</span>` : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / (1 + IVA)))})</span>`}` : ""}</small></span>${sinPrecio ? "" : `<span class="s">${clp((Number(i.precio) || 0) * (Number(i.cant) || 0))}</span>`}</li>`).join("")}</ul>`;
 }
 const ESTADO = { pendiente: "Pendiente", en_camino: "En camino", entregado: "Entregado", cancelado: "Cancelado" };
 /* Fecha y hora en que se creó el pedido, y sus ediciones. */
@@ -6000,7 +6010,7 @@ function pedidoClienteHTML(p) {
     ${origenTagHTML(p)}
     ${p.estado === "en_camino" && p.msgRep ? `<div class="msg-cli"><span class="msg-cli-ico" aria-hidden="true">💬</span><div><small>${esc(p.repartidorNombre || "Tu repartidor")} · ${haceMin(Number(p.msgRepEn) || 0)}</small><b>${esc(p.msgRep)}</b></div></div>` : ""}
     <p class="meta">${p.pago ? "Pago: " + esc(p.pago) + "<br>" : ""}${p.solicitante ? `Pedido por ${esc(p.solicitante)}<br>` : ""}${esc(dirTxt(p))}, ${esc(p.comuna)}</p>
-    ${itemsHTML(items(p), !verPrecios())}
+    ${itemsHTML(items(p), !verPrecios(), p)}
     ${pedKgHTML(p)}
     ${bidonesPedidoHTML(p, false, sinMontoBid())}
     ${pedPuntosHTML(p)}
@@ -6169,7 +6179,7 @@ function pagoCardCliente(p) {
     ${creadoHTML(p)}
     ${origenTagHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
-    ${itemsHTML(items(p), !verPrecios())}
+    ${itemsHTML(items(p), !verPrecios(), p)}
     <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${ivaLineHTML(p, itSub(items(p)))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones pago-acc">${acc}</div>
@@ -6540,7 +6550,7 @@ S.tipos = {}; S.tiposSub = false;
 function asegurarTipos() {
   if (S.tiposSub || !S.db) return;
   S.tiposSub = true;
-  S.db.collection("clientes").limit(1000).onSnapshot(s => {
+  S.db.collection("clientes").limit(10000).onSnapshot(s => {
     const o = {}; s.docs.forEach(d => { o[d.id] = (d.data() || {}).tipo || ""; }); S.tipos = o; renderListas();
     if (S.portal === "admin" && $("#admin-panel") && (AD.tab === "total" || AD.tab === "pagos")) renderAdminPanel();
   }, e => console.warn("clientes/tipos", e));
@@ -6994,7 +7004,7 @@ const US = { pag: "todos", tab: "clientes", tipo: "", fam: "", data: {}, cargado
 function subUsuarios() {
   if (US.subs || !S.db) return;
   US.subs = true;
-  for (const [c] of US_TABS) S.db.collection(c).limit(1000).onSnapshot(s => {
+  for (const [c] of US_TABS) S.db.collection(c).limit(10000).onSnapshot(s => {
     US.data[c] = s.docs.map(d => { const x = Object.assign({}, d.data() || {}); if (x.nombre) x.nombre = nomOk(x.nombre); return { pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), tipo: String(x.tipo || ""), cargo: String(x.cargo || ""), clienteNombre: String(x.clienteNombre || ""), clienteId: String(x.clienteId || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, preciosNeto: x.preciosNeto && typeof x.preciosNeto === "object" ? x.preciosNeto : {}, preciosNetoKg: x.preciosNetoKg && typeof x.preciosNetoKg === "object" ? x.preciosNetoKg : {}, sinIva: !!x.sinIva, ocultos: Array.isArray(x.ocultos) ? x.ocultos : [], usuario: String(x.usuario || d.id), creado: Number(x.creado) || 0, porAdmin: !!x.creadoPorAdmin }; }).sort((a, b) => (b.creado || -Infinity) - (a.creado || -Infinity) || a.nombre.localeCompare(b.nombre, "es"));
     US.cargado[c] = true; renderUsuarios(true); if (c === "usuarios_pizzas") renderAdPz(); if (c === "clientes") { renderPloc(); renderVloc(); } if (c === "usuarios_utfsm") renderAdUt(); if (c === "repartidores" && AVR.msg) pintarAvisoRep(); if (c === "usuarios_agua" && AG.edF && $("#agi-usr") && document.activeElement !== $("#agi-usr")) renderAguaPanel(); if (c === "usuarios_papas" && S.portal === "admin" && PP.tab === "prod" && $("#pp-usr") && document.activeElement !== $("#pp-usr")) { const el = $("#pp-usr"); const h = document.createElement("div"); h.innerHTML = ppUsrHTML(); el.closest(".pp-usr").replaceWith(h.firstElementChild); } if (c === "clientes") renderPrecios(true); try { if (AD.local === "cliprod") renderCpe(); } catch (_) {} if (S.portal === "admin" && (AD.local === "est" || AD.local === "estpro")) renderEst(); if (c === "repartidores" && S.edPed && S.edF) { edLeer(S.edPed); refrescarEd(); }
   }, e => { US.cargado[c] = true; console.warn(c, e); renderUsuarios(true); });
@@ -13866,7 +13876,7 @@ function redUnirHTML(g) {
   return `<div class="red-unir">
     <p class="red-unir-h">🔗 Unir ${g.length} pedidos en uno</p>
     <p class="muted-s">Se mantiene el <b>Pedido N° ${Number(t.numCliente) || "–"}</b> (#${esc(codigo(t.id))}, el más antiguo) con todos los productos sumados, y se eliminan ${g.length === 2 ? "el otro pedido" : `los otros ${g.length - 1} pedidos`} (${g.slice(1).map(p => "#" + esc(codigo(p.id))).join(", ")}).</p>
-    ${itemsHTML(its)}
+    ${itemsHTML(its, false, t)}
     ${notas.length > 1 ? `<p class="nota"><b>Nota</b>${esc(notas.join(" · "))}</p>` : ""}
     <div class="ped-f"><span class="tot">Total del pedido unido <b>${clp(tot)}</b>${t.pago ? ` <small>· ${esc(t.pago)}</small>` : ""}</span></div>
     <div class="acciones"><button type="button" class="btn primario" data-act="red-unir-si" data-k="${esc(k)}" ${RED.uniendo ? "disabled" : ""}>${RED.uniendo ? "Uniendo…" : "✓ Confirmar unión"}</button><button type="button" class="btn suave" data-act="red-unir-no">Cancelar</button></div>
@@ -13902,7 +13912,7 @@ function redTarjeta(p, iguales) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">Pedido N° ${Number(p.numCliente) || "–"}</b>${pill(p.estado)}</div>
     ${origenTagHTML(p)}
     ${fechaEntregaHTML(p)}<p class="meta">Creado ${esc(fmtDia(p.creado))} a las ${fmtHora(p.creado)}${p.origen === "admin" ? " · por administrador" : p.origen === "repartidor" ? " · por repartidor" : ""}${p.solicitante ? " · pedido por " + esc(p.solicitante) : ""} · ${esc(p.horario || "")}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>${edicionesHTML(p)}
-    ${itemsHTML(its)}
+    ${itemsHTML(its, false, p)}
     ${pedKgHTML(p)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
     <div class="ped-f"><span class="tot">Total <b>${clp(totalPed(p, sub))}</b>${p.pago ? ` <small>· ${esc(p.pago)}</small>` : ""}</span></div>${ivaLineHTML(p, itSub(its))}
@@ -14090,7 +14100,7 @@ const usuarioProd = k => {
 function asegurarAdmin() {
   if (AD.subs || !S.db) return;
   AD.subs = true;
-  S.db.collection("clientes").limit(1000).onSnapshot(s => {
+  S.db.collection("clientes").limit(10000).onSnapshot(s => {
     AD.clientes = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), email: String(x.email || ""), tipo: String(x.tipo || ""), rut: String(x.rut || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, sinIva: !!x.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", ocultos: Array.isArray(x.ocultos) ? x.ocultos.filter(id => PROD[id]) : [], creado: Number(x.creado) || 0 }; })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     AD.cargadoC = true;
@@ -14142,7 +14152,8 @@ function adIrAPedido() {
   requestAnimationFrame(ver); setTimeout(ver, 500); setTimeout(ver, 1200);
   setTimeout(() => { document.querySelectorAll(".ped-recien").forEach(x => x.classList.remove("ped-recien")); }, 6000);
 }
-const normQ = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const normQ = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ll/g, "y").replace(/y/g, "i").replace(/z/g, "s").replace(/v/g, "b").replace(/h/g, "").split("").filter((ch, i, a) => !(ch >= "a" && ch <= "z" && ch === a[i - 1])).join("");
+/* normQ tolera variantes de escritura (y/i, ll, z/s, v/b, h, letras dobles): «Nalleli» encuentra «Nallely» o «Nayeli». */
 /* Buscador de clientes de Crear pedido: filtra por nombre, teléfono, dirección o comuna. */
 function adCliFiltrados() {
   const base = crearEnRep() ? AD.clientes.filter(c => c.tipo === "Particular") : AD.clientes;
@@ -14346,7 +14357,7 @@ function adCarritoUI() {
   const cargo = adLoc() === "agua" ? adCargo() : 0;
   if (res && cargo && !adSinPrecio()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? "Bidones prestados" : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
   const netoA = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0), cA = AD.nuevo ? { tipo: AD.tipoNuevo } : adCliente(), ivaA = ivaAplicaCli(cA) ? ivaIncDe(netoA) : 0;
-  if (res && ivaA && !adSinPrecio()) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
+  if (res && ivaA && !adSinPrecio() && !(AD.local === "agp" && window.SB_AGP)) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
   const t = $("#ad-total");
   if (t) t.textContent = clp(Math.max(0, netoA + cargo));
   for (const id of ORDEN) { const e = $("#ad-pr-" + id); if (e) e.textContent = clp(adPrecio(id)); }
@@ -14609,7 +14620,7 @@ function pedAdmCardHTML(p, o) {
       <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(cliAct(p).nombre || p.clienteNombre || "Cliente")}${cliAct(p).nombre && p.clienteNombre && norm(cliAct(p).nombre) !== norm(p.clienteNombre) ? `<small class="bus-antes"> (en el pedido: ${esc(p.clienteNombre)})</small>` : ""}<br>${tipoChip(tipoCli(p) || "Sin tipo")}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
       <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${p.telefono ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
-      ${itemsHTML(its, enRep)}
+      ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
       ${pagoEstadoHTML(p)}
@@ -15045,7 +15056,7 @@ function adPedidoHTML({ p, its }) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna)}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
-    ${itemsHTML(its)}
+    ${itemsHTML(its, false, p)}
     ${notaPedHTML(p)}
     ${AD.local === "agua" ? bidonesPedidoHTML(p, false) : ""}
     ${pagoEstadoHTML(p)}
@@ -15479,7 +15490,7 @@ function adPagoCardHTML({ p, its }) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
-    ${itemsHTML(its)}
+    ${itemsHTML(its, false, p)}
     <div class="ped-f"><span class="tot">Total ${nomLocal()} <b>${clp(sub)}</b>${otro ? ` <small>· pedido completo ${clp(p.total)}</small>` : ""}</span>${pagoChipsHTML(p)}</div>${ivaLineHTML(p, itSub(its))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones">${esEfectivo(p) && !p.pagoAdmin
@@ -17236,13 +17247,13 @@ const clinEsLocal = c => (c.tipo || "") === "Local comercial";
 function clinHTML() {
   const xs = ((US.data || {}).clientes || []).filter(c => c && c.id);
   if (!US.cargado || !US.cargado.clientes) return vacio("Cargando clientes…", "Un momento.");
-  const nq = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), pals = nq(CLIN.q).split(/\s+/).filter(Boolean);
-  const loc = xs.filter(clinEsLocal), par = xs.filter(c => !clinEsLocal(c)), base = CLIN.tipo === "local" ? loc : par;
-  const lista = base.filter(c => !pals.length || pals.every(w => nq([c.nombre, c.telefono, c.comuna, c.direccion, c.usuario, c.email].join(" ")).includes(w))).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+  const nq = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), pals = normQ(CLIN.q).split(/\s+/).filter(Boolean);
+  const loc = xs.filter(clinEsLocal), par = xs.filter(c => !clinEsLocal(c)), base = pals.length ? xs : CLIN.tipo === "local" ? loc : par; /* al buscar, busca en locales y particulares */
+  const lista = base.filter(c => !pals.length || pals.every(w => normQ([c.nombre, c.telefono, c.comuna, c.direccion, c.usuario, c.email].join(" ")).includes(w))).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
   return `<div class="seg-per com-tipo" role="group" aria-label="Tipo de cliente">${[["local", "🏪 Local comercial", loc.length], ["part", "👤 Particular", par.length]].map(([k, l, n]) => `<button type="button" data-act="clin-tipo" data-g="${k}" aria-pressed="${CLIN.tipo === k}"><span>${l} <small>${fmtN(n)}</small></span></button>`).join("")}</div>
     <div class="clin-top"><label class="campo clin-q"><span class="sr-off">Buscar cliente</span><input type="search" id="clin-q" value="${esc(CLIN.q)}" placeholder="🔍 Buscar por nombre, teléfono o comuna" autocomplete="off" aria-label="Buscar cliente"></label>
       <button type="button" class="btn primario" data-act="ad-agregar-usu" data-tipo="cliente" data-ct="${CLIN.tipo}">➕ Agregar ${CLIN.tipo === "local" ? "local comercial" : "cliente particular"}</button></div>
-    ${lista.length ? `<div class="clin-grid">${lista.map(c => `<button type="button" class="clin-btn" data-act="clin-ver" data-id="${esc(c.id)}"><span class="clin-av" aria-hidden="true">${CLIN.tipo === "local" ? "🏪" : esc(String(c.nombre || "?").trim().charAt(0).toUpperCase())}</span><span class="clin-tx"><b>${esc(c.nombre)}</b><small>${esc([c.comuna, c.telefono].filter(Boolean).join(" · ") || c.usuario || "")}</small></span></button>`).join("")}</div>`
+    ${lista.length ? `<div class="clin-grid">${lista.map(c => `<button type="button" class="clin-btn" data-act="clin-ver" data-id="${esc(c.id)}"><span class="clin-av" aria-hidden="true">${clinEsLocal(c) ? "🏪" : esc(String(c.nombre || "?").trim().charAt(0).toUpperCase())}</span><span class="clin-tx"><b>${esc(c.nombre)}</b><small>${esc([c.comuna, c.telefono].filter(Boolean).join(" · ") || c.usuario || "")}</small></span></button>`).join("")}</div>`
       : vacio(CLIN.q ? "Sin resultados" : CLIN.tipo === "local" ? "Aún no hay locales comerciales" : "Aún no hay clientes particulares", CLIN.q ? "Prueba con otra búsqueda." : "Agrégalos con el botón de arriba.")}`;
 }
 function renderClin() {
@@ -20289,7 +20300,7 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
     const fs = pago.closest("fieldset") || pago.closest(".campo"); if (!fs) return;
     fs.insertAdjacentHTML("afterend", `<label class="sb-op"><input type="checkbox" id="ad-sinbol" ${window.SB_AGP ? "checked" : ""}><span><b>Venta sin boleta / factura</b><small>En el detalle del pedido aparece solo el precio final, sin IVA.</small></span></label>`);
   }
-  document.addEventListener("change", e => { if (e.target && e.target.id === "ad-sinbol") window.SB_AGP = e.target.checked; });
+  document.addEventListener("change", e => { if (e.target && e.target.id === "ad-sinbol") { window.SB_AGP = e.target.checked; try { adCarritoUI(); } catch (_) {} } });
   try { const _iva = ivaLineHTML;
   ivaLineHTML = function (p, neto) {
     if (p && p.sinBoleta) { const n = Math.round(Number(neto) || 0); return `<p class="iva-des sb-des"><span class="sb-tag">Venta sin boleta / factura</span>${n ? `<span class="iva-t">Precio final <b>${clp(n)}</b></span>` : ""}</p>`; }
