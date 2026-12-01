@@ -539,7 +539,7 @@ body[data-portal="cfd"][data-cfdv="mn"] #barra .btn.primario{background:#fff;col
 .ploc-fam button.f-papa[aria-pressed="true"]{background:#a35a12;border-color:#a35a12;color:#fff}.ploc-fam button.f-agua[aria-pressed="true"]{background:#1f6fb2;border-color:#1f6fb2;color:#fff}
 .ploc-fam-t{margin:-4px 0 12px}
 .efe-us tr.efe-sel td{background:var(--surface-2)}.efe-us .link{font-weight:700;text-align:left}
-.pc-oculto{display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 7px;margin-left:4px}
+.pc-filtro{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 6px}.pc-filtro p{margin:0;flex:1 1 220px}.pc-oculto{display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:1px 7px;margin-left:4px}
 .suel-tot{display:grid;justify-items:end;line-height:1.1}.suel-tot small{font-size:.7rem;font-weight:600;color:var(--muted)}
 .suel-btns{display:flex;flex-wrap:wrap;gap:8px}.suel-btns .suel-ad-form{flex:1 1 100%}
 .suel-ox b{color:var(--ok)}.suel-ox small .link{font-size:.78rem}
@@ -16519,6 +16519,7 @@ document.addEventListener("click", e => {
   else if (a === "msg-enviar") { const n = document.getElementById("msg-" + id); enviarMsgRep(id, n ? n.value : S.msgDraft[id], b); }
   else if (a === "pc-guardar") pcPreguntar(b, false);
   else if (a === "pc-reset") pcPreguntar(b, true);
+  else if (a === "pc-todos") { if (PC.dirty) { toast("Guarda o descarta los cambios antes de cambiar la lista de productos."); return; } PC.todos = !PC.todos; renderPrecios(); }
   else if (a === "usu-crear") { US.crear = true; renderUsuCrear(); const n = $("#adu-r-nombre"); const c = $("#usu-crear"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (a === "prov-crear") { PV.crear = true; renderProvCrear(); const n = $("#adpprov-r-nombre"); if (n) n.focus(); }
   else if (a === "prov-crear-no") { PV.crear = false; renderProvCrear(); }
@@ -17083,6 +17084,22 @@ function pcListaHTML() {
   if (busca) return lista.length ? `<p class="pc-lista-t">${lista.length} ${lista.length === 1 ? "cliente encontrado" : "clientes encontrados"}</p><ul class="pc-clis" role="list">${lista.map(li).join("")}</ul>` : `<p class="muted">No hay clientes que coincidan con «${esc(PC.busca)}».</p>`;
   return lista.length ? `<p class="pc-lista-t">Clientes ${gr === "local" ? "locales" : "particulares"} (${lista.length})</p><ul class="pc-clis" role="list">${lista.map(li).join("")}</ul>` : `<p class="muted">No hay clientes ${nomG}.</p>`;
 }
+/* Productos que el cliente ha pedido alguna vez (de los pedidos cargados + una consulta a todos sus pedidos). */
+PC.usados = {};
+function pcUsados(cliId) {
+  const s = new Set();
+  for (const p of S.pedidos || []) if (p.clienteId === cliId) for (const i of items(p)) if (i && i.id) s.add(i.id);
+  const c = PC.usados[cliId];
+  if (c && c.ids) c.ids.forEach(id => s.add(id));
+  else if (!c && S.db) {
+    PC.usados[cliId] = { cargando: true };
+    conReintento(() => S.db.collection("pedidos").where("clienteId", "==", cliId).get()).then(q => {
+      const ids = new Set(); q.docs.forEach(d => { const x = d.data() || {}; (Array.isArray(x.items) ? x.items : []).forEach(i => { if (i && i.id) ids.add(i.id); }); });
+      PC.usados[cliId] = { ids }; if (PC.cli === cliId) renderPrecios(true);
+    }).catch(() => { PC.usados[cliId] = { ids: new Set() }; });
+  }
+  return s;
+}
 function preciosHTML() {
   const todos = (US.data.clientes || []).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   if (!US.cargado.clientes) return vacio("Cargando clientes…", "Un momento.");
@@ -17105,7 +17122,10 @@ function preciosHTML() {
       <label class="campo pc-pagofijo"><span>Forma de pago de sus pedidos</span><select id="pc-pagofijo"><option value="">La que elija en cada pedido</option>${PAGO_FIJOS.map(v => `<option value="${v}" ${PC.pagoFijo === v ? "selected" : ""}>Siempre ${v.toLowerCase()}</option>`).join("")}</select><small class="muted-s">Si eliges una, todos los pedidos de este cliente (nuevos y sin pagar) quedan con esa forma de pago.</small></label>
       <label class="pc-siniva"><input type="checkbox" id="pc-siniva" ${PC.sinIva ? "checked" : ""}><span><b>Cobrar precio neto (sin IVA)</b><small>El precio final de este cliente es el neto: no se le suma el 19% de IVA.</small></span></label>
       ${(() => { const oc = new Set(c.ocultos || []), n = ORDEN.filter(id => oc.has(id)).length; return n ? `<p class="muted-s">${n} ${n === 1 ? "producto está oculto" : "productos están ocultos"} en la lista del cliente (marcados con 🙈). Igual puedes editar su precio aquí.</p>` : ""; })()}
-      ${CATALOGO.map(cat => ({ cat, its: cat.items })).filter(x => x.its.length).map(({ cat, its }) => `<h3 class="sec pc-cat">${esc(cat.titulo)}</h3>
+      ${(() => { const us = pcUsados(c.id), vis = id => PC.todos || us.has(id) || Number(pr[id]) > 0, tot = CATALOGO.reduce((t, cat) => t + cat.items.length, 0), nv = CATALOGO.reduce((t, cat) => t + cat.items.filter(([id]) => vis(id)).length, 0), carg = PC.usados[c.id] && PC.usados[c.id].cargando;
+        PC._vis = vis;
+        return `<div class="pc-filtro"><p class="muted-s">${PC.todos ? `Mostrando los ${fmtN(tot)} productos.` : nv ? `Mostrando ${fmtN(nv)} ${nv === 1 ? "producto" : "productos"} que este cliente ha pedido alguna vez${carg ? " (revisando su historial…)" : ""}.` : carg ? "Revisando los pedidos de este cliente…" : "Este cliente aún no ha pedido ningún producto."}</p>${tot > nv || PC.todos ? `<button type="button" class="btn suave chico" data-act="pc-todos">${PC.todos ? "Ver solo los que ha pedido" : `Ver todos los productos (${fmtN(tot - nv)} más)`}</button>` : ""}</div>`; })()}
+      ${CATALOGO.map(cat => ({ cat, its: cat.items.filter(([id]) => PC._vis(id)) })).filter(x => x.its.length).map(({ cat, its }) => `<h3 class="sec pc-cat">${esc(cat.titulo)}</h3>
         <div class="tbl-wrap"><table class="tbl pc-tbl"><thead><tr><th>Producto</th><th class="r">${cat.fam === "papa" ? "Neto x kg" : "Neto"}</th><th class="r">${cat.fam === "papa" ? "Total bolsa" : PC.sinIva ? "Total s/IVA" : "Total c/IVA"}</th></tr></thead><tbody>
         ${its.map(([id]) => { const p = PROD[id], kg = kgBolsa(p), v = Number(pr[id]) > 0 ? Math.round(pr[id]) : "", nGuard = kg ? Number((c.preciosNetoKg || {})[id]) : Number((c.preciosNeto || {})[id]), n = v ? (nGuard > 0 && totalNeto(nGuard, kg) === v ? Math.round(nGuard * 100) / 100 : netoUnidad(v, kg)) : ""; const lbl = `${esc(etiqueta(p))} ${esc(p.medida)} para ${esc(c.nombre)}`;
           return `<tr class="${v ? "pc-esp" : ""}"><td>${esc(etiqueta(p))}${p.fam === "papa" ? ` <small class="muted-s">${esc(p.medida)}</small>` : ""}${(c.ocultos || []).includes(id) ? ` <small class="pc-oculto" title="El cliente lo ocultó de su lista">🙈 oculto</small>` : ""}<br><small class="muted-s" id="pc-base-${id}">Base ${clp(v || baseEf(id, PC.sinIva, pcTipo()))}</small></td>
