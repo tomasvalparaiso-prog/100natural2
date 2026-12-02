@@ -203,15 +203,19 @@ async function recordatorios(subs: Sub[]) {
 }
 
 // Pedido marcado con prioridad (lo crea el administrador en «avisos_push» con tipo «prioridad»):
-// aviso a los repartidores (al que lo lleva, o a todos si nadie lo ha tomado). Se comprueba en la base que el pedido tenga prioridad.
+// aviso a los repartidores (al que lo lleva, o a todos si nadie lo ha tomado) y a Local agua / Local papas. Se comprueba en la base que el pedido tenga prioridad.
 async function paraPrioridad(d: Record<string, any>, subs: Sub[]): Promise<[Sub[], Aviso] | null> {
-  if (!d || d.clienteId || !d.pedido) return null;
+  if (!d || !d.pedido) return null;
   const { data: pe } = await adm.from("documentos").select("data").eq("coleccion", "pedidos").eq("id", String(d.pedido)).maybeSingle();
   const p = pe?.data;
   if (!p || !p.prioridad || p.estado === "entregado" || p.estado === "cancelado") return null;
+  // Aviso creado por el propio cliente: solo para su pedido, marcado prioritario por él al crearlo (en los últimos 15 minutos).
+  if (d.clienteId && (String(p.clienteId || "") !== String(d.clienteId) || !p.prioridadCliente || Date.now() - Number(p.creado || 0) > 15 * 60e3)) return null;
   const rid = String(p.repartidorId || "");
-  const dest = subs.filter((s) => s.portal === "repartidor" && (!rid || s.cuenta === rid));
   const items = Array.isArray(p.items) ? p.items : [];
+  // Local agua y Local papas también reciben el aviso de pedidos prioritarios (si el pedido trae productos de su familia).
+  const conAgua = items.some((x: any) => /^(a|d)/.test(String(x.id || ""))), conPapa = items.some((x: any) => /^p\d/.test(String(x.id || "")));
+  const dest = subs.filter((s) => (s.portal === "repartidor" && (!rid || s.cuenta === rid)) || (s.portal === "agua" && conAgua) || (s.portal === "papas" && conPapa));
   const prods = items.slice(0, 4).map((x: any) => `${x.cant}× ${x.nombre}`).join(", ") + (items.length > 4 ? ` y ${items.length - 4} más` : "");
   const dir = [[p.direccion, p.depto].filter(Boolean).join(" "), p.comuna].filter(Boolean).join(", ");
   const cod = String(d.pedido).slice(-5).toUpperCase();
