@@ -925,6 +925,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .aviso-pedido .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .ap-txt{display:grid;gap:1px;min-width:0;flex:1}
 .ap-txt span{font-size:.86rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aviso-pedido.ap-col-ok{background:#dcfce7;border:2px solid #22c55e;color:#14532d}.aviso-pedido.ap-col-mal{background:#fee2e2;border:2px solid #ef4444;color:#7f1d1d}.aviso-pedido.ap-col-am{background:#fef3c7;border:2px solid #f59e0b;color:#78350f}.aviso-pedido[class*="ap-col-"] .btn{background:#0f172a;color:#fff;border-color:#0f172a}.aviso-pedido[class*="ap-col-"] .ap-cerrar{color:inherit}.aviso-pedido[class*="ap-col-"] .ap-txt span{opacity:1}
+.ap-txt .ap-pago.ap-c-ok{background:#22c55e!important;color:#fff!important}.ap-txt .ap-pago.ap-c-mal{background:#ef4444!important;color:#fff!important}.ap-txt .ap-pago.ap-c-am{background:#f59e0b!important;color:#fff!important}.aviso-pedido[class*="ap-col-"] .ap-otro{border-top-color:rgba(0,0,0,.15)}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -6644,6 +6646,14 @@ function pintarAvisoRep() {
       <button type="button" class="btn chico suave" data-act="avr-copiar">Copiar mensaje</button></div>`;
 }
 /* Estado del pago del pedido para el aviso de pedido nuevo (administrador). */
+/* Color del aviso: verde = comprobante verificado / pagado; rojo = no se pudo verificar; amarillo = sin comprobante o efectivo (o aún revisando). */
+function avisoPagoColor(p) {
+  if (!p) return "am";
+  if (p.pagoAdmin) return "ok";
+  const v = p.comprobante ? p.compVerif : null;
+  if (v) return v.ok ? "ok" : "mal";
+  return "am";
+}
 function avisoPagoHTML(p) {
   if (!p) return "";
   const pg = String(p.pago || ""), tr = /transfer/i.test(pg), ef = /efectivo/i.test(pg), v = p.compVerif || null;
@@ -6653,7 +6663,7 @@ function avisoPagoHTML(p) {
   else if (tr) { c = "pend"; t = "⏳ Transferencia · no pagado aún (sin comprobante)"; }
   else if (ef) { c = "ef"; t = "💵 No pagado · se paga en efectivo al momento de la entrega"; }
   else { c = "pend"; t = `💳 No pagado · ${esc(pg || "forma de pago por definir")}`; }
-  return `<span class="ap-pago ap-pago-${c}">${t}</span>`;
+  return `<span class="ap-pago ap-pago-${c} ap-c-${avisoPagoColor(p)}">${t}</span>`;
 }
 function pintarAvisoPedido() {
   const el = $("#aviso-pedido");
@@ -6666,6 +6676,8 @@ function pintarAvisoPedido() {
     <div class="ap-txt"><b>${AV.sinLeer === 1 ? "Nuevo pedido" : `${AV.sinLeer} pedidos nuevos`}</b><span>${esc(p.clienteNombre || "Cliente")} · ${esc(p.comuna || "")} · ${esc(fmtFecha(p.fechaEntrega))} ${esc(p.horario || "")}</span>${S.portal === "admin" ? `${Number(vivo.total) ? `<span class="ap-tot">Total ${clp(vivo.total)}</span>` : ""}${avisoPagoHTML(vivo)}` : ""}${otros.map(q => `<span class="ap-otro"><b>${esc(q.clienteNombre || "Cliente")}</b>${Number(q.total) ? ` · ${clp(q.total)}` : ""}${avisoPagoHTML(q)}</span>`).join("")}</div>
     ${S.portal === "admin" && p.id && (S.pedidos.find(x => x.id === p.id) || p).porAprobar ? `<button type="button" class="btn chico primario" data-act="enviar-rep" data-id="${esc(p.id)}">Enviar a repartidores</button>` : `<button type="button" class="btn chico primario" data-act="aviso-ver">Ver</button>`}
     <button type="button" class="ap-cerrar" data-act="aviso-cerrar" aria-label="Cerrar aviso">×</button>`;
+  el.classList.remove("ap-col-ok", "ap-col-mal", "ap-col-am");
+  if (S.portal === "admin") el.classList.add("ap-col-" + avisoPagoColor(vivo));
   el.hidden = false;
 }
 function limpiarAviso() { AV.sinLeer = 0; AV.ultimos = []; document.title = AV.titulo; pintarAvisoPedido(); }
