@@ -4195,6 +4195,19 @@ async function plocExcel() {
       const r2 = [[PLOC.per === "anio" ? "Mes" : "Día", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Pagado"], ...D.filasG.map(([k, g]) => [D.glab(k), g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, g.pg])];
       X.utils.book_append_sheet(wb, hoja(r2, [22, 10, 12, 12, 14, 14], [[2, kgf, 1], [3, kgf, 1], [4, $f, 1], [5, $f, 1]]), PLOC.per === "anio" ? "Por mes" : "Por día");
     }
+    /* Por semana (lunes a domingo) */
+    { const sem = new Map(), DS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+      for (const p of D.peds) {
+        const dt = parse(p.fechaEntrega), lun = new Date(dt); lun.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); const k = ymd(lun);
+        const g = sem.get(k) || { n: 0, kp: 0, la: 0, t: 0, pg: 0 }; g.n++; const m = plocM(p); g.t += m; if (pagado(p)) g.pg += m;
+        for (const i of items(p)) { if (!PROD[i.id]) continue; const gr = plocGrupo(i.id); if (gr === "PAPAS" && PLOC.fam !== "agua") g.kp += kgEntrega(i); else if (gr === "AGUA" && PLOC.fam !== "papa") g.la += kgEntrega(i); }
+        sem.set(k, g);
+      }
+      const lbl = k => { const a = parse(k), b = new Date(a); b.setDate(a.getDate() + 6); const f = x => `${DS[x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; return `${f(a)} – ${f(b)}/${b.getFullYear()}`; };
+      const ks = [...sem.keys()].sort(), r4 = [["Semana (lunes a domingo)", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Pagado", "Por pagar"], ...ks.map(k => { const g = sem.get(k); return [lbl(k), g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, g.pg, Math.max(0, g.t - g.pg)]; })];
+      const sT = f => ks.reduce((t, k) => t + f(sem.get(k)), 0);
+      if (ks.length) r4.push(["Total", sT(g => g.n), Math.round(sT(g => g.kp) * 10) / 10, Math.round(sT(g => g.la) * 10) / 10, sT(g => g.t), sT(g => g.pg), Math.max(0, sT(g => g.t - g.pg))]);
+      X.utils.book_append_sheet(wb, hoja(r4, [30, 10, 12, 12, 14, 14, 14], [[2, kgf, 1], [3, kgf, 1], [4, $f, 1], [5, $f, 1], [6, $f, 1]]), "Por semana"); }
     /* Detalle: una fila por producto de cada pedido */
     const r3 = [[par ? "Cliente" : "Local", "Fecha de entrega", "Pedido", "Producto", "Cantidad", "Kilos / Litros", "Precio unitario", "Subtotal", "Total del pedido", "Estado", "Forma de pago"]];
     const ps = D.peds.slice().sort((x, y) => String(x.clienteNombre || "").localeCompare(String(y.clienteNombre || ""), "es") || String(x.fechaEntrega).localeCompare(String(y.fechaEntrega)));
@@ -19843,11 +19856,45 @@ function ocrLib() {
 }
 /* Montos que aparecen en el texto: «$ 12.345», «12.345», «$12345». */
 function ocrMontos(txt) {
-  const t = String(txt || "").replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, "0"), out = [];
+  const t = String(txt || "").replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, "0").replace(/(\d) ?([.,]) ?(\d{3})(?!\d)/g, "$1$2$3").replace(/\$ +/g, "$"), out = [];
   const re = /(\$\s?)?(\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:,\d{1,2})?/g; let m;
   while ((m = re.exec(t))) { const n = Number(m[2].replace(/[.,]/g, "")); const ctx = t.slice(Math.max(0, m.index - 30), m.index).toLowerCase();
     if (n >= 100 && n <= 50000000 && !/(rut|cuenta|n[°º]|operaci|folio|c[oó]digo|tel|fono)/.test(ctx.slice(-18))) out.push({ n, peso: (m[1] ? 2 : 0) + (/(monto|total|transferi|importe|pagado|valor)/.test(ctx) ? 3 : 0) }); }
   return out;
+}
+/* Prepara la imagen para leerla mejor: la agranda, la pasa a gris con más contraste y, si es oscura (modo noche), la invierte. */
+function ocrPrep(data, invertir) {
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(3, Math.max(1, 1800 / Math.max(im.width, 1))), w = Math.round(im.width * k), hh = Math.round(im.height * k);
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = hh; const cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(im, 0, 0, w, hh);
+        const d = cx.getImageData(0, 0, w, hh), px = d.data; let suma = 0;
+        for (let i = 0; i < px.length; i += 4) { const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; px[i] = g; suma += g; }
+        const inv = invertir === undefined ? suma / (px.length / 4) < 110 : invertir;
+        for (let i = 0; i < px.length; i += 4) { let g = px[i]; if (inv) g = 255 - g; g = Math.max(0, Math.min(255, (g - 128) * 1.6 + 128)); px[i] = px[i + 1] = px[i + 2] = g; }
+        cx.putImageData(d, 0, 0); ok(cv.toDataURL("image/png"));
+      } catch (_) { ok(null); }
+    };
+    im.onerror = () => ok(null); im.src = data;
+  });
+}
+/* Lee el monto del comprobante probando varias versiones de la imagen hasta encontrar el monto esperado. */
+async function ocrLeerMonto(data, esperado) {
+  const T = await ocrLib(); let todos = [];
+  const variantes = [() => data, () => ocrPrep(data), () => ocrPrep(data, true)];
+  for (const v of variantes) {
+    const img = await v(); if (!img) continue;
+    let txt = ""; try { const r = await T.recognize(img, "spa"); txt = (r && r.data && r.data.text) || ""; } catch (_) { continue; }
+    const ms = ocrMontos(txt); todos = todos.concat(ms);
+    const igual = ms.find(x => x.n === esperado);
+    /* Respaldo: el monto esperado escrito tal cual en el texto (ej.: 4.750 / 4,750 / 4750). */
+    const plano = txt.replace(/\s+/g, ""), fmtE = String(esperado).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    if (igual || (esperado >= 1000 && new RegExp("(^|[^\\d.,])\\$?(" + fmtE.replace(/\./g, "[.,]?") + ")(?![\\d]|[.,]\\d{3})").test(plano))) return { ok: true, monto: esperado };
+  }
+  const mejor = todos.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
+  return { ok: false, monto: mejor ? mejor.n : null };
 }
 async function ocrVerificar(id) {
   if (OCR.en[id]) return; OCR.en[id] = true; refrescarComp();
@@ -19857,12 +19904,8 @@ async function ocrVerificar(id) {
     if (!c) { const did = p.compLote || id; const s = await conReintento(() => S.db.doc("comprobantes/" + did).get()); c = S.compCache[id] = s.exists ? (s.data() || {}) : {}; }
     if (!c.data) throw new Error("sin imagen");
     const esperado = Math.round(Number(c.lote && c.total ? c.total : p.total) || 0);
-    const T = await ocrLib();
-    const r = await T.recognize(c.data, "spa");
-    const ms = ocrMontos(r && r.data && r.data.text);
-    const igual = ms.find(x => x.n === esperado);
-    const mejor = igual || ms.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
-    const v = { ok: !!igual, monto: mejor ? mejor.n : null, esperado, lote: !!c.lote, en: Date.now() };
+    const lm = await ocrLeerMonto(c.data, esperado);
+    const v = { ok: lm.ok, monto: lm.monto, esperado, lote: !!c.lote, en: Date.now() };
     p.compVerif = v;
     try { await conReintento(() => S.db.doc("pedidos/" + id).update({ compVerif: v })); } catch (_) {}
     if (c.lote && Array.isArray(c.pedidos)) for (const o of S.pedidos) if (o.id !== id && c.pedidos.includes(o.id) && !o.compVerif) { o.compVerif = v; S.db.doc("pedidos/" + o.id).update({ compVerif: v }).catch(() => {}); }
@@ -19875,9 +19918,8 @@ async function compAutoPago(ids, data, esperado) {
   ids = (ids || []).filter(Boolean); if (!ids.length || !data || !S.db) return;
   esperado = Math.round(Number(esperado) || 0); if (!esperado) return;
   try {
-    const T = await ocrLib(), r = await T.recognize(data, "spa"), ms = ocrMontos(r && r.data && r.data.text);
-    const igual = ms.find(x => x.n === esperado), mejor = igual || ms.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
-    const v = { ok: !!igual, monto: mejor ? mejor.n : null, esperado, lote: ids.length > 1, en: Date.now(), auto: true };
+    const lm = await ocrLeerMonto(data, esperado), igual = lm.ok;
+    const v = { ok: lm.ok, monto: lm.monto, esperado, lote: ids.length > 1, en: Date.now(), auto: true };
     const datos = Object.assign({ compVerif: v }, igual ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true } : {});
     for (const id of ids) { try { await conReintento(() => S.db.doc("pedidos/" + id).update(datos)); const p = (S.pedidos || []).find(x => x.id === id); if (p) Object.assign(p, datos); } catch (_) {} }
     toast(igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
