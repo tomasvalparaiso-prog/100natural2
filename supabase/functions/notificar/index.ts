@@ -267,6 +267,22 @@ async function paraEnCamino(d: Record<string, any>, subs: Sub[]): Promise<[Sub[]
   }];
 }
 
+// Chicharra del repartidor («avisos_push» tipo «llegando»): aviso al cliente de que su pedido llega en 5 minutos.
+async function paraLlegando(d: Record<string, any>, subs: Sub[]): Promise<[Sub[], Aviso] | null> {
+  if (!d || d.clienteId || !d.pedido) return null;
+  const { data: pe } = await adm.from("documentos").select("data").eq("coleccion", "pedidos").eq("id", String(d.pedido)).maybeSingle();
+  const p = pe?.data;
+  if (!p || p.estado !== "en_camino" || !p.clienteId) return null;
+  const dest = subs.filter((s) => s.portal === "cliente" && s.cuenta === String(p.clienteId));
+  const cod = String(d.pedido).slice(-5).toUpperCase();
+  const rep = corto(p.repartidorNombre || d.por || "", 40);
+  return [dest, {
+    titulo: `🔔 ¡Tu pedido #${cod} llega en 5 minutos!`,
+    cuerpo: corto(`${rep ? `${rep} está por llegar` : "El repartidor está por llegar"}. Ten listo el pago y los bidones para devolver.`, 180),
+    tag: "llega-" + d.pedido, url: "/?pedido=" + encodeURIComponent(String(d.pedido)), vibrar: [300, 120, 300, 120, 500], fijo: true,
+  }];
+}
+
 // Pedido pasado al día hábil siguiente por el repartidor («avisos_push» tipo «reprogramado»): aviso al cliente con la nueva fecha.
 async function paraReprog(d: Record<string, any>, subs: Sub[]): Promise<[Sub[], Aviso] | null> {
   if (!d || d.clienteId || !d.pedido) return null;
@@ -307,11 +323,11 @@ Deno.serve(async (req) => {
     if (!doc) return new Response("ok");
     const { data: subs, error } = await adm.from("push_subs").select("endpoint,p256dh,auth,portal,cuenta");
     if (error) throw error;
-    const uno = coleccion === "mensajes" ? await paraMensaje(doc.data, subs as Sub[]) : coleccion === "avisos_push" ? (doc.data?.tipo === "prioridad" ? await paraPrioridad(doc.data, subs as Sub[]) : doc.data?.tipo === "en_camino" ? await paraEnCamino(doc.data, subs as Sub[]) : doc.data?.tipo === "reprogramado" ? await paraReprog(doc.data, subs as Sub[]) : doc.data?.tipo === "sin_tomar" ? await paraSinTomar(doc.data, subs as Sub[]) : await paraPromo(doc.data, subs as Sub[])) : coleccion === "actividades" ? await paraActividad(doc.data, subs as Sub[])
+    const uno = coleccion === "mensajes" ? await paraMensaje(doc.data, subs as Sub[]) : coleccion === "avisos_push" ? (doc.data?.tipo === "prioridad" ? await paraPrioridad(doc.data, subs as Sub[]) : doc.data?.tipo === "en_camino" ? await paraEnCamino(doc.data, subs as Sub[]) : doc.data?.tipo === "llegando" ? await paraLlegando(doc.data, subs as Sub[]) : doc.data?.tipo === "reprogramado" ? await paraReprog(doc.data, subs as Sub[]) : doc.data?.tipo === "sin_tomar" ? await paraSinTomar(doc.data, subs as Sub[]) : await paraPromo(doc.data, subs as Sub[])) : coleccion === "actividades" ? await paraActividad(doc.data, subs as Sub[])
       : coleccion === "promociones" ? await paraPromoNueva(id, doc.data, subs as Sub[]) : coleccion === "cupones" ? await paraCupon(id, doc.data, subs as Sub[]) : coleccion === "combos" ? await paraCombo(id, doc.data, subs as Sub[]) : null;
     const grupos: [Sub[], Aviso][] | null = coleccion === "pedidos" ? paraPedido(id, doc.data, subs as Sub[]) : uno ? [uno] : null;
     const envios = (grupos ?? []).flatMap(([ds, av]) => ds.map((s) => [s, JSON.stringify(av)] as [Sub, string]));
-    if (!envios.length) { if (coleccion === "avisos_push" && !["prioridad", "en_camino", "reprogramado", "sin_tomar"].includes(doc.data?.tipo)) await anotarPromo(id, doc.data, 0, grupos ? 0 : -1); return new Response("ok"); }
+    if (!envios.length) { if (coleccion === "avisos_push" && !["prioridad", "en_camino", "llegando", "reprogramado", "sin_tomar"].includes(doc.data?.tipo)) await anotarPromo(id, doc.data, 0, grupos ? 0 : -1); return new Response("ok"); }
     const dest = envios.map((e) => e[0]);
     let enviados = 0;
     await Promise.all(envios.map(async ([s, carga]) => {
@@ -323,7 +339,7 @@ Deno.serve(async (req) => {
         else console.warn("push", e?.statusCode, e?.body || e?.message);
       }
     }));
-    if (coleccion === "avisos_push" && !["prioridad", "en_camino", "reprogramado", "sin_tomar"].includes(doc.data?.tipo)) await anotarPromo(id, doc.data, enviados, dest.length);
+    if (coleccion === "avisos_push" && !["prioridad", "en_camino", "llegando", "reprogramado", "sin_tomar"].includes(doc.data?.tipo)) await anotarPromo(id, doc.data, enviados, dest.length);
     return new Response(JSON.stringify({ enviados }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
     console.error(e);
