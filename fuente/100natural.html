@@ -5098,7 +5098,6 @@ function entregaHTML(c) {
           ${`<div class="campo full" id="e-datos-tr"><details class="tr-det"><summary>🏦 Mostrar datos de transferencia</summary>${datosTrHTML()}</details></div>`}
           ${esLocal() || S.editPedido ? "" : `<div class="campo full comp-nuevo" id="e-comp">${compNuevoHTML()}</div>`}
           <fieldset class="campo full bid-box" id="e-vacios" hidden></fieldset>
-          ${S.editPedido ? "" : `<label class="campo full prio-cli"><input type="checkbox" id="e-prio"><span><b>⚡ Pedido prioritario</b><small>Márcalo solo si lo necesitas con urgencia: avisamos de inmediato a los repartidores.</small></span></label>`}
           <label class="campo full"><span>Nota para el repartidor <em>opcional</em></span><textarea id="e-nota" rows="2" placeholder="Ej.: llamar al llegar, el timbre no funciona"></textarea></label>
         </div>
         <p class="err" id="err-pedido" role="alert" data-wz="4" style="margin-top:14px"></p>
