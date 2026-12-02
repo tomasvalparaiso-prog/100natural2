@@ -950,7 +950,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .comp-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .comp-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .ult-w{display:grid;gap:0}.ult-w>.ult-pago-av{border-radius:16px 16px 0 0;margin-bottom:-2px;position:relative;z-index:1}
-.ult-pago-av{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f}.ult-pago-av.ok{background:#dcfce7;border-color:#22c55e;color:#14532d}
+.ult-pago-av{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f}.ult-pago-av.ok{background:#dcfce7;border-color:#22c55e;color:#14532d}.ult-pago-av.comp-mal{background:#fee2e2;border-color:#ef4444;color:#7f1d1d}.ult-pago-av .upa-v{display:block;font-style:normal;font-weight:700;font-size:.85rem;margin-top:3px}
 .ult-pago-av .upa-i{font-size:1.3rem;line-height:1.2}.ult-pago-av b{display:block}.ult-pago-av small{display:block;opacity:.9;margin-top:2px}.ult-pago-av .comp-ver{color:inherit}.ult-pago-av .comp-img{max-width:220px;margin-top:6px;border-radius:10px}
 .ures-pago{margin:0 0 4px;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#78350f;font-size:.78rem;font-weight:700;width:max-content;max-width:100%}.ures-pago.ok{background:#dcfce7;color:#14532d}
 .mis-trab h3 small{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-top:2px}.mt-sub{margin:10px 0 6px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -14934,7 +14934,11 @@ function ultHTML() {
 function ultPagoAvisoHTML(p) {
   if (!p || !p.pagoCliente || p.estado === "cancelado") return "";
   const ok = pagado(p), cuando = p.pagoClienteEn ? ` el ${fmtDia(p.pagoClienteEn)} a las ${fmtHora(p.pagoClienteEn)}` : "";
-  return `<div class="ult-pago-av${ok ? " ok" : ""}" role="status"><span class="upa-i" aria-hidden="true">${ok ? "✅" : "💰"}</span><div><b>${ok ? "Pagado · confirmado por el cliente y la administración" : "El cliente marcó este pedido como pagado"}</b>
+  /* Revisión automática del comprobante: verde si el monto coincide; rojo si no se pudo comprobar (y aún no está confirmado a mano). */
+  const v = p.comprobante && p.compVerif ? p.compVerif : null, verde = v && v.ok, rojo = v && !v.ok && !p.pagoAdmin;
+  const cls = verde ? " ok comp-ok" : rojo ? " comp-mal" : ok ? " ok" : "";
+  const vtx = verde ? `<em class="upa-v">🔎 Comprobante revisado automáticamente: el monto ${clp(v.monto)} coincide con el pedido</em>` : rojo ? `<em class="upa-v">🔎 No se pudo comprobar el monto: ${v.monto ? `el comprobante dice ${clp(v.monto)} y el pedido es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante"}. Revísalo antes de confirmar.</em>` : "";
+  return `<div class="ult-pago-av${cls}" role="status"><span class="upa-i" aria-hidden="true">${verde ? "✅" : rojo ? "⚠️" : ok ? "✅" : "💰"}</span><div><b>${ok ? (p.pagoAuto ? "Pagado · el cliente adjuntó el comprobante y el sistema lo confirmó" : "Pagado · confirmado por el cliente y la administración") : "El cliente marcó este pedido como pagado"}</b>${vtx}
     <small>${esc((p.clienteNombre || "El cliente") + " lo marcó" + cuando)}${esEfectivo(p) ? " · 💵 Efectivo" : p.comprobante ? " · 🧾 Adjuntó comprobante" : " · Sin comprobante"}${ok ? "" : ` · Falta la confirmación del ${segQuien(p)}`}</small></div></div>`;
 }
 const BUS = { q: "" };
