@@ -933,6 +933,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
+.adt-grp{margin:0 0 8px}.adt-grp>summary{list-style:none;cursor:pointer}.adt-grp>summary::-webkit-details-marker{display:none}.adt-grp>summary h4{display:flex;align-items:center;gap:6px}.adt-grp>summary h4 span{font-weight:600;opacity:.7}.adt-grp>summary h4::after{content:"▾";margin-left:auto;opacity:.6}.adt-grp:not([open])>summary h4::after{content:"▸"}.adt-dia{margin:8px 0 4px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0e7490}.adt-dia span{opacity:.7;font-weight:600}
+.prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -5127,7 +5129,7 @@ function entregaHTML(c) {
       <div data-wz="4">
         <h2 class="h2">Tu pedido</h2>${preciosOcultosHTML()}
         <ul class="resumen" id="resumen"></ul>
-        ${verPrecios() ? `<div class="total"><span>Total</span><b id="total">$0</b></div>` : ""}
+        ${verPrecios() ? `<div id="propina-box">${propinaHTML()}</div><div class="total"><span>Total</span><b id="total">$0</b></div>` : ""}
         ${verPrecios() && !S.editPedido ? `<div class="pts-gana" id="pts-gana" hidden></div><div class="cupon-box" id="cupon-box">${cuponBoxHTML()}</div><div id="puntos-box">${puntosBoxHTML()}</div>` : ""}
       </div>
       <div data-wz="3 4">
@@ -5266,6 +5268,26 @@ function usarCuponCli(cod) {
 }
 /* El carrito del cliente suma IVA si es Local comercial (o si edita un pedido que ya lo tenía). */
 function carritoConIva() { if (S.editPedido) { const p = (S.pedidos || []).find(x => x.id === S.editPedido.id); return !!(p && p.conIva); } return ivaAplicaCli(S.ses.cliente); }
+/* ---------- Clientes particulares › Propina para la empresa (se suma al total a pagar) ---------- */
+const PROP_OPC = [0, 500, 1000, 2000];
+const propinaOk = () => S.portal === "cliente" && !S.editPedido && typeof cliParticular === "function" && cliParticular();
+const propinaMonto = () => propinaOk() ? Math.max(0, Math.round(Number(S.propina) || 0)) : 0;
+function propinaHTML() {
+  if (!propinaOk()) return "";
+  const v = propinaMonto(), otro = v && !PROP_OPC.includes(v) || S.propOtro;
+  return `<div class="prop-box"><div class="prop-h"><span aria-hidden="true">💛</span><div><b>¿Quieres dejar una propina?</b><small>Es para 100% Natural y se suma al total a pagar. Es opcional. ¡Gracias por tu apoyo!</small></div></div>
+    <div class="prop-ops" role="group" aria-label="Propina">${PROP_OPC.map(m => `<button type="button" class="prop-op${!otro && v === m ? " on" : ""}" data-act="propina" data-v="${m}" aria-pressed="${!otro && v === m}">${m ? clp(m) : "Sin propina"}</button>`).join("")}<button type="button" class="prop-op${otro ? " on" : ""}" data-act="propina" data-v="otro" aria-pressed="${!!otro}">Otro monto</button></div>
+    ${otro ? `<label class="prop-otro"><span>Monto de la propina $</span><input type="number" id="prop-in" inputmode="numeric" min="0" max="50000" step="100" value="${v || ""}" placeholder="Ej.: 1500"></label>` : ""}</div>`;
+}
+function pintarPropina() { const b = $("#propina-box"); if (b) b.innerHTML = propinaHTML(); }
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="propina"]'); if (!b) return;
+  e.preventDefault();
+  if (b.dataset.v === "otro") { S.propOtro = true; pintarPropina(); const i = $("#prop-in"); if (i) i.focus(); }
+  else { S.propOtro = false; S.propina = Number(b.dataset.v) || 0; pintarPropina(); }
+  updateCarritoUI();
+});
+document.addEventListener("input", e => { if (e.target && e.target.id === "prop-in") { S.propina = Math.min(50000, Math.max(0, Math.round(Number(e.target.value) || 0))); updateCarritoUI(); } });
 function updateCarritoUI() {
   for (const id of ORDEN) {
     const q = S.carrito[id] || 0, o = $("#q-" + id), r = $("#row-" + id);
@@ -5285,7 +5307,8 @@ function updateCarritoUI() {
   const dx = S.editPedido ? { total: 0, lineas: [] } : descExtra();
   const descC = (S.editPedido ? 0 : cuponDescuento(netoC)) + dx.total;
   const descP = verPrecios() ? puntosDescuento(Math.max(0, netoC + cargo - descC)) : 0;
-  const total = Math.max(0, netoC + cargo + rDist - descC - descP) + (lista.length ? desp : 0);
+  const prop = lista.length ? propinaMonto() : 0;
+  const total = Math.max(0, netoC + cargo + rDist - descC - descP) + (lista.length ? desp : 0) + prop;
   const res = $("#resumen"), ivaLin = !!ivaC && esLocal() && S.portal === "cliente";
   if (res) res.innerHTML = lista.length
     ? lista.map(x => { const t = precioMio(x.p.id) * x.q, iv = ivaLin ? ivaIncDe(t) : 0;
@@ -5306,9 +5329,10 @@ function updateCarritoUI() {
   if (res && S.cupon && verPrecios() && !S.editPedido && lista.length) res.insertAdjacentHTML("beforeend", descC - dx.total ? `<li class="cup-res-li"><span class="q"></span><span class="n">Cupón ${esc(S.cupon.codigo)}</span><span class="s">−${clp(descC - dx.total)}</span></li>` : `<li class="cup-res-li"><span class="q"></span><span class="n">Cupón ${esc(S.cupon.codigo)}<small>Se aplica con una compra mínima de ${clp(S.cupon.minimo)}</small></span><span class="s">$0</span></li>`);
   if (res && verPrecios() && lista.length) for (const l of dx.lineas) res.insertAdjacentHTML("beforeend", `<li class="cup-res-li"><span class="q"></span><span class="n">${esc(l.t)}</span><span class="s">−${clp(l.m)}</span></li>`);
   if (res && descP && lista.length) res.insertAdjacentHTML("beforeend", `<li class="cup-res-li"><span class="q"></span><span class="n">🏅 Puntos usados<small>${fmtN(descP)} puntos</small></span><span class="s">−${clp(descP)}</span></li>`);
+  if (res && prop && verPrecios()) res.insertAdjacentHTML("beforeend", `<li class="dist-res-li prop-res-li"><span class="q"></span><span class="n">💛 Propina<small>para 100% Natural</small></span><span class="s">+${clp(prop)}</span></li>`);
   if (res && kgPapas) res.insertAdjacentHTML("beforeend", `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtN(kgPapas)} kg</small></span></li>`);
   const t = $("#total"); if (t) t.textContent = clp(total);
-  { const g = $("#pts-gana"); if (g) { const n = verPrecios() && !S.editPedido && lista.length && ptsAplica() ? puntosPorTotal(total) : 0; g.hidden = !n; g.innerHTML = n ? `<span aria-hidden="true">🏅</span><span>Con este pedido acumulas <b>${fmtN(n)} puntos</b><small>100 puntos por cada $1.000 de compra</small></span>` : ""; } }
+  { const g = $("#pts-gana"); if (g) { const n = verPrecios() && !S.editPedido && lista.length && ptsAplica() ? puntosPorTotal(Math.max(0, total - prop)) : 0; g.hidden = !n; g.innerHTML = n ? `<span aria-hidden="true">🏅</span><span>Con este pedido acumulas <b>${fmtN(n)} puntos</b><small>100 puntos por cada $1.000 de compra</small></span>` : ""; } }
   updateBarra(lista, total);
 }
 function updateBarra(lista, total) {
@@ -5323,7 +5347,7 @@ function updateBarra(lista, total) {
   if (!ver) S.sacarAbierto = false;
   /* «Sacar»: abre una lista con los productos del pedido para quitar unidades. */
   /* Cada producto del pedido por separado, con − / + para cambiar la cantidad y × para quitarlo. */
-  const sacar = ver ? `<div class="sacar-pan barra-l" role="region" aria-label="Productos de tu pedido"><ul class="sacar-l">${lista.map(x => { const nm = esc(etiqueta(x.p)); return `<li><span class="sacar-n">${nm}<small>${esc(detalle(x.p) || x.p.cat || "")}${verPrecios() ? ` · ${clp(precioMio(x.p.id) * x.q)}` : ""}</small></span><span class="bl-q"><button type="button" class="sacar-b" data-act="menos" data-id="${x.p.id}" aria-label="Sacar 1 ${nm}">−</button><output>${fmtN(x.q)}</output><button type="button" class="sacar-b bl-mas" data-act="mas" data-id="${x.p.id}" aria-label="Agregar 1 ${nm}">+</button></span><button type="button" class="sacar-b sacar-x" data-act="sacar-todo" data-id="${x.p.id}" aria-label="Quitar ${nm} del pedido">✕</button></li>`; }).join("")}${verPrecios() && lista.length ? (() => { const cargo = cargoCarrito(), rDist = recargoDist(), desp = S.editPedido ? (Number(S.editPedido.despacho) || 0) : despachoCli(); return [cargo ? [cargo > 0 ? "🫙 Bidones prestados" : "🫙 Descuento bidones devueltos", cargo] : null, rDist ? ["🚚 Recargo por distancia", rDist] : null, desp ? ["🚚 Despacho a domicilio", desp] : null].filter(Boolean).map(([t, v]) => `<li class="sacar-extra"><span class="sacar-n">${t}</span><b>${v < 0 ? "−" + clp(-v) : "+" + clp(v)}</b></li>`).join(""); })() : ""}</ul></div>` : "";
+  const sacar = ver ? `<div class="sacar-pan barra-l" role="region" aria-label="Productos de tu pedido"><ul class="sacar-l">${lista.map(x => { const nm = esc(etiqueta(x.p)); return `<li><span class="sacar-n">${nm}<small>${esc(detalle(x.p) || x.p.cat || "")}${verPrecios() ? ` · ${clp(precioMio(x.p.id) * x.q)}` : ""}</small></span><span class="bl-q"><button type="button" class="sacar-b" data-act="menos" data-id="${x.p.id}" aria-label="Sacar 1 ${nm}">−</button><output>${fmtN(x.q)}</output><button type="button" class="sacar-b bl-mas" data-act="mas" data-id="${x.p.id}" aria-label="Agregar 1 ${nm}">+</button></span><button type="button" class="sacar-b sacar-x" data-act="sacar-todo" data-id="${x.p.id}" aria-label="Quitar ${nm} del pedido">✕</button></li>`; }).join("")}${verPrecios() && lista.length ? (() => { const cargo = cargoCarrito(), rDist = recargoDist(), desp = S.editPedido ? (Number(S.editPedido.despacho) || 0) : despachoCli(); return [cargo ? [cargo > 0 ? "🫙 Bidones prestados" : "🫙 Descuento bidones devueltos", cargo] : null, rDist ? ["🚚 Recargo por distancia", rDist] : null, desp ? ["🚚 Despacho a domicilio", desp] : null, propinaMonto() ? ["💛 Propina", propinaMonto()] : null].filter(Boolean).map(([t, v]) => `<li class="sacar-extra"><span class="sacar-n">${t}</span><b>${v < 0 ? "−" + clp(-v) : "+" + clp(v)}</b></li>`).join(""); })() : ""}</ul></div>` : "";
   if (ver) b.innerHTML = sacar + `<div class="barra-in"><div class="tot">${verPrecios() ? `${clp(total)}<small>${cuenta}${lista.length && !S.editPedido && despachoCli() ? " + despacho" : ""}</small>` : `${cuenta}<small>en tu pedido</small>`}</div><div class="barra-acc">${cpwOn() ? `<button class="btn primario" data-act="cpw-ir" data-p="3">Siguiente ›</button>` : `<button class="btn primario" data-act="ir" data-to="entrega">${S.editPedido ? "Revisar y guardar" : "Revisar y enviar"}</button>`}</div></div>`;
 }
 let io = null;
@@ -5513,7 +5537,8 @@ async function enviarPedido(btn) {
     const doc = {
       clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: quien, telefono: tel, direccion: retiro ? LOCALES_RETIRO[retiroIdx()].dir : dir, depto: retiro ? "" : depto, comuna: retiro ? LOCALES_RETIRO[retiroIdx()].comuna : comuna,
       fechaEntrega: fecha, horario, pago, nota, items: its, bidones: bidonesDoc(),
-      total: Math.max(0, itSub(its) + 0 + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total - puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total))) + despachoCli(),
+      total: Math.max(0, itSub(its) + 0 + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total - puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total))) + despachoCli() + propinaMonto(),
+      ...(propinaMonto() ? { propina: propinaMonto() } : {}),
       ...(despachoCli() ? { despacho: despachoCli() } : {}), ...(retiro ? { entrega: "retiro", retiroEn: `${LOCALES_RETIRO[retiroIdx()].dir}, ${LOCALES_RETIRO[retiroIdx()].comuna}`, dirCliente: dir, comunaCliente: comuna } : {}),
       ...(recargoDist() ? { recargoDist: recargoDist(), distanciaKm: DIST.km } : {}),
       ...descExtraDoc(), ...(ivaAplicaCli({ tipo: cli.tipo, sinIva: sinIvaCli }) ? { conIva: true, iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), numCliente: num,
@@ -5537,7 +5562,7 @@ async function enviarPedido(btn) {
     if (!retiro) await guardarDirPedido(cli, { direccion: dir, depto, comuna }, tel);
     S.entregaModo = "despacho";
     try { grpTrasPedido(); } catch (_) {}
-    S.carrito = {}; S.dev = {}; S.devTocado = {}; S.repCli = null; S.cupon = null; FID.enCarro = {}; pintarCupon(); PTS.usar = false; pintarPuntosBox(); { const av = document.querySelector(".rep-cli-aviso"); if (av) av.remove(); }
+    S.carrito = {}; S.dev = {}; S.devTocado = {}; S.repCli = null; S.cupon = null; S.propina = 0; S.propOtro = false; pintarPropina(); FID.enCarro = {}; pintarCupon(); PTS.usar = false; pintarPuntosBox(); { const av = document.querySelector(".rep-cli-aviso"); if (av) av.remove(); }
     $("#e-nota").value = ""; { const ep = $("#e-prio"); if (ep) ep.checked = false; }
     const eq = $("#e-quien"); if (eq) eq.value = "";
     updateCarritoUI();
@@ -6321,6 +6346,7 @@ function llegaCliAlerta(lista) {
   }
   S.llegaIni = true;
 }
+const propLineaHTML = p => Number(p && p.propina) > 0 ? `<div class="prop-lin"><span aria-hidden="true">💛</span><span>Propina: <b>${clp(p.propina)}</b> <small>(incluida en el total)</small></span></div>` : "";
 function repPagoTipoHTML(p) {
   if (!p || (!p.pagoCambioEn && !p.pagoRep)) return "";
   const tipo = p.pagoCambioEn ? String(p.pago || "") : "Efectivo", ef = /efectivo/i.test(tipo), tr = /transfer/i.test(tipo);
@@ -6482,7 +6508,7 @@ function pagoCardCliente(p) {
     ${origenTagHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(items(p), !verPrecios(), p)}
-    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${llegaCliHTML(p)}${ivaLineHTML(p, itSub(items(p)))}
+    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${propLineaHTML(p)}${llegaCliHTML(p)}${ivaLineHTML(p, itSub(items(p)))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones pago-acc">${acc}</div>
   </article>`;
@@ -14967,7 +14993,7 @@ function pedAdmCardHTML(p, o) {
       ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
-      ${pagoEstadoHTML(p)}${repPagoTipoHTML(p)}
+      ${pagoEstadoHTML(p)}${repPagoTipoHTML(p)}${propLineaHTML(p)}
       ${enRep ? (p.pago ? `<p class="meta"><b>Pago:</b> ${esc(p.pago)}</p>` : "") : `<div class="ped-f"><span class="tot">Total <b>${clp(totalPed(p, sub))}</b>${p.pago ? ` <small>· ${esc(p.pago)}</small>` : ""}</span></div>${ivaLineHTML(p, itSub(its))}${pedPuntosAdHTML(p)}`}
       ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
       ${p.calificacion && p.calificacion.e ? `<p class="cal-adm">${"★".repeat(p.calificacion.e)}${"☆".repeat(5 - p.calificacion.e)} <small>Calificación del cliente${p.calificacion.c ? `: «${esc(p.calificacion.c)}»` : ""}</small></p>` : ""}
@@ -15841,7 +15867,7 @@ function adPagoCardHTML({ p, its }) {
     ${creadoHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(its, false, p)}
-    <div class="ped-f"><span class="tot">Total ${nomLocal()} <b>${clp(sub)}</b>${otro ? ` <small>· pedido completo ${clp(p.total)}</small>` : ""}</span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${ivaLineHTML(p, itSub(its))}
+    <div class="ped-f"><span class="tot">Total ${nomLocal()} <b>${clp(sub)}</b>${otro ? ` <small>· pedido completo ${clp(p.total)}</small>` : ""}</span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${propLineaHTML(p)}${ivaLineHTML(p, itSub(its))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones">${esEfectivo(p) && !p.pagoAdmin
       ? `<span class="estado-txt">${pagado(p) ? "Pagado · confirmaron el cliente y el repartidor" : p.pagoRep ? "El repartidor confirmó el cobro · falta el cliente" : "Pago en efectivo: lo confirman el cliente y el repartidor"}</span>`
@@ -19706,10 +19732,13 @@ function adtNotis() {
   }
   const nuevos = ps.filter(p => p.estado !== "cancelado" && adtFam(p) && (P !== "admin" || !p.origen || p.origen === "cliente") && (Number(p.creado) || 0) > ahora - 48 * 3600e3).sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 15);
   const pagos = P === "admin" ? ps.filter(p => p.estado !== "cancelado" && p.pagoCliente && !p.pagoAdmin).sort((a, b) => (b.pagoClienteEn || 0) - (a.pagoClienteEn || 0)).slice(0, 15) : [];
+  /* Administrador: todos los pagos informados por clientes en los últimos 7 días (por confirmar y confirmados), para agruparlos por día. */
+  const pagosSem = P === "admin" ? ps.filter(p => p.estado !== "cancelado" && p.pagoCliente && (Number(p.pagoClienteEn || p.creado) || 0) > ahora - 7 * 864e5).sort((a, b) => (b.pagoClienteEn || b.creado || 0) - (a.pagoClienteEn || a.creado || 0)).slice(0, 60) : [];
+  const nuevosSem = P === "admin" ? ps.filter(p => p.estado !== "cancelado" && (!p.origen || p.origen === "cliente") && (Number(p.creado) || 0) > ahora - 7 * 864e5).sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 60) : [];
   const deHoy = ps.filter(p => p.fechaEntrega === h && p.estado !== "cancelado" && adtFam(p));
   const sinRep = P === "admin" ? deHoy.filter(p => p.estado === "pendiente" && !p.repartidorId) : [];
   const n = nuevos.filter(p => (p.creado || 0) > v).length + pagos.filter(p => (p.pagoClienteEn || 0) > v).length;
-  return { nuevos, pagos, sinRep, deHoy, n };
+  return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, n };
 }
 function adtBarHTML() {
   const P = adtPort(), cfg = ADT_PORT[P], nt = adtNotis().n, mb = document.querySelector("#msj-btn .msj-n"), nm = mb ? mb.textContent : "", rb = document.getElementById("rad-btn"), son = rb && rb.classList.contains("on");
@@ -19759,9 +19788,18 @@ function adtNotiHTML() {
       + sec("📅 Próximos pedidos", x.prox.map(p => it(p, "🧾", `Entrega ${fmtFecha(p.fechaEntrega)}${p.hDesde ? ` · ${p.hDesde}–${p.hHasta || ""}` : ""}`, "mis", false, num(p))))
       + sec("✅ Entregados", x.entreg.map(p => it(p, "✅", `Entregado · ${fmtFecha(p.fechaEntrega)}`, "mis", false, num(p))));
   } else if (P === "admin") {
-    html = sec(`Pagos por confirmar (${x.pagos.length})`, x.pagos.map(p => it(p, "💳", `Pagó: ${haceMin(p.pagoClienteEn || p.creado || Date.now())}`, "ploc", (p.pagoClienteEn || 0) > v)))
-      + sec(`Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)))
-      + sec("Pedidos nuevos", x.nuevos.map(p => it(p, "🧾", `Nuevo pedido · ${haceMin(p.creado || Date.now())}`, "ult", (p.creado || 0) > v)));
+    /* Pagos y pedidos nuevos, cada uno agrupado por día (Hoy, Ayer, …). */
+    const DS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+    const diaLbl = ts => { const d = new Date(ts), k = ymd(d); if (k === hoy()) return "Hoy"; const a = new Date(); a.setDate(a.getDate() - 1); if (k === ymd(a)) return "Ayer"; return `${DS[d.getDay()].replace(/^./, c => c.toUpperCase())} ${d.getDate()}/${d.getMonth() + 1}`; };
+    const porDia = (xs, ts, fila) => { const g = new Map(); for (const p of xs) { const t = Number(ts(p)) || Date.now(), k = ymd(new Date(t)); if (!g.has(k)) g.set(k, { t, l: [] }); g.get(k).l.push(fila(p)); } return [...g.values()].map(d => `<h5 class="adt-dia">${esc(diaLbl(d.t))} <span>(${d.l.length})</span></h5><ul class="adt-l">${d.l.join("")}</ul>`).join(""); };
+    const hora = t => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+    const estPago = p => p.pagoAdmin ? (p.pagoAuto ? "Confirmado automático" : "Confirmado") : p.comprobante && p.compVerif && !p.compVerif.ok ? "No coincide · revisar" : "Por confirmar";
+    const filaPago = p => it(p, p.pagoAdmin ? "✅" : p.comprobante && p.compVerif && !p.compVerif.ok ? "⚠️" : "💳", `${estPago(p)} · ${hora(p.pagoClienteEn || p.creado || Date.now())}`, "ult", !p.pagoAdmin && (p.pagoClienteEn || 0) > v);
+    const filaNuevo = p => it(p, "🧾", `Nuevo pedido · ${hora(p.creado || Date.now())}${p.fechaEntrega ? ` · entrega ${fmtFecha(p.fechaEntrega)}` : ""}`, "ult", (p.creado || 0) > v);
+    const bloque = (t, n, cuerpo) => `<details class="adt-grp" open><summary><h4>${t} <span>(${n})</span></h4></summary>${cuerpo || `<p class="muted adt-vacio">Sin movimientos en los últimos 7 días.</p>`}</details>`;
+    html = bloque(`💳 Pagos${x.pagos.length ? ` · ${x.pagos.length} por confirmar` : ""}`, x.pagosSem.length, porDia(x.pagosSem, p => p.pagoClienteEn || p.creado, filaPago))
+      + bloque("🧾 Pedidos nuevos", x.nuevosSem.length, porDia(x.nuevosSem, p => p.creado, filaNuevo))
+      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)));
   } else {
     html = sec(`Pedidos para hoy (${x.deHoy.length})`, x.deHoy.slice(0, 20).map(p => it(p, p.estado === "entregado" ? "✅" : p.estado === "en_camino" ? "🛵" : "🧾", p.estado === "entregado" ? "Entregado" : p.estado === "en_camino" ? "En camino" : `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ped", false)))
       + sec("Pedidos nuevos", x.nuevos.map(p => it(p, "🆕", `Nuevo pedido · ${haceMin(p.creado || Date.now())}`, "ped", (p.creado || 0) > v)));
