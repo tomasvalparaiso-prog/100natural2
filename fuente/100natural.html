@@ -932,6 +932,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .prio-cli{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#78350f;cursor:pointer}.prio-cli input{width:22px;height:22px;margin-top:2px;accent-color:#d97706;flex:none}.prio-cli span{display:grid;gap:2px}.prio-cli small{font-weight:500;opacity:.9}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
+.btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -6285,6 +6286,22 @@ const segOk = p => esEfectivo(p) ? !!(p.pagoRep || p.pagoAdmin) : !!p.pagoAdmin;
 const segQuien = p => esEfectivo(p) ? "repartidor" : "administrador";
 const pagado = p => !!(p.pagoCliente && segOk(p));
 /* Forma de pago confirmada por el repartidor al entregar (efectivo o transferencia). */
+/* Cliente: aviso «tu pedido llega en 5 minutos» (chicharra del repartidor). */
+const llegaCliHTML = p => S.portal === "cliente" && p.estado === "en_camino" && p.llegandoEn && Date.now() - p.llegandoEn < 30 * 60e3 ? `<div class="llega-cli" role="status"><span aria-hidden="true">🔔</span><div><b>¡Tu pedido llega en 5 minutos!</b><small>${esc(p.llegandoPor || p.repartidorNombre || "El repartidor")} avisó a las ${esc(fmtHora(p.llegandoEn))} · Ten listo el pago y los bidones para devolver.</small></div></div>` : "";
+function llegaCliAlerta(lista) {
+  if (S.portal !== "cliente") return;
+  S.llegaVisto = S.llegaVisto || {};
+  for (const p of lista) {
+    const en = Number(p.llegandoEn) || 0; if (!en || p.estado !== "en_camino" || Date.now() - en > 10 * 60e3) continue;
+    if (S.llegaVisto[p.id] === en) continue;
+    const primera = !(p.id in S.llegaVisto); S.llegaVisto[p.id] = en;
+    if (primera && !S.llegaIni) continue;
+    toast("🔔 ¡Tu pedido llega en 5 minutos!");
+    try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 500]); } catch (_) {}
+    try { const A = window.AudioContext || window.webkitAudioContext, ac = new A(), t = ac.currentTime; [0, 0.25, 0.5].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = i === 2 ? 1046 : 880; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.22); }); } catch (_) {}
+  }
+  S.llegaIni = true;
+}
 function repPagoTipoHTML(p) {
   if (!p || (!p.pagoCambioEn && !p.pagoRep)) return "";
   const tipo = p.pagoCambioEn ? String(p.pago || "") : "Efectivo", ef = /efectivo/i.test(tipo), tr = /transfer/i.test(tipo);
@@ -6446,7 +6463,7 @@ function pagoCardCliente(p) {
     ${origenTagHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(items(p), !verPrecios(), p)}
-    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${ivaLineHTML(p, itSub(items(p)))}
+    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${llegaCliHTML(p)}${ivaLineHTML(p, itSub(items(p)))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones pago-acc">${acc}</div>
   </article>`;
@@ -8288,13 +8305,30 @@ function porComunaHTML(lista, fn) {
   const pr = lista.filter(esPrio);
   return (pr.length ? `<p class="dia-h comuna-h prio-h">⚡ Prioridad de entrega · ${pr.length} ${pr.length === 1 ? "pedido" : "pedidos"}</p>${pr.map(fn).join("")}` : "") + gs.map(g => ({ ...g, ps: g.ps.filter(p => !esPrio(p)) })).filter(g => g.ps.length).map(g => `<p class="dia-h comuna-h">📍 ${esc(g.nom)} · ${g.ps.length} ${g.ps.length === 1 ? "pedido" : "pedidos"}</p>${g.ps.map(fn).join("")}`).join("");
 }
+/* ---------- Repartidores › Chicharra: avisa al cliente que el pedido llega en 5 minutos ---------- */
+const chicharraHTML = p => { const en = Number(p.llegandoEn) || 0, rec = en && Date.now() - en < 2 * 60e3; return `<button type="button" class="btn chicharra${en ? " hecha" : ""}" data-act="chicharra" data-id="${esc(p.id)}" ${rec ? "disabled" : ""}>🔔 ${en ? `Cliente avisado ${esc(fmtHora(en))}${rec ? "" : " · avisar otra vez"}` : "Chicharra: llego en 5 min"}</button>`; };
+async function chicharra(id, b) {
+  const r = S.ses.repartidor || (S.ses.admin ? { id: "admin", nombre: S.ses.admin.nombre || "Administrador" } : null), p = (S.pedidos || []).find(x => x.id === id);
+  if (!r || !p || !S.db) return;
+  if (p.estado !== "en_camino") { toast("El pedido ya no está en camino."); return; }
+  ocupar(b, true, "Avisando…");
+  try {
+    const en = Date.now();
+    await conReintento(() => S.db.doc("pedidos/" + id).update({ llegandoEn: en, llegandoPor: r.nombre || "" }));
+    Object.assign(p, { llegandoEn: en, llegandoPor: r.nombre || "" });
+    await conReintento(() => S.db.doc("avisos_push/llega_" + id + "_" + en.toString(36)).set({ tipo: "llegando", pedido: id, por: r.nombre || "", en }));
+    try { navigator.vibrate && navigator.vibrate(80); } catch (_) {}
+    toast(`🔔 Avisamos a ${p.clienteNombre || "el cliente"} que llegas en 5 minutos.`);
+  } catch (e) { console.warn("chicharra", e); toast("No se pudo avisar al cliente. Intenta de nuevo.", { error: true }); }
+  ocupar(b, false); const y = window.scrollY; renderListas(); window.scrollTo(0, y);
+}
 function comandaHTML(p, me, conFecha) {
   const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${p.direccion}, ${p.comuna}`);
   let acc = "";
   if (p.estado === "pendiente") acc = `<button class="btn primario" data-act="tomar" data-id="${esc(p.id)}">Tomar pedido</button><button class="btn suave rep-manana" data-act="rep-manana" data-id="${esc(p.id)}">📅 Para mañana</button>`;
   const admP = S.portal === "admin" && !!S.ses.admin;
   if (p.estado === "pendiente") {}
-  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button><button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">Marcar entregado</button>`;
+  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button><button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">Marcar entregado</button>`;
   else if (p.estado === "en_camino") acc = `<span class="estado-txt">Lo lleva ${esc(p.repartidorNombre)}</span>`;
   else if (p.estado === "entregado") acc = `<span class="estado-txt">${sinHoraEntrega() ? "" : fmtHora(p.entregado) + " · "}${esc(p.repartidorNombre || "")}</span>${admP ? `<button class="btn suave chico" data-act="liberar" data-ent="1" data-id="${esc(p.id)}">↩ Dejar por tomar</button>` : ""}`;
   return `<article class="ped ${S.recientes.has(p.id) ? "nueva" : ""}${esPrio(p) ? " prio" : ""}${S.repIr === p.id ? " ped-recien" : ""}" data-cid="${esc(p.id)}">${enRuta(p) ? `<span class="ruta-parada">🧭 Parada ${Number(p.rutaOrden)}</span>` : ""}
@@ -16127,6 +16161,7 @@ function suscribir() {
     if (!snap.metadata.fromCache || S.vistos) S.vistos = new Set(lista.map(p => p.id));
     lista.forEach(nomPed);
     S.pedidos = lista; S.cargado = true;
+    try { llegaCliAlerta(lista); } catch (_) {}
     renderListas();
     if (AV.sinLeer && S.portal === "admin") { try { pintarAvisoPedido(); } catch (_) {} }
     if (S.portal === "admin") { try { pintarPorAprobar(); } catch (_) {} } /* el estado del pago se actualiza en el aviso */
@@ -17054,6 +17089,7 @@ document.addEventListener("click", e => {
   else if (a === "rep-manana") { if (S.db) repManana(id, b); }
   else if (a === "rep-conf-no") { const box = b.closest(".rep-conf"); if (box) { const t = box.previousElementSibling; if (t && t.dataset.act === "tomar") t.hidden = false; box.remove(); } }
   else if (a === "tomar" || a === "entregar" || a === "liberar") { if (S.db) accionRep(a, id, b); }
+  else if (a === "chicharra") { chicharra(id, b); }
   else if (a === "copiar") {
     const t = b.dataset.t;
     const fallback = () => {
