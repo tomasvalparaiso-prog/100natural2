@@ -930,6 +930,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sacar-l .sacar-extra{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;color:var(--muted);padding:6px 4px;border-top:1px dashed var(--line)}.sacar-l .sacar-extra b{color:var(--ink);white-space:nowrap}
 .aprobar-p .ap-pago{display:block;margin-top:6px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;white-space:normal}.aprobar-p .ap-pago.ap-c-ok{background:#22c55e;color:#fff}.aprobar-p .ap-pago.ap-c-mal{background:#ef4444;color:#fff}.aprobar-p .ap-pago.ap-c-am{background:#f59e0b;color:#fff}.aprobar-p[class*="ap-col-"]{padding:10px 10px 10px 12px;border-radius:12px;margin-top:8px;color:#0f172a}.aprobar-p[class*="ap-col-"] span,.aprobar-p[class*="ap-col-"] small{color:#334155}.aprobar-p[class*="ap-col-"] .ap-pago{color:#fff}.aprobar-p.ap-col-ok{border-left:6px solid #22c55e;background:#f0fdf4}.aprobar-p.ap-col-mal{border-left:6px solid #ef4444;background:#fef2f2}.aprobar-p.ap-col-am{border-left:6px solid #f59e0b;background:#fffbeb}
 .prio-cli{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#78350f;cursor:pointer}.prio-cli input{width:22px;height:22px;margin-top:2px;accent-color:#d97706;flex:none}.prio-cli span{display:grid;gap:2px}.prio-cli small{font-weight:500;opacity:.9}
+.rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -5906,10 +5907,12 @@ function cliIniPintar() {
   document.querySelectorAll(".cli-tabs .bar-inicio").forEach(b => { if (b.getAttribute("aria-selected") !== String(ini)) b.setAttribute("aria-selected", String(ini)); });
   if (pi && ini) {
     const src = [...bar.children].filter(b => b.tagName === "BUTTON" && !b.hidden && !b.classList.contains("bar-inicio")); /* «Muro de comentarios» está oculto (hidden) por ahora */
-    const firma = src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
+    const firma = "intro|" + src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
     if (pi.dataset.f !== firma) {
       pi.dataset.f = firma;
-      pi.innerHTML = src.map(b => { const c = b.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("aria-selected"); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.classList.remove("cli-solo-ini"); c.classList.add("cli-ini-tile"); const ri = b.querySelector(".rep-ti"), ci = c.querySelector(".rep-ti"); if (ri && ci) { const col = getComputedStyle(ri).color; ci.style.color = b.getAttribute("aria-selected") === "true" ? (getComputedStyle(b).getPropertyValue("--ic").trim() || col) : col; } return c.outerHTML; }).join("");
+      /* Primer botón: «¿Cómo funciona la página?» (abre la introducción). */
+      const intro = `<button type="button" class="cli-ini-tile cli-intro-t" data-act="cli-intro"><span class="rep-ti" aria-hidden="true" style="color:#0e7490"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9"/><path d="M12 17.2h.01"/></svg></span><span class="rep-tt">¿Cómo funciona?</span></button>`;
+      pi.innerHTML = intro + src.map(b => { const c = b.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("aria-selected"); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.classList.remove("cli-solo-ini"); c.classList.add("cli-ini-tile"); const ri = b.querySelector(".rep-ti"), ci = c.querySelector(".rep-ti"); if (ri && ci) { const col = getComputedStyle(ri).color; ci.style.color = b.getAttribute("aria-selected") === "true" ? (getComputedStyle(b).getPropertyValue("--ic").trim() || col) : col; } return c.outerHTML; }).join("");
     }
   }
 }
@@ -5943,7 +5946,8 @@ const CTOUR_TXT = {
   "cli-recetas": ["Recetas", "Ideas para preparar con nuestros productos."],
   "cli-referidos": ["Invita y gana", "Invita a tus amigos: cuando se registran, ambos ganan puntos."],
   "cli-compartir": ["Compartir", "Comparte la página con quien quieras."],
-  "salir": ["Salir", "Cierra tu sesión en este celular."]
+  "salir": ["Salir", "Cierra tu sesión en este celular."],
+  "cli-intro": ["¿Cómo funciona la página?", "Vuelve a ver esta introducción cuando quieras."]
 };
 /* Barra superior (iconos de arriba). */
 const CTOUR_BAR = {
@@ -5971,8 +5975,7 @@ function ctourMarcar() {
 }
 function ctourAuto(ini) {
   const l = $("#cli-intro-l"), pi = $("#panel-ini");
-  if (pi && !l) pi.insertAdjacentHTML("afterend", `<p id="cli-intro-l" class="cli-intro-l"><button type="button" class="link" data-act="cli-intro">ℹ️ ¿Cómo funciona la página? Ver introducción</button></p>`);
-  const l2 = $("#cli-intro-l"); if (l2 && l2.hidden !== !ini) l2.hidden = !ini;
+  if (l) l.remove();
   if (!ini || CTOUR.auto || S.portal !== "cliente" || S.ses.admin || !S.ses.cliente || ctourVista()) return;
   CTOUR.auto = true; setTimeout(() => {
     /* Si hay una ventana abierta (Mi música, Mensajes, un aviso…), se espera a que se cierre. */
@@ -6184,6 +6187,14 @@ const esEfectivo = p => p.pago === "Efectivo";
 const segOk = p => esEfectivo(p) ? !!(p.pagoRep || p.pagoAdmin) : !!p.pagoAdmin;
 const segQuien = p => esEfectivo(p) ? "repartidor" : "administrador";
 const pagado = p => !!(p.pagoCliente && segOk(p));
+/* Forma de pago confirmada por el repartidor al entregar (efectivo o transferencia). */
+function repPagoTipoHTML(p) {
+  if (!p || (!p.pagoCambioEn && !p.pagoRep)) return "";
+  const tipo = p.pagoCambioEn ? String(p.pago || "") : "Efectivo", ef = /efectivo/i.test(tipo), tr = /transfer/i.test(tipo);
+  const quien = p.pagoCambioEn ? p.pagoCambioRep : p.pagoRepPor, en = p.pagoCambioEn || p.pagoRepEn;
+  const ico = ef ? "💵" : tr ? "🏦" : "💳";
+  return `<div class="rep-pt ${ef ? "ef" : tr ? "tr" : ""}"><span aria-hidden="true">🛵</span><span>Repartidor confirmó el pago: <b>${ico} ${esc(tipo || "—")}</b>${p.pagoAntes && p.pagoCambioEn && p.pagoAntes !== p.pago ? ` <small>(el cliente había elegido ${esc(p.pagoAntes)})</small>` : ""}${quien ? ` · ${esc(nomOk(quien))}` : ""}${en ? ` · ${esc(fmtDia(en))} ${esc(fmtHora(en))}` : ""}</span></div>`;
+}
 const pagoChipsHTML = p => `<span class="pago-chips"><span class="pc ${p.pagoCliente ? "ok" : ""}">${p.pagoCliente ? "Cliente confirmó" + (p.pagoClientePor ? " · " + esc(p.pagoClientePor) : "") : "Falta cliente"}</span><span class="pc ${segOk(p) ? "ok" : ""}">${esEfectivo(p) ? (p.pagoRep ? "Repartidor confirmó" + (p.pagoRepPor ? " · " + esc(p.pagoRepPor) : "") : p.pagoAdmin ? "Administrador confirmó" : "Falta repartidor") : p.pagoAdmin ? (p.pagoAuto ? "🤖 Confirmado automático · comprobante revisado" : "Administrador confirmó" + (p.pagoAdminPor ? " · " + esc(p.pagoAdminPor) : "")) : "Falta administrador"}</span></span>`;
 const pagoEstadoHTML = p => `<div class="pago-estado ${pagado(p) ? "pag" : p.pagoCliente || segOk(p) ? "conf" : "pend"}"><span class="pe-lbl">Pago</span><b>${pagado(p) ? "Pagado" : p.pagoCliente ? `Por confirmar (falta ${segQuien(p)})` : segOk(p) ? "Por confirmar (falta cliente)" : "Pendiente de pago"}</b>${p.pago ? `<small>${esc(p.pago)}</small>` : ""}${p.comprobante ? `<small>📎 Con comprobante</small>` : ""}</div>`;
 const pagoEstHTML = (act, actual, nPend, mPend, nPag, mPag) => `<div class="pago-est" role="group" aria-label="Estado de pago">
@@ -6338,7 +6349,7 @@ function pagoCardCliente(p) {
     ${origenTagHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(items(p), !verPrecios(), p)}
-    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${ivaLineHTML(p, itSub(items(p)))}
+    <div class="ped-f"><span class="tot">Total a pagar <b>${clp(p.total)}</b></span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${ivaLineHTML(p, itSub(items(p)))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones pago-acc">${acc}</div>
   </article>`;
@@ -14806,7 +14817,7 @@ function pedAdmCardHTML(p, o) {
       ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
-      ${pagoEstadoHTML(p)}
+      ${pagoEstadoHTML(p)}${repPagoTipoHTML(p)}
       ${enRep ? (p.pago ? `<p class="meta"><b>Pago:</b> ${esc(p.pago)}</p>` : "") : `<div class="ped-f"><span class="tot">Total <b>${clp(totalPed(p, sub))}</b>${p.pago ? ` <small>· ${esc(p.pago)}</small>` : ""}</span></div>${ivaLineHTML(p, itSub(its))}${pedPuntosAdHTML(p)}`}
       ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
       ${p.calificacion && p.calificacion.e ? `<p class="cal-adm">${"★".repeat(p.calificacion.e)}${"☆".repeat(5 - p.calificacion.e)} <small>Calificación del cliente${p.calificacion.c ? `: «${esc(p.calificacion.c)}»` : ""}</small></p>` : ""}
@@ -15680,7 +15691,7 @@ function adPagoCardHTML({ p, its }) {
     ${creadoHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(its, false, p)}
-    <div class="ped-f"><span class="tot">Total ${nomLocal()} <b>${clp(sub)}</b>${otro ? ` <small>· pedido completo ${clp(p.total)}</small>` : ""}</span>${pagoChipsHTML(p)}</div>${ivaLineHTML(p, itSub(its))}
+    <div class="ped-f"><span class="tot">Total ${nomLocal()} <b>${clp(sub)}</b>${otro ? ` <small>· pedido completo ${clp(p.total)}</small>` : ""}</span>${pagoChipsHTML(p)}</div>${repPagoTipoHTML(p)}${ivaLineHTML(p, itSub(its))}
     ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
     <div class="acciones">${esEfectivo(p) && !p.pagoAdmin
       ? `<span class="estado-txt">${pagado(p) ? "Pagado · confirmaron el cliente y el repartidor" : p.pagoRep ? "El repartidor confirmó el cobro · falta el cliente" : "Pago en efectivo: lo confirman el cliente y el repartidor"}</span>`
