@@ -929,6 +929,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ap-txt .ap-pago.ap-c-ok{background:#22c55e!important;color:#fff!important}.ap-txt .ap-pago.ap-c-mal{background:#ef4444!important;color:#fff!important}.ap-txt .ap-pago.ap-c-am{background:#f59e0b!important;color:#fff!important}.aviso-pedido[class*="ap-col-"] .ap-otro{border-top-color:rgba(0,0,0,.15)}
 .sacar-l .sacar-extra{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;color:var(--muted);padding:6px 4px;border-top:1px dashed var(--line)}.sacar-l .sacar-extra b{color:var(--ink);white-space:nowrap}
 .aprobar-p .ap-pago{display:block;margin-top:6px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;white-space:normal}.aprobar-p .ap-pago.ap-c-ok{background:#22c55e;color:#fff}.aprobar-p .ap-pago.ap-c-mal{background:#ef4444;color:#fff}.aprobar-p .ap-pago.ap-c-am{background:#f59e0b;color:#fff}.aprobar-p[class*="ap-col-"]{padding:10px 10px 10px 12px;border-radius:12px;margin-top:8px;color:#0f172a}.aprobar-p[class*="ap-col-"] span,.aprobar-p[class*="ap-col-"] small{color:#334155}.aprobar-p[class*="ap-col-"] .ap-pago{color:#fff}.aprobar-p.ap-col-ok{border-left:6px solid #22c55e;background:#f0fdf4}.aprobar-p.ap-col-mal{border-left:6px solid #ef4444;background:#fef2f2}.aprobar-p.ap-col-am{border-left:6px solid #f59e0b;background:#fffbeb}
+.prio-cli{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#78350f;cursor:pointer}.prio-cli input{width:22px;height:22px;margin-top:2px;accent-color:#d97706;flex:none}.prio-cli span{display:grid;gap:2px}.prio-cli small{font-weight:500;opacity:.9}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -5097,6 +5098,7 @@ function entregaHTML(c) {
           ${`<div class="campo full" id="e-datos-tr"><details class="tr-det"><summary>🏦 Mostrar datos de transferencia</summary>${datosTrHTML()}</details></div>`}
           ${esLocal() || S.editPedido ? "" : `<div class="campo full comp-nuevo" id="e-comp">${compNuevoHTML()}</div>`}
           <fieldset class="campo full bid-box" id="e-vacios" hidden></fieldset>
+          ${S.editPedido ? "" : `<label class="campo full prio-cli"><input type="checkbox" id="e-prio"><span><b>⚡ Pedido prioritario</b><small>Márcalo solo si lo necesitas con urgencia: avisamos de inmediato a los repartidores.</small></span></label>`}
           <label class="campo full"><span>Nota para el repartidor <em>opcional</em></span><textarea id="e-nota" rows="2" placeholder="Ej.: llamar al llegar, el timbre no funciona"></textarea></label>
         </div>
         <p class="err" id="err-pedido" role="alert" data-wz="4" style="margin-top:14px"></p>
@@ -5448,12 +5450,14 @@ async function enviarPedido(btn) {
       ...(S.cupon && cuponDescuento(itSub(its)) ? { cupon: S.cupon.codigo, descuento: cuponDescuento(itSub(its)) } : {}),
       ...(() => { const p = puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total)); return p ? { puntosUsados: p, descuentoPuntos: p } : {}; })(),
       estado: "pendiente", repartidorId: "", repartidorNombre: "",
+      ...(($("#e-prio") || {}).checked ? { prioridad: true, prioridadPor: cli.nombre + " (cliente)", prioridadEn: Date.now(), prioridadCliente: true } : {}),
       creado: Date.now(), tomado: 0, entregado: 0, origen: "cliente",
       ...(compN ? { comprobante: true, pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: cli.nombre } : {})
     };
     const promoPid = promoDelPedido(lista); if (promoPid) doc.promoId = promoPid;
     await conReintento(() => S.db.collection("pedidos").doc(id).set(doc));
     if (premJg.length) { try { const ids = premJg.map(g => g.id); const r = await jgRpc("juego_canjear", { ids, pedido: id }); if (r === null) for (const x of ids) await S.db.doc("juegos/" + x).update({ estado: "canjeado", pedido: id }); } catch (_) {} JG.est = null; }
+    if (doc.prioridad) { try { await S.db.doc("avisos_push/prio_" + id + "_" + Date.now().toString(36)).set({ tipo: "prioridad", pedido: id, clienteId: cli.id, por: cli.nombre + " (cliente)", en: Date.now() }); } catch (_) {} }
     if (compN) {
       try { await conReintento(() => S.db.doc("comprobantes/" + id).set({ pedido: id, clienteId: cli.id, nombre: compN.nombre, data: compN.data, creado: Date.now() })); S.compCache = S.compCache || {}; S.compCache[id] = { data: compN.data, nombre: compN.nombre }; compAutoPago([id], compN.data, doc.total); }
       catch (e) { toast("Tu pedido se envió, pero el comprobante no se pudo subir. Adjúntalo de nuevo en Mis pedidos."); try { await S.db.doc("pedidos/" + id).update({ comprobante: false, pagoCliente: false }); } catch (_) {} }
@@ -5464,7 +5468,7 @@ async function enviarPedido(btn) {
     S.entregaModo = "despacho";
     try { grpTrasPedido(); } catch (_) {}
     S.carrito = {}; S.dev = {}; S.devTocado = {}; S.repCli = null; S.cupon = null; FID.enCarro = {}; pintarCupon(); PTS.usar = false; pintarPuntosBox(); { const av = document.querySelector(".rep-cli-aviso"); if (av) av.remove(); }
-    $("#e-nota").value = "";
+    $("#e-nota").value = ""; { const ep = $("#e-prio"); if (ep) ep.checked = false; }
     const eq = $("#e-quien"); if (eq) eq.value = "";
     updateCarritoUI();
     S.misSub = "pend";
@@ -6583,7 +6587,7 @@ async function eliminarConsumo(id, btn) {
 
 /* ---------- Avisos de pedidos nuevos ---------- */
 const AV = { ctx: null, sinLeer: 0, ultimos: [], titulo: document.title };
-const recibeAvisos = () => (S.portal === "repartidor" && !!S.ses.repartidor) || (S.portal === "admin" && !!S.ses.admin);
+const recibeAvisos = () => (S.portal === "repartidor" && !!S.ses.repartidor) || (S.portal === "admin" && !!S.ses.admin) || (S.portal === "agua" && !!S.ses.agua) || (S.portal === "papas" && !!S.ses.papas);
 /* El usuario puede apagar las notificaciones de este teléfono con el mismo botón (el navegador no deja quitar el permiso desde la página, así que se recuerda aquí). */
 const AVISOS_OFF = "pya.avisos.off";
 const avisosOff = () => { try { return localStorage.getItem(AVISOS_OFF) === "1"; } catch (_) { return false; } };
@@ -6619,7 +6623,7 @@ function avisarPedidos(nuevas) {
   let conPush = false; try { conPush = !!localStorage.getItem("pya.push"); } catch (_) {}
   if (notifSistema() === "granted" && !avisosOff() && !conPush) {
     for (const p of lista.slice(0, 3)) {
-      try { new Notification("Nuevo pedido · 100% Natural", { body: `${p.clienteNombre || "Cliente"} · ${p.comuna || ""} · ${fmtFecha(p.fechaEntrega)} ${p.horario || ""}`, tag: "pedido-" + p.id }); } catch (_) {}
+      try { new Notification(["repartidor", "agua", "papas"].includes(S.portal) ? "⚡ Pedido prioritario · 100% Natural" : "Nuevo pedido · 100% Natural", { body: `${p.clienteNombre || "Cliente"} · ${p.comuna || ""} · ${fmtFecha(p.fechaEntrega)} ${p.horario || ""}`, tag: "pedido-" + p.id }); } catch (_) {}
     }
   }
 }
@@ -6675,7 +6679,7 @@ function pintarAvisoPedido() {
   /* Varios pedidos nuevos: una línea por pedido con su estado de pago. */
   const otros = S.portal === "admin" && AV.ultimos.length > 1 ? AV.ultimos.slice(1, Math.min(AV.sinLeer, 5)).map(q => (q.id && (S.pedidos || []).find(x => x.id === q.id)) || q) : [];
   el.innerHTML = `<span class="ap-ico" aria-hidden="true">🔔</span>
-    <div class="ap-txt"><b>${AV.sinLeer === 1 ? "Nuevo pedido" : `${AV.sinLeer} pedidos nuevos`}</b><span>${esc(p.clienteNombre || "Cliente")} · ${esc(p.comuna || "")} · ${esc(fmtFecha(p.fechaEntrega))} ${esc(p.horario || "")}</span>${S.portal === "admin" ? `${Number(vivo.total) ? `<span class="ap-tot">Total ${clp(vivo.total)}</span>` : ""}${avisoPagoHTML(vivo)}` : ""}${otros.map(q => `<span class="ap-otro"><b>${esc(q.clienteNombre || "Cliente")}</b>${Number(q.total) ? ` · ${clp(q.total)}` : ""}${avisoPagoHTML(q)}</span>`).join("")}</div>
+    <div class="ap-txt"><b>${["repartidor", "agua", "papas"].includes(S.portal) ? (AV.sinLeer === 1 ? "⚡ Pedido prioritario" : `⚡ ${AV.sinLeer} pedidos prioritarios`) : AV.sinLeer === 1 ? "Nuevo pedido" : `${AV.sinLeer} pedidos nuevos`}</b><span>${esc(p.clienteNombre || "Cliente")} · ${esc(p.comuna || "")} · ${esc(fmtFecha(p.fechaEntrega))} ${esc(p.horario || "")}</span>${S.portal === "admin" ? `${Number(vivo.total) ? `<span class="ap-tot">Total ${clp(vivo.total)}</span>` : ""}${avisoPagoHTML(vivo)}` : ""}${otros.map(q => `<span class="ap-otro"><b>${esc(q.clienteNombre || "Cliente")}</b>${Number(q.total) ? ` · ${clp(q.total)}` : ""}${avisoPagoHTML(q)}</span>`).join("")}</div>
     ${S.portal === "admin" && p.id && (S.pedidos.find(x => x.id === p.id) || p).porAprobar ? `<button type="button" class="btn chico primario" data-act="enviar-rep" data-id="${esc(p.id)}">Enviar a repartidores</button>` : `<button type="button" class="btn chico primario" data-act="aviso-ver">Ver</button>`}
     <button type="button" class="ap-cerrar" data-act="aviso-cerrar" aria-label="Cerrar aviso">×</button>`;
   el.classList.remove("ap-col-ok", "ap-col-mal", "ap-col-am");
@@ -6688,6 +6692,7 @@ function verAvisoPedido() {
   limpiarAviso();
   S.repTab = "ultimos";
   if (S.portal === "admin") { AD.local = "ult"; ULT.add = false; ULT.per = "dia"; ULT.ref = hoy(); ULT.q = ""; document.body.dataset.local = AD.local; }
+  if (S.portal === "agua" || S.portal === "papas") { renderAll(); try { adtClic(S.portal + "-tab", { t: S.portal === "agua" ? "pdped" : "ped" }); } catch (_) {} window.scrollTo(0, 0); return; }
   renderAll(); window.scrollTo(0, 0);
 }
 function avisosBtnHTML() {
@@ -15998,8 +16003,12 @@ function suscribir() {
     if (S.vistos) {
       const nuevas = lista.filter(p => !S.vistos.has(p.id) && p.estado === "pendiente");
       const liberadas = lista.filter(p => p.estado === "pendiente" && !p.porAprobar && (S.porAprob || new Set()).has(p.id));
-      const paraRep = nuevas.filter(p => !p.porAprobar).concat(liberadas);
-      const lst = S.portal === "admin" ? nuevas : paraRep;
+      /* Repartidores: solo reciben aviso emergente de pedidos prioritarios (nuevos, liberados o recién marcados con prioridad). */
+      const prioNuevas = lista.filter(p => p.prioridad && p.estado === "pendiente" && !p.porAprobar && S.vistos.has(p.id) && !(S.prioVistos || new Set()).has(p.id));
+      const paraEq = nuevas.filter(p => !p.porAprobar).concat(liberadas);
+      const paraRep = paraEq.filter(p => p.prioridad).concat(S.prioVistos ? prioNuevas : []).filter((p, i, a) => a.findIndex(x => x.id === p.id) === i);
+      /* Repartidores, Local agua y Local papas: aviso emergente (y al teléfono) solo de pedidos prioritarios. */
+      const lst = S.portal === "admin" ? nuevas : S.portal === "repartidor" ? paraRep : S.portal === "agua" || S.portal === "papas" ? paraRep.filter(p => adtFam(p)) : paraEq;
       if (lst.length) {
         lst.forEach(p => S.recientes.add(p.id));
         setTimeout(() => lst.forEach(p => S.recientes.delete(p.id)), 3000);
@@ -16007,6 +16016,7 @@ function suscribir() {
       }
     }
     S.porAprob = new Set(lista.filter(p => p.porAprobar && p.estado === "pendiente").map(p => p.id));
+    S.prioVistos = new Set(lista.filter(p => p.prioridad).map(p => p.id));
     if (!snap.metadata.fromCache || S.vistos) S.vistos = new Set(lista.map(p => p.id));
     lista.forEach(nomPed);
     S.pedidos = lista; S.cargado = true;
