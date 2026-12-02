@@ -927,6 +927,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ap-txt span{font-size:.86rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aviso-pedido.ap-col-ok{background:#dcfce7;border:2px solid #22c55e;color:#14532d}.aviso-pedido.ap-col-mal{background:#fee2e2;border:2px solid #ef4444;color:#7f1d1d}.aviso-pedido.ap-col-am{background:#fef3c7;border:2px solid #f59e0b;color:#78350f}.aviso-pedido[class*="ap-col-"] .btn{background:#0f172a;color:#fff;border-color:#0f172a}.aviso-pedido[class*="ap-col-"] .ap-cerrar{color:inherit}.aviso-pedido[class*="ap-col-"] .ap-txt span{opacity:1}
 .ap-txt .ap-pago.ap-c-ok{background:#22c55e!important;color:#fff!important}.ap-txt .ap-pago.ap-c-mal{background:#ef4444!important;color:#fff!important}.ap-txt .ap-pago.ap-c-am{background:#f59e0b!important;color:#fff!important}.aviso-pedido[class*="ap-col-"] .ap-otro{border-top-color:rgba(0,0,0,.15)}
+.sacar-l .sacar-extra{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;color:var(--muted);padding:6px 4px;border-top:1px dashed var(--line)}.sacar-l .sacar-extra b{color:var(--ink);white-space:nowrap}
+.aprobar-p .ap-pago{display:block;margin-top:6px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;white-space:normal}.aprobar-p .ap-pago.ap-c-ok{background:#22c55e;color:#fff}.aprobar-p .ap-pago.ap-c-mal{background:#ef4444;color:#fff}.aprobar-p .ap-pago.ap-c-am{background:#f59e0b;color:#fff}.aprobar-p[class*="ap-col-"]{padding:10px 10px 10px 12px;border-radius:12px;margin-top:8px;color:#0f172a}.aprobar-p[class*="ap-col-"] span,.aprobar-p[class*="ap-col-"] small{color:#334155}.aprobar-p[class*="ap-col-"] .ap-pago{color:#fff}.aprobar-p.ap-col-ok{border-left:6px solid #22c55e;background:#f0fdf4}.aprobar-p.ap-col-mal{border-left:6px solid #ef4444;background:#fef2f2}.aprobar-p.ap-col-am{border-left:6px solid #f59e0b;background:#fffbeb}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
@@ -2916,11 +2918,11 @@ function pintarPorAprobar() {
   if (!lista.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<section class="aprobar">
       <div class="aprobar-h"><span aria-hidden="true">🔔</span><b>${lista.length === 1 ? "1 pedido nuevo por enviar" : `${lista.length} pedidos nuevos por enviar`}</b><small>Los repartidores lo verán cuando lo envíes.</small></div>
-      ${lista.map(p => `<article class="aprobar-p">
+      ${lista.map(p => `<article class="aprobar-p ap-col-${avisoPagoColor(p)}">
         <div class="ap-info"><b>${esc(p.clienteNombre || "Cliente")}${p.clienteTipo ? ` · ${esc(tipoTxt(p.clienteTipo))}` : ""}</b>
           <span>${esc(p.direccion || "")}${p.depto ? ", " + esc(p.depto) : ""} · ${esc(p.comuna || "")}</span>
           <span>${esc(cap(fmtFecha(p.fechaEntrega)))} · ${esc(p.horario || "")} · <b>${clp(Number(p.total) || 0)}</b></span>
-          <small>${items(p).map(i => `${fmtN(Number(i.cant) || 0)}× ${esc(i.nombre || "")} ${esc(i.detalle || "")}`).join(" · ")}</small></div>
+          <small>${items(p).map(i => `${fmtN(Number(i.cant) || 0)}× ${esc(i.nombre || "")} ${esc(i.detalle || "")}`).join(" · ")}</small>${avisoPagoHTML(p)}</div>
         <button type="button" class="btn primario" data-act="enviar-rep" data-id="${esc(p.id)}">Enviar a repartidores</button>
       </article>`).join("")}
     </section>`;
@@ -5251,8 +5253,8 @@ function updateBarra(lista, total) {
   if (!ver) S.sacarAbierto = false;
   /* «Sacar»: abre una lista con los productos del pedido para quitar unidades. */
   /* Cada producto del pedido por separado, con − / + para cambiar la cantidad y × para quitarlo. */
-  const sacar = ver ? `<div class="sacar-pan barra-l" role="region" aria-label="Productos de tu pedido"><ul class="sacar-l">${lista.map(x => { const nm = esc(etiqueta(x.p)); return `<li><span class="sacar-n">${nm}<small>${esc(detalle(x.p) || x.p.cat || "")}${verPrecios() ? ` · ${clp(precioMio(x.p.id) * x.q)}` : ""}</small></span><span class="bl-q"><button type="button" class="sacar-b" data-act="menos" data-id="${x.p.id}" aria-label="Sacar 1 ${nm}">−</button><output>${fmtN(x.q)}</output><button type="button" class="sacar-b bl-mas" data-act="mas" data-id="${x.p.id}" aria-label="Agregar 1 ${nm}">+</button></span><button type="button" class="sacar-b sacar-x" data-act="sacar-todo" data-id="${x.p.id}" aria-label="Quitar ${nm} del pedido">✕</button></li>`; }).join("")}</ul></div>` : "";
-  if (ver) b.innerHTML = sacar + `<div class="barra-in"><div class="tot">${verPrecios() ? `${clp(total)}<small>${cuenta}</small>` : `${cuenta}<small>en tu pedido</small>`}</div><div class="barra-acc">${cpwOn() ? `<button class="btn primario" data-act="cpw-ir" data-p="3">Siguiente ›</button>` : `<button class="btn primario" data-act="ir" data-to="entrega">${S.editPedido ? "Revisar y guardar" : "Revisar y enviar"}</button>`}</div></div>`;
+  const sacar = ver ? `<div class="sacar-pan barra-l" role="region" aria-label="Productos de tu pedido"><ul class="sacar-l">${lista.map(x => { const nm = esc(etiqueta(x.p)); return `<li><span class="sacar-n">${nm}<small>${esc(detalle(x.p) || x.p.cat || "")}${verPrecios() ? ` · ${clp(precioMio(x.p.id) * x.q)}` : ""}</small></span><span class="bl-q"><button type="button" class="sacar-b" data-act="menos" data-id="${x.p.id}" aria-label="Sacar 1 ${nm}">−</button><output>${fmtN(x.q)}</output><button type="button" class="sacar-b bl-mas" data-act="mas" data-id="${x.p.id}" aria-label="Agregar 1 ${nm}">+</button></span><button type="button" class="sacar-b sacar-x" data-act="sacar-todo" data-id="${x.p.id}" aria-label="Quitar ${nm} del pedido">✕</button></li>`; }).join("")}${verPrecios() && lista.length ? (() => { const cargo = cargoCarrito(), rDist = recargoDist(), desp = S.editPedido ? (Number(S.editPedido.despacho) || 0) : despachoCli(); return [cargo ? [cargo > 0 ? "🫙 Bidones prestados" : "🫙 Descuento bidones devueltos", cargo] : null, rDist ? ["🚚 Recargo por distancia", rDist] : null, desp ? ["🚚 Despacho a domicilio", desp] : null].filter(Boolean).map(([t, v]) => `<li class="sacar-extra"><span class="sacar-n">${t}</span><b>${v < 0 ? "−" + clp(-v) : "+" + clp(v)}</b></li>`).join(""); })() : ""}</ul></div>` : "";
+  if (ver) b.innerHTML = sacar + `<div class="barra-in"><div class="tot">${verPrecios() ? `${clp(total)}<small>${cuenta}${lista.length && !S.editPedido && despachoCli() ? " + despacho" : ""}</small>` : `${cuenta}<small>en tu pedido</small>`}</div><div class="barra-acc">${cpwOn() ? `<button class="btn primario" data-act="cpw-ir" data-p="3">Siguiente ›</button>` : `<button class="btn primario" data-act="ir" data-to="entrega">${S.editPedido ? "Revisar y guardar" : "Revisar y enviar"}</button>`}</div></div>`;
 }
 let io = null;
 function observarEntrega() {
@@ -16009,7 +16011,8 @@ function suscribir() {
     lista.forEach(nomPed);
     S.pedidos = lista; S.cargado = true;
     renderListas();
-    if (AV.sinLeer && S.portal === "admin") { try { pintarAvisoPedido(); } catch (_) {} } /* el estado del pago se actualiza en el aviso */
+    if (AV.sinLeer && S.portal === "admin") { try { pintarAvisoPedido(); } catch (_) {} }
+    if (S.portal === "admin") { try { pintarPorAprobar(); } catch (_) {} } /* el estado del pago se actualiza en el aviso */
     generarProgramados();
     refrescarAdmin();
     pintarPorAprobar();
