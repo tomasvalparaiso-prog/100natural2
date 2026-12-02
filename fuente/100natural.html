@@ -925,6 +925,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .aviso-pedido .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .ap-txt{display:grid;gap:1px;min-width:0;flex:1}
 .ap-txt span{font-size:.86rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
 @keyframes apIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.aviso-pedido{animation:none}}
@@ -3804,15 +3805,16 @@ function plocNetoKg(ps) {
 /* Neto por kilo de cada producto de papas (no se promedian productos distintos). */
 function plocNkLista(ps) {
   const m = new Map();
-  for (const p of ps) for (const i of items(p)) { if (famDe(i) !== "papa") continue; const kgU = edKg(i.id), c = Number(i.cant) || 0; if (!kgU || !c) continue; const pr = Number(i.precio) || 0, v = Math.round((p.sinBoleta ? pr : pr / (1 + IVA)) / kgU), k = i.id + "|" + v; const g = m.get(k) || { id: i.id, v, kg: 0 }; g.kg += kgU * c; m.set(k, g); }
+  for (const p of ps) for (const i of items(p)) { if (famDe(i) !== "papa") continue; const kgU = edKg(i.id), c = Number(i.cant) || 0; if (!kgU || !c) continue; const fin = pedSinIva(p), pr = Number(i.precio) || 0, v = Math.round((fin ? pr : pr / (1 + IVA)) / kgU), k = i.id + "|" + v + "|" + fin; const g = m.get(k) || { id: i.id, v, kg: 0, fin }; g.kg += kgU * c; m.set(k, g); }
   return [...m.values()].sort((a, b) => b.kg - a.kg);
 }
 const plocNkHTML = (ps, total) => {
   if (PLOC.fam === "agua") return "";
   const l = plocNkLista(ps); if (!l.length) return "";
-  if (l.length === 1 || new Set(l.map(x => x.v)).size === 1) return `<small class="ploc-kg ploc-nk">🥔 ${clp(l[0].v)}/kg neto</small>`;
+  const tx = x => x.fin ? "final" : "neto";
+  if (l.length === 1 || new Set(l.map(x => x.v + tx(x))).size === 1) return `<small class="ploc-kg ploc-nk">🥔 ${clp(l[0].v)}/kg ${tx(l[0])}</small>`;
   if (total) return "";
-  return l.map(x => `<small class="ploc-kg ploc-nk">🥔 ${clp(x.v)}/kg neto<span class="ploc-nk-p">${esc(etiqueta(PROD[x.id]) || x.id)} · ${fmtL(x.kg)} kg</span></small>`).join("");
+  return l.map(x => `<small class="ploc-kg ploc-nk">🥔 ${clp(x.v)}/kg ${tx(x)}<span class="ploc-nk-p">${esc(etiqueta(PROD[x.id]) || x.id)} · ${fmtL(x.kg)} kg</span></small>`).join("");
 };
 function plocLocales(tipo) {
   const par = (tipo || "loc") === "par", ok = t => par ? t !== "Local comercial" : t === "Local comercial";
@@ -5449,7 +5451,7 @@ async function enviarPedido(btn) {
     await conReintento(() => S.db.collection("pedidos").doc(id).set(doc));
     if (premJg.length) { try { const ids = premJg.map(g => g.id); const r = await jgRpc("juego_canjear", { ids, pedido: id }); if (r === null) for (const x of ids) await S.db.doc("juegos/" + x).update({ estado: "canjeado", pedido: id }); } catch (_) {} JG.est = null; }
     if (compN) {
-      try { await conReintento(() => S.db.doc("comprobantes/" + id).set({ pedido: id, clienteId: cli.id, nombre: compN.nombre, data: compN.data, creado: Date.now() })); S.compCache = S.compCache || {}; S.compCache[id] = { data: compN.data, nombre: compN.nombre }; }
+      try { await conReintento(() => S.db.doc("comprobantes/" + id).set({ pedido: id, clienteId: cli.id, nombre: compN.nombre, data: compN.data, creado: Date.now() })); S.compCache = S.compCache || {}; S.compCache[id] = { data: compN.data, nombre: compN.nombre }; compAutoPago([id], compN.data, doc.total); }
       catch (e) { toast("Tu pedido se envió, pero el comprobante no se pudo subir. Adjúntalo de nuevo en Mis pedidos."); try { await S.db.doc("pedidos/" + id).update({ comprobante: false, pagoCliente: false }); } catch (_) {} }
       S.compNuevo = null; const ec = $("#e-comp"); if (ec) ec.innerHTML = compNuevoHTML();
     }
@@ -6033,9 +6035,12 @@ document.addEventListener("click", e => {
   else if (a === "ctour-ant" && CTOUR.i > 0) { CTOUR.i--; ctourPintar(); }
 }, true);
 /* Cliente con «Cobrar precio neto (sin IVA)»: su precio ya es el final, así que en el detalle no se muestra «neto» sino «precio final». */
+/* Pedido de un cliente Particular (no Local comercial). */
+function pedPart(p) { if (!p) return false; let t = p.clienteTipo || ""; if (!t) { const sc = S.ses && S.ses.cliente; if (sc && sc.id === p.clienteId) t = sc.tipo || ""; else try { t = tipoCli(p); } catch (_) {} } return !!t && t !== "Local comercial"; }
 function pedSinIva(p) {
   if (!p) return false;
   if (p.sinBoleta) return true; /* Venta sin boleta / factura: se muestra el precio final, no el neto */
+  if (pedPart(p)) return true; /* Clientes Particular: no compran con boleta ni factura → siempre precio final */
   const id = p.clienteId, sc = S.ses && S.ses.cliente;
   const c = (sc && sc.id === id ? sc : null) || (AD.clientes || []).find(x => x.id === id) || ((US.data && US.data.clientes) || []).find(x => x.id === id);
   if (c) return !!c.sinIva;
@@ -6043,7 +6048,7 @@ function pedSinIva(p) {
 }
 function itemsHTML(list, sinPrecio, ped) {
   const sinIv = pedSinIva(ped);
-  return `<ul class="items">${list.map(i => `<li><span class="q">${Number(i.cant) || 0}×</span><span class="n">${esc(itRen(i).nombre)}<small>${/alcalina|purificada/i.test(String(i.detalle || "")) && (!PROD[i.id] || PROD[i.id].fam !== "papa") ? `<b class="it-tipo">${esc(i.detalle)}</b>` : esc(i.detalle)}${PROD[i.id] && PROD[i.id].fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe(i))} kg</b>${S.portal === "admin" && !sinPrecio && Number(i.precio) && kgDe(i) ? (k => ` · <b class="it-pkg">${clp(Math.round(Number(i.precio) / k))}/kg</b> ${sinIv ? `<span class="it-pkg-n it-pf">(precio final ${clp(Math.round(Number(i.precio) / k))}/kg)</span>` : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / k / (1 + IVA)))})</span>`}`)(kgDe(i) / (Number(i.cant) || 1)) : ""}` : !sinPrecio && Number(i.precio) && (S.portal === "admin" || (S.portal === "cliente" && verPrecios())) ? ` · <b class="it-pkg">${clp(Number(i.precio))} c/u</b> ${sinIv ? `<span class="it-pkg-n it-pf">(precio final ${clp(Number(i.precio))})</span>` : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / (1 + IVA)))})</span>`}` : ""}</small></span>${sinPrecio ? "" : `<span class="s">${clp((Number(i.precio) || 0) * (Number(i.cant) || 0))}</span>`}</li>`).join("")}</ul>`;
+  return `<ul class="items">${list.map(i => `<li><span class="q">${Number(i.cant) || 0}×</span><span class="n">${esc(itRen(i).nombre)}<small>${/alcalina|purificada/i.test(String(i.detalle || "")) && (!PROD[i.id] || PROD[i.id].fam !== "papa") ? `<b class="it-tipo">${esc(i.detalle)}</b>` : esc(i.detalle)}${PROD[i.id] && PROD[i.id].fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe(i))} kg</b>${S.portal === "admin" && !sinPrecio && Number(i.precio) && kgDe(i) ? (k => ` · <b class="it-pkg">${clp(Math.round(Number(i.precio) / k))}/kg</b> ${sinIv ? `<span class="it-pkg-n it-pf">(precio final ${clp(Math.round(Number(i.precio) / k))}/kg)</span>` : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / k / (1 + IVA)))})</span>`}`)(kgDe(i) / (Number(i.cant) || 1)) : ""}` : !sinPrecio && Number(i.precio) && (S.portal === "admin" || (S.portal === "cliente" && verPrecios())) ? ` · <b class="it-pkg">${clp(Number(i.precio))} c/u</b> ${sinIv ? (S.portal === "cliente" ? "" : `<span class="it-pkg-n it-pf">(precio final ${clp(Number(i.precio))})</span>`) : `<span class="it-pkg-n">(neto ${clp(Math.round(Number(i.precio) / (1 + IVA)))})</span>`}` : ""}</small></span>${sinPrecio ? "" : `<span class="s">${clp((Number(i.precio) || 0) * (Number(i.cant) || 0))}</span>`}</li>`).join("")}</ul>`;
 }
 const ESTADO = { pendiente: "Pendiente", en_camino: "En camino", entregado: "Entregado", cancelado: "Cancelado" };
 /* Fecha y hora en que se creó el pedido, y sus ediciones. */
@@ -6638,13 +6643,27 @@ function pintarAvisoRep() {
     <div class="ar-reps">${!US.cargado.repartidores ? `<span class="muted">Cargando repartidores…</span>` : reps.length ? reps.map(r => `<a class="btn chico ar-wa" href="https://wa.me/${waNum(r.telefono)}?text=${txt}" target="_blank" rel="noopener">💬 ${esc(r.nombre)}</a>`).join("") : `<span class="muted">No hay repartidores con celular registrado.</span>`}
       <button type="button" class="btn chico suave" data-act="avr-copiar">Copiar mensaje</button></div>`;
 }
+/* Estado del pago del pedido para el aviso de pedido nuevo (administrador). */
+function avisoPagoHTML(p) {
+  if (!p) return "";
+  const pg = String(p.pago || ""), tr = /transfer/i.test(pg), ef = /efectivo/i.test(pg), v = p.compVerif || null;
+  let c = "", t;
+  if (p.pagoAdmin) { c = "ok"; t = p.pagoAuto ? "✅ Pagado · transferencia verificada automáticamente con la foto del comprobante" : `✅ Pagado · confirmado por ${esc(p.pagoAdminPor || "el administrador")}`; }
+  else if (tr && (p.comprobante || p.pagoCliente)) { if (v && !v.ok) { c = "mal"; t = `⚠️ Transferencia sin confirmar · ${v.monto ? `el comprobante dice ${clp(v.monto)} y el pedido es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante"} · revisar`; } else { c = "rev"; t = "🔎 Transferencia · revisando automáticamente la foto del comprobante…"; } }
+  else if (tr) { c = "pend"; t = "⏳ Transferencia · no pagado aún (sin comprobante)"; }
+  else if (ef) { c = "ef"; t = "💵 No pagado · se paga en efectivo al momento de la entrega"; }
+  else { c = "pend"; t = `💳 No pagado · ${esc(pg || "forma de pago por definir")}`; }
+  return `<span class="ap-pago ap-pago-${c}">${t}</span>`;
+}
 function pintarAvisoPedido() {
   const el = $("#aviso-pedido");
   if (!el) return;
   if (!AV.sinLeer) { el.hidden = true; el.innerHTML = ""; return; }
-  const p = AV.ultimos[0] || {};
+  const p = AV.ultimos[0] || {}, vivo = (p.id && (S.pedidos || []).find(x => x.id === p.id)) || p;
+  /* Varios pedidos nuevos: una línea por pedido con su estado de pago. */
+  const otros = S.portal === "admin" && AV.ultimos.length > 1 ? AV.ultimos.slice(1, Math.min(AV.sinLeer, 5)).map(q => (q.id && (S.pedidos || []).find(x => x.id === q.id)) || q) : [];
   el.innerHTML = `<span class="ap-ico" aria-hidden="true">🔔</span>
-    <div class="ap-txt"><b>${AV.sinLeer === 1 ? "Nuevo pedido" : `${AV.sinLeer} pedidos nuevos`}</b><span>${esc(p.clienteNombre || "Cliente")} · ${esc(p.comuna || "")} · ${esc(fmtFecha(p.fechaEntrega))} ${esc(p.horario || "")}</span></div>
+    <div class="ap-txt"><b>${AV.sinLeer === 1 ? "Nuevo pedido" : `${AV.sinLeer} pedidos nuevos`}</b><span>${esc(p.clienteNombre || "Cliente")} · ${esc(p.comuna || "")} · ${esc(fmtFecha(p.fechaEntrega))} ${esc(p.horario || "")}</span>${S.portal === "admin" ? `${Number(vivo.total) ? `<span class="ap-tot">Total ${clp(vivo.total)}</span>` : ""}${avisoPagoHTML(vivo)}` : ""}${otros.map(q => `<span class="ap-otro"><b>${esc(q.clienteNombre || "Cliente")}</b>${Number(q.total) ? ` · ${clp(q.total)}` : ""}${avisoPagoHTML(q)}</span>`).join("")}</div>
     ${S.portal === "admin" && p.id && (S.pedidos.find(x => x.id === p.id) || p).porAprobar ? `<button type="button" class="btn chico primario" data-act="enviar-rep" data-id="${esc(p.id)}">Enviar a repartidores</button>` : `<button type="button" class="btn chico primario" data-act="aviso-ver">Ver</button>`}
     <button type="button" class="ap-cerrar" data-act="aviso-cerrar" aria-label="Cerrar aviso">×</button>`;
   el.hidden = false;
@@ -15240,28 +15259,30 @@ function edDevHTML(f, id) {
 const edKg = x => { const m = /(\d+(?:[.,]\d+)?)\s*kg/i.exec((PROD[x] || {}).medida || ""); return m ? Number(m[1].replace(",", ".")) || 0 : 0; };
 function edPrecioHTML(f, x, q) {
   f.precios = f.precios || {}; const v = f.precios[x], kg = edKg(x), n = esc(etiqueta(PROD[x])), hay = v != null && v !== "";
-  const mostrar = hay ? edNeto(Number(v) / (kg || 1)) : ""; /* se edita el valor neto (sin IVA) */
-  return `<div class="ed-pr"><label><span>${kg ? "Precio neto por kilo $" : "Precio neto unitario $"}</span><input type="number" class="ed-pr-in" data-p="${x}" inputmode="numeric" min="0" step="1" value="${esc(mostrar)}" placeholder="Precio de lista" aria-label="${kg ? "Precio neto por kilo" : "Precio neto unitario"} de ${n}"></label><small class="ed-pr-sub" data-p="${x}">${edSubTxt(x, hay ? Number(v) : null, q)}</small></div>`;
+  /* Se edita el valor neto (sin IVA); en clientes Particular, el precio final. */
+  const fin = !!f.part, mostrar = hay ? (fin ? Math.round(Number(v) / (kg || 1)) : edNeto(Number(v) / (kg || 1))) : "", tl = `${fin ? "Precio final" : "Precio neto"} ${kg ? "por kilo" : "unitario"}`;
+  return `<div class="ed-pr"><label><span>${tl} $</span><input type="number" class="ed-pr-in" data-p="${x}" inputmode="numeric" min="0" step="1" value="${esc(mostrar)}" placeholder="Precio de lista" aria-label="${tl} de ${n}"></label><small class="ed-pr-sub" data-p="${x}">${edSubTxt(x, hay ? Number(v) : null, q)}</small></div>`;
 }
 const edNeto = v => Math.round((Number(v) || 0) / (1 + IVA));
-function edSubTxt(x, unit, q) { const kg = edKg(x); if (unit == null) return "Se usa el precio del cliente"; return `${kg ? `${fmtN(kg * q)} kg · ` : ""}Neto <b>${clp(edNeto(unit * q))}</b> · Con IVA <b>${clp(unit * q)}</b>${kg ? ` (${clp(unit / kg)}/kg con IVA)` : ` (${clp(unit)} c/u con IVA)`}`; }
+function edSubTxt(x, unit, q) { const kg = edKg(x); if (unit == null) return "Se usa el precio del cliente"; if (S.edF && S.edF.part) return `${kg ? `${fmtN(kg * q)} kg · ` : ""}Total <b>${clp(unit * q)}</b>${kg ? ` (${clp(unit / kg)}/kg)` : ` (${clp(unit)} c/u)`}`; return `${kg ? `${fmtN(kg * q)} kg · ` : ""}Neto <b>${clp(edNeto(unit * q))}</b> · Con IVA <b>${clp(unit * q)}</b>${kg ? ` (${clp(unit / kg)}/kg con IVA)` : ` (${clp(unit)} c/u con IVA)`}`; }
 /* Resumen del pedido al editar: valor neto, IVA y total de los productos. */
 function edTotHTML(f) {
   const xs = ORDEN.filter(x => f.items[x] > 0); let tot = 0, falta = 0;
   for (const x of xs) { const v = (f.precios || {})[x]; if (v == null || v === "") falta++; else tot += Number(v) * f.items[x]; }
   const n = edNeto(tot);
+  if (f.part) return `<div class="ed-tot"><div><small>Total productos (precio final)</small><b>${clp(tot)}</b></div>${falta ? `<p class="muted-s">Sin contar ${falta} ${falta === 1 ? "producto" : "productos"} con precio del cliente (se calcula al guardar).</p>` : ""}</div>`;
   return `<div class="ed-tot"><div><small>Valor neto</small><b>${clp(n)}</b></div><div><small>IVA (19%)</small><b>${clp(tot - n)}</b></div><div><small>Total productos</small><b>${clp(tot)}</b></div>${falta ? `<p class="muted-s">Sin contar ${falta} ${falta === 1 ? "producto" : "productos"} con precio del cliente (se calcula al guardar).</p>` : ""}</div>`;
 }
 document.addEventListener("input", e => {
   const i = e.target; if (!i.classList || !i.classList.contains("ed-pr-in") || !S.edF) return;
   const x = i.dataset.p, v = i.value.trim(), kg = edKg(x); S.edF.precios = S.edF.precios || {};
-  if (v === "") delete S.edF.precios[x]; else S.edF.precios[x] = Math.max(0, Math.round((Number(v) || 0) * (kg || 1) * (1 + IVA)));
+  if (v === "") delete S.edF.precios[x]; else S.edF.precios[x] = Math.max(0, Math.round((Number(v) || 0) * (kg || 1) * (S.edF.part ? 1 : 1 + IVA)));
   const s = i.closest(".ed-pr") && i.closest(".ed-pr").querySelector(".ed-pr-sub"), q = S.edF.items[x] || 0;
   if (s) s.innerHTML = edSubTxt(x, v === "" ? null : S.edF.precios[x], q);
   const t = i.closest(".ed-ped") && i.closest(".ed-ped").querySelector(".ed-tot"); if (t) t.outerHTML = edTotHTML(S.edF);
 });
 function edPedHTML(p) {
-  const f = S.edF, id = esc(p.id); if (f.sinBoleta === undefined) f.sinBoleta = !!p.sinBoleta;
+  const f = S.edF, id = esc(p.id); if (f.sinBoleta === undefined) f.sinBoleta = !!p.sinBoleta; if (f.part === undefined) f.part = pedPart(p);
   const sel = ORDEN.filter(x => f.items[x] > 0), otros = ORDEN.filter(x => !(f.items[x] > 0));
   return `<form class="form pg-form ed-ped" id="ed-ped-${id}" novalidate>
     <h3 class="sec">Editar pedido #${esc(codigo(p.id))}</h3>
@@ -15972,6 +15993,7 @@ function suscribir() {
     lista.forEach(nomPed);
     S.pedidos = lista; S.cargado = true;
     renderListas();
+    if (AV.sinLeer && S.portal === "admin") { try { pintarAvisoPedido(); } catch (_) {} } /* el estado del pago se actualiza en el aviso */
     generarProgramados();
     refrescarAdmin();
     pintarPorAprobar();
