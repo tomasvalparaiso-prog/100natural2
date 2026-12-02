@@ -414,7 +414,7 @@ body[data-portal="cfd"][data-cfdv="mn"] #barra .btn.primario{background:#fff;col
 @media(max-width:520px){.ploc-res{grid-template-columns:1fr 1fr}.ploc-res .ploc-tt{grid-column:1/-1}}
 .ploc-tbl{min-width:0!important;width:100%}.ploc-tbl td,.ploc-tbl th{white-space:normal}.ploc-tbl .num{white-space:nowrap}
 .ploc-tbl th{font-size:.7rem!important;letter-spacing:0!important}.ploc-tbl tfoot td{font-weight:800;border-top:2px solid var(--line)}
-.ploc-cero td{color:var(--muted)}.ploc-pdf{display:flex;gap:8px;flex-wrap:wrap}.ploc-pdf .btn{flex:1 1 220px;min-height:52px}.ploc-pdf .btn.ploc-wa{background:#25d366;color:#fff;border-color:#25d366;display:grid;place-items:center;text-decoration:none;font-weight:800}.ploc-wa-t{margin:-4px 0 0}.ploc-kg{display:block;font-size:.75rem;color:var(--muted);font-weight:500}.ploc-nk{color:#0e7490;font-weight:700;white-space:nowrap}.ploc-nk-p{display:block;font-weight:500;color:var(--muted);font-size:.7rem;white-space:normal;margin-bottom:2px}.ploc-h small{font-size:.9rem;font-weight:600;color:var(--muted);margin-left:6px}
+.ploc-cero td{color:var(--muted)}.ploc-pdf{display:flex;gap:8px;flex-wrap:wrap}.ploc-pdf .btn{flex:1 1 220px;min-height:52px}.ploc-pdf .btn.ploc-wa{background:#25d366;color:#fff;border-color:#25d366;display:grid;place-items:center;text-decoration:none;font-weight:800}.ploc-wa-t{margin:-4px 0 0}.ploc-kg{display:block;font-size:.75rem;color:var(--muted);font-weight:500}.ctour{position:fixed;inset:0;z-index:100000;pointer-events:auto}.ctour.ctour-ini{background:rgba(8,20,32,.62);display:grid;place-items:center;padding:18px}.ctour-hl{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(8,20,32,.68),0 0 0 3px #fbbf24,0 0 22px 4px rgba(251,191,36,.55);transition:top .3s,left .3s,width .3s,height .3s;pointer-events:none}.ctour-card{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,380px);background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:ctIn .25s ease}.ctour.ctour-ini .ctour-card{position:relative;left:auto;transform:none;text-align:center}.ctour-card h3{margin:2px 0 6px;font-size:1.2rem}.ctour-card p{margin:0 0 12px;line-height:1.45;font-size:1rem}.ctour-emo{font-size:2.4rem;line-height:1;margin-bottom:6px}.ctour-n{font-size:.78rem;font-weight:800;color:#0e7490;letter-spacing:.04em;text-transform:uppercase}.ctour-bar{height:5px;border-radius:5px;background:var(--line,#e2e8f0);overflow:hidden;margin:0 0 12px}.ctour-bar i{display:block;height:100%;background:linear-gradient(90deg,#0e7490,#16a34a);border-radius:5px;transition:width .3s}.ctour-acc{display:flex;align-items:center;justify-content:space-between;gap:10px}.ctour.ctour-ini .ctour-acc{justify-content:center}.ctour-acc span{display:flex;gap:8px}.ctour-acc .btn{min-height:44px;padding:0 18px}@keyframes ctIn{from{opacity:0;transform:translate(-50%,8px)}}.ctour.ctour-ini .ctour-card{animation:ctIn2 .25s ease}@keyframes ctIn2{from{opacity:0;transform:scale(.96)}}.cli-intro-l{text-align:center;margin:10px 0 4px}.cli-intro-l .link{font-size:.92rem}body.ctour-on:not(.ctour-barra) .adt-bar{visibility:hidden!important}html body.ctour-barra #ad-top.adt-bar{display:flex!important;visibility:visible!important;transform:none!important;opacity:1!important}body.ctour-on #rad-pan,body.ctour-on #msj-pan{visibility:hidden!important}.ploc-nk{color:#0e7490;font-weight:700;white-space:nowrap}.ploc-nk-p{display:block;font-weight:500;color:var(--muted);font-size:.7rem;white-space:normal;margin-bottom:2px}.ploc-h small{font-size:.9rem;font-weight:600;color:var(--muted);margin-left:6px}
 .ok-t{color:var(--ok)}.pend-t{color:#c2410c}
 @media(max-width:520px){.ploc-tbl{font-size:.85rem}.ploc-tbl th,.ploc-tbl td{padding-left:4px!important;padding-right:4px!important}}
 .suel{display:grid;gap:10px;margin-bottom:18px}.suel .sec{margin:0}
@@ -5904,8 +5904,134 @@ function cliIniPintar() {
     }
   }
 }
-new MutationObserver(() => { if (S.portal === "cliente" || S.portal === "cfd") cliIniPintar(); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(() => { if (S.portal === "cliente" || S.portal === "cfd") { cliIniPintar(); try { ctourAuto(S.cliTab === "inicio" && !!$("#panel-ini") && !$("#panel-ini").hidden); } catch (_) {} } }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cli-ini-tile"); if (b) setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 30); });
+/* ---------- Clientes › Introducción (primera vez): recorre cada botón de la página de inicio y explica para qué sirve ---------- */
+const CTOUR = { i: -1, pasos: [], auto: false };
+const CTOUR_TXT = {
+  "cli-tab:nuevo": ["Crear pedido", "Haz un pedido nuevo: elige los productos y las cantidades, el día de entrega y la forma de pago."],
+  "cli-tab:mis": ["Mis pedidos", "Revisa en qué estado va cada pedido (pendiente, en camino, entregado), repite uno anterior o adjunta el comprobante de pago."],
+  "cli-favs": ["Mis favoritos", "Los productos que más pides, guardados para armar tu pedido en pocos toques."],
+  "cli-musica": ["Mi música", "Escucha radios y música mientras usas la página."],
+  "cli-promos": ["Promociones", "Descuentos y promociones vigentes. El número rojo te avisa cuando hay novedades."],
+  "cli-ofertadia": ["Oferta del día", "Un producto con precio especial solo por hoy."],
+  "cli-juego": ["Juegos", "Figuritas, Ruleta y Raspa y gana: con tus compras ganas jugadas y premios. Al principio tienes tiradas de prueba gratis."],
+  "cli-racha": ["Racha de pedidos", "Pide seguido para mantener tu racha y ganar premios."],
+  "cli-grilla": ["Grilla productos", "Todos los productos disponibles en una grilla con foto, para agregarlos rápido a tu pedido."],
+  "cli-buscar": ["Buscador", "Encuentra cualquier producto escribiendo su nombre."],
+  "cli-puntos": ["Puntos", "Acumulas puntos con cada compra y los puedes canjear por descuentos."],
+  "cli-cupones": ["Cupones", "Tus cupones de descuento para usar en tus próximos pedidos."],
+  "cli-coment": ["Sugerencias", "Envíanos tus comentarios, ideas o reclamos. Los leemos todos."],
+  "cli-comun": ["Trabajos comunitarios", "Conoce las actividades comunitarias en las que participamos."],
+  "cli-muro": ["Muro de comentarios", "Lee y deja comentarios para la comunidad."],
+  "cli-tab:prog": ["Suscripción", "Programa pedidos que se repiten solos (por ejemplo, cada semana) para no tener que pedirlos cada vez."],
+  "cli-tab:con": ["Consumo de stock", "Registra lo que tu local va usando de los productos que recibiste."],
+  "cli-tab:stk": ["Stock disponible", "Revisa cuánto producto le queda a cada local."],
+  "cli-tab:pag": ["Pagos", "Revisa tus pagos y los pedidos que faltan por pagar, y adjunta el comprobante de transferencia."],
+  "cli-tab:perf": ["Perfil", "Tus datos: nombre, dirección, teléfono y clave."],
+  "cli-combos": ["Combos y packs", "Productos agrupados a mejor precio."],
+  "cli-grupos": ["Pedidos grupales", "Junta tu pedido con vecinos o amigos en una sola entrega."],
+  "cli-recetas": ["Recetas", "Ideas para preparar con nuestros productos."],
+  "cli-referidos": ["Invita y gana", "Invita a tus amigos: cuando se registran, ambos ganan puntos."],
+  "cli-compartir": ["Compartir", "Comparte la página con quien quieras."],
+  "salir": ["Salir", "Cierra tu sesión en este celular."]
+};
+/* Barra superior (iconos de arriba). */
+const CTOUR_BAR = {
+  q0: ["🔎 Buscar productos", "Abre el buscador para encontrar cualquier producto por su nombre."],
+  q1: ["🛒 Crear pedido", "Atajo para empezar un pedido nuevo desde cualquier parte de la página."],
+  act: ["🔄 Actualizar", "Recarga la página para ver la información más reciente de tus pedidos."],
+  noti: ["🔔 Notificaciones", "Avisos de tus pedidos: en camino, próximos y entregados. Si tocas uno, te lleva directo a ese pedido."],
+  conf: ["⚙️ Configuración", "Accesos rápidos a tu perfil, tus pedidos, tus favoritos y la grilla de productos."],
+  msj: ["💬 Mensajes", "Escríbenos por chat para consultas o cambios en tus pedidos. El número te avisa si tienes mensajes nuevos."],
+  mus: ["🎵 Música", "Escucha radios y música mientras usas la página."]
+};
+function ctourTxt(b) {
+  const k = (b.dataset.act || "") + (b.dataset.t ? ":" + b.dataset.t : ""), t = CTOUR_TXT[k]; if (!t) return null;
+  let [tit, d] = t; const nom = (b.querySelector(".rep-tt") || b).textContent.trim() || tit;
+  if (k === "cli-tab:pag") d = esLocal() ? "Paga por día, semana o mes adjuntando un solo comprobante. Solo la persona autorizada (con su clave de pagos) puede ver los precios." : "Revisa tus pagos y los pedidos que faltan por pagar, y adjunta el comprobante: si el monto coincide, el pago se confirma solo.";
+  if (k === "cli-grilla" && esLocal()) d = "Todos los productos disponibles en una grilla con foto, para agregarlos rápido a tu pedido.";
+  return { tit: nom, d };
+}
+const ctourClave = () => "pya-intro-v1:" + ((S.ses.cliente && S.ses.cliente.id) || "");
+function ctourVista() { try { if (localStorage.getItem(ctourClave())) return true; } catch (_) {} return !!(S.ses.cliente && S.ses.cliente.introVista); }
+function ctourMarcar() {
+  try { localStorage.setItem(ctourClave(), String(Date.now())); } catch (_) {}
+  const c = S.ses.cliente; if (!c || c.introVista || !S.db) return;
+  c.introVista = Date.now(); S.db.doc("clientes/" + c.id).update({ introVista: c.introVista }).catch(() => {});
+}
+function ctourAuto(ini) {
+  const l = $("#cli-intro-l"), pi = $("#panel-ini");
+  if (pi && !l) pi.insertAdjacentHTML("afterend", `<p id="cli-intro-l" class="cli-intro-l"><button type="button" class="link" data-act="cli-intro">ℹ️ ¿Cómo funciona la página? Ver introducción</button></p>`);
+  const l2 = $("#cli-intro-l"); if (l2 && l2.hidden !== !ini) l2.hidden = !ini;
+  if (!ini || CTOUR.auto || S.portal !== "cliente" || S.ses.admin || !S.ses.cliente || ctourVista()) return;
+  CTOUR.auto = true; setTimeout(() => {
+    /* Si hay una ventana abierta (Mi música, Mensajes, un aviso…), se espera a que se cierre. */
+    const tapa = [...document.querySelectorAll("#rad-pan, #msj-pan, [aria-modal='true'], .modal-fondo")].some(x => !x.hidden && x.offsetParent !== null && x.id !== "ctour");
+    if (tapa || S.cliTab !== "inicio") { CTOUR.auto = false; return; }
+    if (!$("#ctour")) ctourIniciar();
+  }, 900);
+}
+function ctourIniciar() {
+  const pi = $("#panel-ini"); if (!pi || pi.hidden) return;
+  const barra = [...document.querySelectorAll("#ad-top .adt-b")].filter(b => CTOUR_BAR[b.dataset.adt]).map(el => { const [tit, d] = CTOUR_BAR[el.dataset.adt]; return { el, tit, d, barra: el.dataset.adt }; });
+  barra.forEach((x, i) => { x.sec = i === 0 ? "Barra superior" : ""; });
+  const tiles = [...pi.querySelectorAll(".cli-ini-tile")].filter(t => t.offsetParent).map(el => Object.assign({ el }, ctourTxt(el) || {})).filter(x => x.d);
+  if (tiles.length) tiles[0].sec = "Botones de la página de inicio";
+  CTOUR.pasos = barra.concat(tiles);
+  if (!CTOUR.pasos.length) return;
+  const ov = document.createElement("div"); ov.id = "ctour"; ov.className = "ctour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Introducción a la página");
+  ov.innerHTML = `<div class="ctour-hl" aria-hidden="true"></div><div class="ctour-card" aria-live="polite"></div>`;
+  document.body.appendChild(ov); document.body.classList.add("ctour-on");
+  CTOUR.i = -1; ctourPintar();
+}
+function ctourCerrar() { const o = $("#ctour"); if (o) o.remove(); document.body.classList.remove("ctour-on", "ctour-barra"); CTOUR.i = -1; ctourMarcar(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function ctourPintar() {
+  const ov = $("#ctour"); if (!ov) return;
+  const card = ov.querySelector(".ctour-card"), hl = ov.querySelector(".ctour-hl"), n = CTOUR.pasos.length, i = CTOUR.i;
+  const nombre = S.ses.cliente && S.ses.cliente.nombre ? String(S.ses.cliente.nombre).split(" ")[0] : "";
+  if (i < 0) {
+    hl.hidden = true; ov.classList.add("ctour-ini");
+    card.innerHTML = `<div class="ctour-emo" aria-hidden="true">👋</div><h3>¡Bienvenido${nombre ? ", " + esc(nombre) : ""}!</h3><p>Te mostramos en ${fmtN(n)} pasos para qué sirve cada botón de la barra de arriba y de la página de inicio. Toma menos de un minuto.</p>
+      <div class="ctour-acc"><button type="button" class="btn suave" data-act="ctour-salir">Ahora no</button><button type="button" class="btn primario" data-act="ctour-sig">Empezar</button></div>`;
+    card.style.top = ""; card.style.bottom = ""; card.querySelector("[data-act=ctour-sig]").focus(); return;
+  }
+  ov.classList.remove("ctour-ini"); hl.hidden = false;
+  const p = CTOUR.pasos[i], ult = i === n - 1;
+  /* En los pasos de la barra superior, la barra se deja visible (normalmente se esconde sola). */
+  document.body.classList.toggle("ctour-barra", !!p.barra);
+  if (p.barra) { const bt = $("#ad-top"); if (bt) bt.classList.remove("oculta"); window.scrollTo({ top: 0 }); }
+  card.innerHTML = `<div class="ctour-n">${fmtN(i + 1)} de ${fmtN(n)}${(() => { const s = p.barra ? "Barra superior" : "Página de inicio"; return ` · ${s}`; })()}</div><h3>${esc(p.tit)}</h3><p>${esc(p.d)}</p>
+    <div class="ctour-bar" aria-hidden="true"><i style="width:${Math.round((i + 1) / n * 100)}%"></i></div>
+    <div class="ctour-acc"><button type="button" class="link ctour-salta" data-act="ctour-salir">Saltar</button><span>${i > 0 ? `<button type="button" class="btn suave" data-act="ctour-ant">Atrás</button>` : ""}<button type="button" class="btn primario" data-act="ctour-sig">${ult ? "¡Listo!" : "Siguiente"}</button></span></div>`;
+  if (!p.barra) p.el.scrollIntoView({ block: "center", behavior: "smooth" });
+  clearTimeout(CTOUR.t); CTOUR.t = setTimeout(ctourUbicar, 380); ctourUbicar();
+  const s = card.querySelector("[data-act=ctour-sig]"); if (s) s.focus({ preventScroll: true });
+}
+function ctourUbicar() {
+  const ov = $("#ctour"); if (!ov || CTOUR.i < 0) return;
+  const p = CTOUR.pasos[CTOUR.i]; if (!p) return;
+  /* La barra superior se vuelve a dibujar sola: se busca su botón cada vez. */
+  if (p.barra && !p.el.isConnected) { const nb = document.querySelector(`#ad-top .adt-b[data-adt="${p.barra}"]`); if (nb) p.el = nb; }
+  if (!p.el.isConnected) return;
+  const r = p.el.getBoundingClientRect(), hl = ov.querySelector(".ctour-hl"), card = ov.querySelector(".ctour-card"), m = 6;
+  Object.assign(hl.style, { top: r.top - m + "px", left: r.left - m + "px", width: r.width + m * 2 + "px", height: r.height + m * 2 + "px" });
+  const abajo = r.top + r.height / 2 < innerHeight / 2;
+  card.style.top = abajo ? Math.min(innerHeight - card.offsetHeight - 10, r.bottom + 14) + "px" : "";
+  card.style.bottom = abajo ? "" : Math.max(10, innerHeight - r.top + 14) + "px";
+}
+addEventListener("scroll", () => { if ($("#ctour")) ctourUbicar(); }, { passive: true });
+addEventListener("resize", () => { if ($("#ctour")) ctourUbicar(); });
+document.addEventListener("keydown", e => { if (!$("#ctour")) return; if (e.key === "Escape") ctourCerrar(); else if (e.key === "ArrowRight") { CTOUR.i < CTOUR.pasos.length - 1 ? (CTOUR.i++, ctourPintar()) : ctourCerrar(); } else if (e.key === "ArrowLeft" && CTOUR.i > 0) { CTOUR.i--; ctourPintar(); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-act]"), a = b && b.dataset.act;
+  if (a === "cli-intro") { e.preventDefault(); e.stopPropagation(); if (S.cliTab !== "inicio") return; ctourIniciar(); return; }
+  if (!$("#ctour") || !e.target.closest("#ctour")) return;
+  e.preventDefault(); e.stopPropagation();
+  if (a === "ctour-salir") ctourCerrar();
+  else if (a === "ctour-sig") { if (CTOUR.i < CTOUR.pasos.length - 1) { CTOUR.i++; ctourPintar(); } else ctourCerrar(); }
+  else if (a === "ctour-ant" && CTOUR.i > 0) { CTOUR.i--; ctourPintar(); }
+}, true);
 /* Cliente con «Cobrar precio neto (sin IVA)»: su precio ya es el final, así que en el detalle no se muestra «neto» sino «precio final». */
 function pedSinIva(p) {
   if (!p) return false;
