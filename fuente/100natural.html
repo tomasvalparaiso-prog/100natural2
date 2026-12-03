@@ -934,6 +934,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
 .adt-grp{margin:0 0 8px}.adt-grp>summary{list-style:none;cursor:pointer}.adt-grp>summary::-webkit-details-marker{display:none}.adt-grp>summary h4{display:flex;align-items:center;gap:6px}.adt-grp>summary h4 span{font-weight:600;opacity:.7}.adt-grp>summary h4::after{content:"▾";margin-left:auto;opacity:.6}.adt-grp:not([open])>summary h4::after{content:"▸"}.adt-dia{margin:8px 0 4px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0e7490}.adt-dia span{opacity:.7;font-weight:600}
+.pps-per{margin:0 0 10px}.pps-per button{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:var(--bg);color:var(--ink)}.pps-per button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
 .ap-cerrar{border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;padding:2px 6px}
@@ -10812,12 +10813,13 @@ function papasSacosHTML() {
   const visibles = esAdmin ? PP.prod : yo ? PP.prod.filter(r => !String(usrKey(r)).startsWith("admin:")) : [];
   const nombres = new Map();
   for (const r of visibles) if (!nombres.has(usrKey(r))) nombres.set(usrKey(r), r.usuarioNombre || "Sin usuario");
-  PP.sPer = "semana";
-  const per = "semana", ref = PP.sRef || hoy(), [a, b] = rangoPeriodo(per, ref);
-  const corto = true;
+  /* Vista por semana o por mes (cada semana cuenta en el mes en que empieza, el lunes). */
+  const per = PP.sMes ? "mes" : "semana"; PP.sPer = per;
+  const ref = PP.sRef || hoy(), [a, b] = rangoPeriodo(per, ref);
+  const corto = per === "semana";
   let lunesL = [];
   if (corto) lunesL = [lunesDe(a)];
-  else for (let l = lunesDe(a); l <= b; l = addDias(l, 7)) { const f = addDias(l, 6); if (f >= a && f <= b && extrasSemana(visibles, l).length) lunesL.push(l); }
+  else for (let l = lunesDe(a); l <= b; l = addDias(l, 7)) { if (l >= a && l <= b && extrasSemana(visibles, l).length) lunesL.push(l); }
   lunesL.reverse();
   const otras = new Map();
   for (const f of [...new Set(visibles.filter(r => r.fecha).map(r => lunesDe(r.fecha)))]) {
@@ -10828,24 +10830,25 @@ function papasSacosHTML() {
   let tot = 0, pag = 0;
   for (const l of lunesL) for (const x of extrasSemana(visibles, l)) { tot += x.monto; if (estadoSem(x.u, l, x.extras).pagado) pag += x.monto; }
   const nav = `
+    <div class="seg pps-per" role="group" aria-label="Ver pago de sacos extras"><button type="button" class="${corto ? "on" : ""}" data-act="pps-per" data-v="semana" aria-pressed="${corto}">Por semana</button><button type="button" class="${corto ? "" : "on"}" data-act="pps-per" data-v="mes" aria-pressed="${!corto}">Por mes</button></div>
     <div class="fecha-nav prod-nav">
-      <button class="btn suave ico-btn" data-act="pps-mover" data-d="-1" aria-label="Semana anterior">‹</button>
+      <button class="btn suave ico-btn" data-act="pps-mover" data-d="-1" aria-label="${corto ? "Semana" : "Mes"} anterior">‹</button>
       <input type="date" id="pps-fecha" value="${ref}" aria-label="Fecha">
-      <button class="btn suave ico-btn" data-act="pps-mover" data-d="1" aria-label="Semana siguiente">›</button>
-      <button class="btn suave" data-act="pps-hoy">Esta semana</button>
+      <button class="btn suave ico-btn" data-act="pps-mover" data-d="1" aria-label="${corto ? "Semana" : "Mes"} siguiente">›</button>
+      <button class="btn suave" data-act="pps-hoy">${corto ? "Esta semana" : "Este mes"}</button>
     </div>
     <p class="rango-lbl">${esc(etiquetaPeriodo(per, a, b))}</p>
     ${otras.size ? `<div class="otras"><span>Semanas con pago pendiente:</span>${[...otras].sort((x, y) => y[0].localeCompare(x[0])).slice(0, 8).map(([f, n]) => `<button class="chip" data-act="pps-ir" data-f="${esc(f)}">${esc(fmtFecha(f))} – ${esc(fmtFecha(addDias(f, 6)))} · ${n}</button>`).join("")}</div>` : ""}`;
   const resumen = !corto ? `<div class="pay-hero"><span class="eyebrow-s">Sacos extras · ${per === "mes" ? "mes" : per === "todo" ? "todos" : "año"}</span><b class="pay-total">${clp(tot)}</b><p class="muted">Pagado ${clp(pag)} · pendiente ${clp(tot - pag)} · ${lunesL.length} ${lunesL.length === 1 ? "semana con extras" : "semanas con extras"}</p></div>` : "";
   return nav + (per === "dia" ? contadorHoyHTML(visibles, nombres, ref) : "") + resumen + (!corto ? pagoPersonasHTML(visibles, nombres, a, b, per) : "")
     + (lunesL.length ? lunesL.map(l => semExtrasHTML(visibles, nombres, l)).join("") : `<p class="muted">${PP.cargadoP ? `Nadie pasó la meta de ${META_SEMANA} sacos semanales en este período.` : "Cargando producción…"}</p>`)
-    + reglaSacosHTML(lunesDe(a));
+    + (corto ? reglaSacosHTML(lunesDe(a)) : hoy() >= a && hoy() <= b ? reglaSacosHTML(lunesDe(hoy())) : "");
 }
-/* Pago por persona en el período: cada semana se calcula por separado y se cuenta en el período donde termina (domingo). */
+/* Pago por persona en el período: cada semana se calcula por separado y se cuenta en el período donde empieza (lunes). */
 function pagoPersonasHTML(base, nombres, a, b, per) {
   const us = [...new Set(base.map(usrKey))];
   const filas = us.map(u => {
-    const sems = Object.entries(semanasUsr(base.filter(r => usrKey(r) === u), u)).filter(([l]) => { const f = addDias(l, 6); return f >= a && f <= b; }).sort((x, y) => y[0].localeCompare(x[0]));
+    const sems = Object.entries(semanasUsr(base.filter(r => usrKey(r) === u), u)).filter(([l]) => l >= a && l <= b).sort((x, y) => y[0].localeCompare(x[0]));
     const ex = sems.reduce((t, [, w]) => t + w.extras, 0);
     return { u, nom: nombres.get(u) || "Sin usuario", sems, ex, monto: ex * PAGO_SACO };
   }).filter(x => x.sems.length).sort((x, y) => y.monto - x.monto || x.nom.localeCompare(y.nom, "es"));
@@ -16597,10 +16600,10 @@ document.addEventListener("click", e => {
   else if (a === "lav-fotos-ver") { if (LAV[b.dataset.l]) verFotosLavado(b.dataset.l, id); }
   else if (a === "lav-foto-zoom") b.classList.toggle("grande");
   else if (a === "pps-marcar") marcarPagoSem(b.dataset.u, b.dataset.q, b.dataset.v === "1", b, b.dataset.l);
-  else if (a === "pps-per") { PP.sPer = b.dataset.g; renderPapasPanel(); }
   else if (a === "pps-mover") { PP.sRef = moverPeriodo(PP.sPer || "semana", PP.sRef || hoy(), Number(b.dataset.d)); renderPapasPanel(); }
   else if (a === "pps-hoy") { PP.sRef = hoy(); renderPapasPanel(); }
-  else if (a === "pps-ir") { PP.sRef = b.dataset.f; PP.sPer = "semana"; renderPapasPanel(); }
+  else if (a === "pps-ir") { PP.sRef = b.dataset.f; PP.sMes = false; PP.sPer = "semana"; renderPapasPanel(); }
+  else if (a === "pps-per") { PP.sMes = b.dataset.v === "mes"; PP.sPer = PP.sMes ? "mes" : "semana"; renderPapasPanel(); }
   else if (a === "cli-ent-g") { S.entG = b.dataset.g; renderListas(); }
   else if (a === "mis-mover") { S.misRef = moverPeriodo(S.misSub === "ent" ? S.entG : S.pendG, S.misRef, Number(b.dataset.d)); renderListas(); }
   else if (a === "mis-hoy") { S.misRef = hoy(); renderListas(); }
