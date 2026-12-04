@@ -6133,8 +6133,11 @@ function cliIniPaginar(pi) {
   const dots = document.createElement("div"); dots.className = "cli-dots"; dots.setAttribute("role", "group"); dots.setAttribute("aria-label", "Páginas de botones");
   dots.innerHTML = `<button type="button" class="cli-pag-fl" data-d="-1" aria-label="Página anterior">‹</button>${Array.from({ length: n }, (_, k) => `<button type="button" class="cli-dot" data-k="${k}" aria-label="Página ${k + 1}"></button>`).join("")}<button type="button" class="cli-pag-fl" data-d="1" aria-label="Página siguiente">›</button><span class="cli-pag-hint">Desliza para ver más ›</span>`;
   pi.appendChild(box); pi.appendChild(dots);
-  const ir = (k, suave) => { k = Math.max(0, Math.min(n - 1, k)); box.scrollTo({ left: k * box.clientWidth, behavior: suave ? "smooth" : "auto" }); };
-  const marcar = () => { const k = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)); CLIPAG.i = k; dots.querySelectorAll(".cli-dot").forEach((d, j) => d.setAttribute("aria-current", String(j === k))); dots.querySelector('[data-d="-1"]').disabled = k === 0; dots.querySelector('[data-d="1"]').disabled = k === n - 1; dots.classList.toggle("ult", k === n - 1); };
+  const ir = (k, suave) => { k = (k % n + n) % n; const pg = box.children[k]; if (pg) box.style.height = pg.offsetHeight + 4 + "px"; box.scrollTo({ left: k * box.clientWidth, behavior: suave ? "smooth" : "auto" }); };
+  const marcar = () => { const k = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)); CLIPAG.i = k; dots.querySelectorAll(".cli-dot").forEach((d, j) => d.setAttribute("aria-current", String(j === k))); dots.classList.toggle("ult", k === n - 1); const pg = box.children[k]; if (pg) box.style.height = pg.offsetHeight + 4 + "px"; };
+  /* Al deslizar más allá de la última página, vuelve a la primera (y desde la primera hacia atrás, a la última). */
+  let tx0 = null; box.addEventListener("touchstart", e => { tx0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, k: CLIPAG.i } : null; }, { passive: true });
+  box.addEventListener("touchend", e => { if (!tx0) return; const t = e.changedTouches[0], dx = t.clientX - tx0.x, dy = t.clientY - tx0.y, k = tx0.k; tx0 = null; if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0 && k === n - 1) setTimeout(() => ir(0, true), 60); else if (dx > 0 && k === 0) setTimeout(() => ir(n - 1, true), 60); }, { passive: true });
   box.addEventListener("scroll", () => requestAnimationFrame(marcar), { passive: true });
   dots.addEventListener("click", e => { const d = e.target.closest("button"); if (!d) return; if (d.dataset.k != null) ir(Number(d.dataset.k), true); else ir(CLIPAG.i + Number(d.dataset.d), true); });
   /* Con el mouse: arrastrar a los lados también cambia de página. */
@@ -6157,7 +6160,7 @@ function pagxObjetivo() {
 }
 function pagxQuitar(g) {
   if (!g || !g.classList.contains("pagx-on")) return;
-  g.classList.remove("pagx-on"); g.style.removeProperty("--pgc"); delete g.dataset.pgf;
+  g.classList.remove("pagx-on"); g.style.removeProperty("--pgc"); g.style.removeProperty("height"); delete g.dataset.pgf;
   for (const c of g.children) { c.style.removeProperty("grid-column"); c.style.removeProperty("grid-row"); c.classList.remove("pagx-ini"); }
   if (g._pgd) { g._pgd.remove(); g._pgd = null; }
 }
@@ -6185,12 +6188,13 @@ function pagxAplicar() {
     p.b.forEach((b, i) => { b.style.setProperty("grid-column", String(c0 + (i % cols)), "important"); b.style.setProperty("grid-row", String(r + Math.floor(i / cols)), "important"); if (i === 0 && !p.h) b.classList.add("pagx-ini"); });
   });
   /* Puntos de página debajo de la grilla. */
-  let d = g._pgd; if (!d || !d.isConnected) { d = document.createElement("div"); d.className = "pagx-dots cli-dots"; if (o.modo === "secc") { d.classList.add("pagx-arr"); g.before(d); } else g.after(d); g._pgd = d; d._g = g; }
+  let d = g._pgd; if (!d || !d.isConnected) { d = document.createElement("div"); d.className = "pagx-dots cli-dots"; g.after(d); g._pgd = d; d._g = g; }
   const n = pags.length, nom = k => pags[k].h ? pags[k].h.textContent.trim() : `Página ${k + 1}`;
   d.innerHTML = `<button type="button" class="cli-pag-fl" data-d="-1" aria-label="Anterior">‹</button>${pags.map((_, k) => `<button type="button" class="cli-dot" data-k="${k}" aria-label="${esc(nom(k))}"></button>`).join("")}<button type="button" class="cli-pag-fl" data-d="1" aria-label="Siguiente">›</button>${o.modo === "secc" ? `<span class="pagx-nom"></span>` : ""}`;
   const ancho = () => g.clientWidth + (parseFloat(getComputedStyle(g).columnGap) || 0);
-  const ir = (k, suave) => { k = Math.max(0, Math.min(n - 1, k)); g.scrollTo({ left: k * ancho(), behavior: suave ? "smooth" : "auto" }); };
-  const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); d.querySelector('[data-d="-1"]').disabled = k === 0; d.querySelector('[data-d="1"]').disabled = k === n - 1; const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; };
+  const alto = k => { let m = 0; const p = pags[k]; const t0 = g.getBoundingClientRect().top; for (const el of (p.h ? [p.h] : []).concat(p.b)) m = Math.max(m, el.getBoundingClientRect().bottom - t0); if (m) g.style.height = Math.ceil(m) + 6 + "px"; };
+  const ir = (k, suave) => { k = (k % n + n) % n; alto(k); g.scrollTo({ left: k * ancho(), behavior: suave ? "smooth" : "auto" }); };
+  const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); alto(k); const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; };
   if (!g.dataset.pgev) {
     g.dataset.pgev = "1";
     g.addEventListener("scroll", () => requestAnimationFrame(() => { const dd = g._pgd; if (dd && dd._marcar) dd._marcar(); }), { passive: true });
@@ -6200,8 +6204,11 @@ function pagxAplicar() {
     g.addEventListener("pointermove", e => { if (x0 != null && Math.abs(e.clientX - x0) > 8) mov = true; });
     g.addEventListener("pointerup", e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; const dd = g._pgd; if (Math.abs(dx) > 50 && dd && dd._ir) dd._ir(PAGX.i[o.k] + (dx < 0 ? 1 : -1)); });
     g.addEventListener("click", e => { if (mov) { e.preventDefault(); e.stopPropagation(); mov = false; } }, true);
+    /* Al deslizar más allá de la última página, vuelve a la primera (y desde la primera, a la última). */
+    let tx0 = null; g.addEventListener("touchstart", e => { tx0 = e.touches.length === 1 && g.classList.contains("pagx-on") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, k: PAGX.i[o.k] || 0 } : null; }, { passive: true });
+    g.addEventListener("touchend", e => { if (!tx0) return; const t = e.changedTouches[0], dx = t.clientX - tx0.x, dy = t.clientY - tx0.y, k = tx0.k, n2 = g._pgn || 1, dd = g._pgd; tx0 = null; if (!dd || !dd._ir || Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0 && k === n2 - 1) setTimeout(() => dd._ir(0), 60); else if (dx > 0 && k === 0) setTimeout(() => dd._ir(n2 - 1), 60); }, { passive: true });
   }
-  d._marcar = marcar; d._ir = k => ir(k, true);
+  d._marcar = marcar; d._ir = k => ir(k, true); g._pgn = n;
   d.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.k != null) ir(Number(b.dataset.k), true); else ir((PAGX.i[o.k] || 0) + Number(b.dataset.d), true); };
   requestAnimationFrame(() => { ir(Math.min(PAGX.i[o.k] || 0, n - 1), false); marcar(); });
 }
