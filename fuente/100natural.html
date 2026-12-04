@@ -6258,11 +6258,12 @@ function pagxAplicar() {
   });
   /* Puntos de página debajo de la grilla. */
   let d = g._pgd; if (!d || !d.isConnected) { d = document.createElement("div"); d.className = "pagx-dots cli-dots"; g.after(d); g._pgd = d; d._g = g; }
-  d.classList.toggle("pagx-fijo", o.modo === "secc"); g.style.marginBottom = o.modo === "secc" ? "64px" : "";
+  d.classList.remove("pagx-fijo"); g.style.marginBottom = "";
   const n = pags.length, nom = k => pags[k].h ? pags[k].h.textContent.trim() : `Página ${k + 1}`;
   d.innerHTML = `<button type="button" class="cli-pag-fl" data-d="-1" aria-label="Anterior">‹</button>${pags.map((_, k) => `<button type="button" class="cli-dot" data-k="${k}" aria-label="${esc(nom(k))}"></button>`).join("")}<button type="button" class="cli-pag-fl" data-d="1" aria-label="Siguiente">›</button>${o.modo === "secc" ? `<span class="pagx-nom"></span>` : ""}`;
   const ancho = () => g.clientWidth + (parseFloat(getComputedStyle(g).columnGap) || 0);
-  const alto = k => { let m = 0; if (o.modo === "filas") k = 0; /* 4 filas: alto fijo, los puntos quedan justo bajo la 4.ª fila */ const p = pags[k]; const t0 = g.getBoundingClientRect().top; for (const el of (p.h ? [p.h] : []).concat(p.b)) m = Math.max(m, el.getBoundingClientRect().bottom - t0); if (m) g.style.height = Math.ceil(m) + 6 + "px"; };
+  /* Alto fijo (el de la página más alta): la página no cambia de tamaño aunque tenga menos botones y los puntos quedan siempre en el mismo lugar, justo debajo. */
+  const alto = () => { let m = 0; const t0 = g.getBoundingClientRect().top; for (const p of pags) for (const el of (p.h ? [p.h] : []).concat(p.b)) m = Math.max(m, el.getBoundingClientRect().bottom - t0); if (m) g.style.height = Math.ceil(m) + 6 + "px"; };
   const ir = (k, suave) => { const w = k >= n ? 1 : k < 0 ? -1 : 0; k = (k % n + n) % n; const fin = () => { alto(k); g.scrollTo({ left: k * ancho(), behavior: suave && !w ? "smooth" : "auto" }); }; if (w && suave) pagSaltar(g, w, fin); else fin(); };
   const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); alto(k); const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; };
   if (!g.dataset.pgev) {
