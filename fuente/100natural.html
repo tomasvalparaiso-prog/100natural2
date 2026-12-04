@@ -21305,7 +21305,9 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
     document.querySelectorAll("main .tabs.rep-tabs, main .local-switch").forEach(el => {
       if (el.id === "bi-grp" || el.classList.contains("bi-tabs") || el.classList.contains("pc-on")) return;
       const uno = el.classList.contains("cv-uno") || el.classList.contains("ls-uno"), key = colsClave(el);
-      if (!uno && el.offsetParent !== null) { const cs = getComputedStyle(el); if (cs.display === "grid") { const n = cs.gridTemplateColumns.split(" ").filter(Boolean).length; if (n > 1) COLS[key] = n; } }
+      /* Inicio en páginas deslizables: la grilla tiene una columna por botón de todas las páginas; se usan las columnas reales de una página. */
+      if (!uno && el.classList.contains("pagx-on")) { const n = Number(el.dataset.pgcols) || 0; if (n > 1) COLS[key] = n; }
+      else if (!uno && el.offsetParent !== null) { const cs = getComputedStyle(el); if (cs.display === "grid") { const n = cs.gridTemplateColumns.split(" ").filter(Boolean).length; if (n > 1) COLS[key] = n; } }
       if (uno && !COLS[key] && el.offsetParent !== null) {
         const cl = el.classList.contains("cv-uno") ? "cv-uno" : "ls-uno";
         el.classList.remove(cl); const cs = getComputedStyle(el); const n = cs.display === "grid" ? cs.gridTemplateColumns.split(" ").filter(Boolean).length : 0; el.classList.add(cl);
