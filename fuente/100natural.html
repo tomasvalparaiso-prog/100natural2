@@ -946,6 +946,7 @@ body[data-portal="repartidor"] .creado-en{display:none}
 .ult-filt-tog{width:100%;margin:0 0 10px;justify-content:center;font-weight:600}.ult-filt-tog small{font-weight:500;opacity:.8}.ult-filtros[hidden]{display:none!important}
 .cli-ini-grid.cli-pag-on{display:block}.cli-pags{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:start;-webkit-overflow-scrolling:touch;cursor:grab}.cli-pags::-webkit-scrollbar{display:none}.cli-pag{scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px}@media(min-width:760px){.cli-pag{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .cli-dots{display:flex;justify-content:center;align-items:center;gap:8px;margin:12px 0 4px;position:relative}.cli-dot{width:9px;height:9px;padding:0;border:0;border-radius:999px;background:rgba(100,116,139,.35);transition:width .25s,background .25s;cursor:pointer}.cli-dot[aria-current="true"]{width:24px;background:#0e7490}.cli-pag-fl{width:30px;height:30px;border-radius:50%;border:1px solid rgba(100,116,139,.25);background:var(--card,#fff);color:inherit;font-size:1.2rem;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}.cli-pag-fl:disabled{opacity:.3;cursor:default}.cli-pag-hint{position:absolute;right:0;font-size:.75rem;opacity:.6;pointer-events:none}.cli-dots.ult .cli-pag-hint{display:none}@media(max-width:420px){.cli-pag-hint{display:none}}
+#view .pagx-on.pagx-on{display:grid!important;grid-template-columns:none!important;grid-auto-columns:calc((100% - (var(--pgc) - 1) * 8px) / var(--pgc))!important;grid-auto-flow:row!important;column-gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;align-items:stretch;align-content:start;flex-wrap:nowrap!important}#view .pagx-on::-webkit-scrollbar{display:none}#view .pagx-on>.pagx-ini{scroll-snap-align:start;scroll-snap-stop:always}.pagx-dots.pagx-arr{margin:6px 0 -6px}.pagx-dots .pagx-nom{position:absolute;right:0;font-size:.75rem;opacity:.6}
 .pps-per{margin:0 0 10px}.pps-per button{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:var(--bg);color:var(--ink)}.pps-per button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
@@ -6145,6 +6146,68 @@ function cliIniPaginar(pi) {
   requestAnimationFrame(() => { ir(CLIPAG.i, false); marcar(); });
 }
 window.addEventListener("resize", () => { const pi = $("#panel-ini"); if (pi && CLIPAG.cols && CLIPAG.cols !== cliPagCols()) { pi.dataset.f = ""; try { cliIniPintar(); } catch (_) {} } });
+/* Páginas deslizables en el Inicio de Local agua, Local papas y Repartidores (4 filas por página) y del Administrador (una página por sección).
+   No se mueven los botones: a cada uno se le asigna su lugar en la grilla y la grilla se desliza a los lados de página en página. */
+const PAGX = { i: {} };
+function pagxObjetivo() {
+  const P = S.portal, v = $("#view"); if (!v || !S.ses || !S.ses[P]) return null;
+  if (P === "agua" || P === "papas" || P === "repartidor") { const g = v.querySelector(".rep-tabs.ini"); return g ? { g, modo: "filas", k: P } : null; }
+  if (P === "admin") { const g = v.querySelector(".local-switch"); if (!g || g.classList.contains("ls-uno") || g.querySelector(".ad-q-oculto") || (g.querySelector(".ad-sub-res") && g.querySelector(".ad-sub-res").children.length)) return g ? { g, modo: "off" } : null; return { g, modo: "secc", k: P }; }
+  return null;
+}
+function pagxQuitar(g) {
+  if (!g || !g.classList.contains("pagx-on")) return;
+  g.classList.remove("pagx-on"); g.style.removeProperty("--pgc"); delete g.dataset.pgf;
+  for (const c of g.children) { c.style.removeProperty("grid-column"); c.style.removeProperty("grid-row"); c.classList.remove("pagx-ini"); }
+  if (g._pgd) { g._pgd.remove(); g._pgd = null; }
+}
+function pagxAplicar() {
+  document.querySelectorAll(".pagx-dots").forEach(d => { const g = d._g; if (!g || !g.isConnected || !g.classList.contains("pagx-on")) d.remove(); });
+  const o = pagxObjetivo();
+  document.querySelectorAll(".pagx-on").forEach(g => { if (!o || g !== o.g || o.modo === "off") pagxQuitar(g); });
+  if (!o || o.modo === "off") return;
+  const g = o.g, vis = [...g.children].filter(c => !c.classList.contains("pagx-dots") && !c.hidden && getComputedStyle(c).display !== "none");
+  /* Columnas de la grilla original (3 en el teléfono, más en pantallas grandes). */
+  let cols = Number(g.dataset.pgcols) || 0;
+  if (!g.classList.contains("pagx-on")) { cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 3; g.dataset.pgcols = cols; }
+  /* Páginas: de 4 filas, o una por sección (el título de la sección y sus botones). */
+  const pags = [];
+  if (o.modo === "filas") { const per = cols * 4; vis.forEach((c, i) => { const k = Math.floor(i / per); (pags[k] = pags[k] || { h: null, b: [] }).b.push(c); }); }
+  else { let cur = null; for (const c of vis) { if (c.classList.contains("ad-grp-h")) { cur = { h: c, b: [] }; pags.push(cur); } else { if (!cur) { cur = { h: null, b: [] }; pags.push(cur); } cur.b.push(c); } } }
+  if (pags.length < 2) { pagxQuitar(g); return; }
+  const firma = cols + "|" + pags.map(p => p.b.length + (p.h ? "h" : "")).join(",") + "|" + vis.length + "|" + innerWidth;
+  if (g.dataset.pgf === firma && g.classList.contains("pagx-on") && g._pgd && g._pgd.isConnected) return;
+  g.dataset.pgf = firma; g.classList.add("pagx-on"); g.style.setProperty("--pgc", String(cols));
+  for (const c of g.children) { c.style.removeProperty("grid-column"); c.style.removeProperty("grid-row"); c.classList.remove("pagx-ini"); }
+  pags.forEach((p, k) => {
+    const c0 = k * cols + 1; let r = 1;
+    if (p.h) { p.h.style.setProperty("grid-column", `${c0} / span ${cols}`, "important"); p.h.style.setProperty("grid-row", "1", "important"); p.h.classList.add("pagx-ini"); r = 2; }
+    p.b.forEach((b, i) => { b.style.setProperty("grid-column", String(c0 + (i % cols)), "important"); b.style.setProperty("grid-row", String(r + Math.floor(i / cols)), "important"); if (i === 0 && !p.h) b.classList.add("pagx-ini"); });
+  });
+  /* Puntos de página debajo de la grilla. */
+  let d = g._pgd; if (!d || !d.isConnected) { d = document.createElement("div"); d.className = "pagx-dots cli-dots"; if (o.modo === "secc") { d.classList.add("pagx-arr"); g.before(d); } else g.after(d); g._pgd = d; d._g = g; }
+  const n = pags.length, nom = k => pags[k].h ? pags[k].h.textContent.trim() : `Página ${k + 1}`;
+  d.innerHTML = `<button type="button" class="cli-pag-fl" data-d="-1" aria-label="Anterior">‹</button>${pags.map((_, k) => `<button type="button" class="cli-dot" data-k="${k}" aria-label="${esc(nom(k))}"></button>`).join("")}<button type="button" class="cli-pag-fl" data-d="1" aria-label="Siguiente">›</button>${o.modo === "secc" ? `<span class="pagx-nom"></span>` : ""}`;
+  const ancho = () => g.clientWidth + (parseFloat(getComputedStyle(g).columnGap) || 0);
+  const ir = (k, suave) => { k = Math.max(0, Math.min(n - 1, k)); g.scrollTo({ left: k * ancho(), behavior: suave ? "smooth" : "auto" }); };
+  const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); d.querySelector('[data-d="-1"]').disabled = k === 0; d.querySelector('[data-d="1"]').disabled = k === n - 1; const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; };
+  if (!g.dataset.pgev) {
+    g.dataset.pgev = "1";
+    g.addEventListener("scroll", () => requestAnimationFrame(() => { const dd = g._pgd; if (dd && dd._marcar) dd._marcar(); }), { passive: true });
+    /* Con el mouse: arrastrar a los lados cambia de página. */
+    let x0 = null, mov = false;
+    g.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && g.classList.contains("pagx-on")) { x0 = e.clientX; mov = false; } });
+    g.addEventListener("pointermove", e => { if (x0 != null && Math.abs(e.clientX - x0) > 8) mov = true; });
+    g.addEventListener("pointerup", e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; const dd = g._pgd; if (Math.abs(dx) > 50 && dd && dd._ir) dd._ir(PAGX.i[o.k] + (dx < 0 ? 1 : -1)); });
+    g.addEventListener("click", e => { if (mov) { e.preventDefault(); e.stopPropagation(); mov = false; } }, true);
+  }
+  d._marcar = marcar; d._ir = k => ir(k, true);
+  d.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.k != null) ir(Number(b.dataset.k), true); else ir((PAGX.i[o.k] || 0) + Number(b.dataset.d), true); };
+  requestAnimationFrame(() => { ir(Math.min(PAGX.i[o.k] || 0, n - 1), false); marcar(); });
+}
+setInterval(() => { try { pagxAplicar(); } catch (_) {} }, 700);
+new MutationObserver(() => { clearTimeout(PAGX.t); PAGX.t = setTimeout(() => { try { pagxAplicar(); } catch (_) {} }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+window.addEventListener("resize", () => document.querySelectorAll(".pagx-on").forEach(pagxQuitar));
 function cliIniPintar() {
   if (S.portal !== "cliente" && S.portal !== "cfd") return;
   pintarNoticias(); pintarOferta();
