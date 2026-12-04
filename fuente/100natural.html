@@ -20264,7 +20264,7 @@ const ADT_ICO = {
 const adtClic = (act, extra) => {
   /* Si el botón real existe en la página (por ejemplo, en el menú de inicio), se toca ese: así la sección se abre igual que al tocarla a mano. */
   const t0 = extra && extra.t, sel = `[data-act="${act}"]${t0 ? `[data-t="${t0}"]` : ""}`, reales = [...document.querySelectorAll(sel)].filter(x => !x.closest("#ad-top") && !x.closest("#adt-pan") && !x.disabled);
-  const real = reales.find(x => x.closest(".ag-main-tabs, .pa-main-tabs, .rep-main-tabs")) || reales.find(x => x.offsetParent);
+  const real = reales.find(x => x.closest(".ag-main-tabs, .pa-main-tabs, .rep-main-tabs, .pv-main-tabs")) || reales.find(x => x.offsetParent);
   if (real && act !== "ad-local" && act !== "ad-oscuro") { real.click(); window.scrollTo(0, 0); return; }
   const t = document.createElement("button"); t.type = "button"; t.dataset.act = act; Object.assign(t.dataset, extra || {}); t.hidden = true; document.body.appendChild(t); t.click(); t.remove(); window.scrollTo(0, 0); };
 const adtIr = l => adtClic("ad-local", { l });
@@ -20278,7 +20278,9 @@ const ADT_PORT = {
   repartidor: { quick: [["ped", "Últimos pedidos", () => adtClic("rep-tab", { t: "ultimos" })], ["bus", "Buscar pedidos", () => adtClic("rep-tab", { t: "buscar" })]],
     conf: [["👤", "Mi perfil", () => { const p = document.querySelector(".bar-perfil"); if (p) p.click(); }], ["📥", "Por tomar", () => adtClic("rep-tab", { t: "tomar" })], ["🛵", "En camino", () => adtClic("rep-tab", { t: "mios" })], ["🗺️", "Modo ruta", () => adtClic("rep-tab", { t: "tdisp" })], ["🫙", "Bidones prestados", () => adtClic("rep-tab", { t: "bidpend" })]] },
   agua: { quick: [["pos", "Punto de venta", () => adtClic("agua-tab", { t: "pv" })], ["ped", "Pedidos diarios", () => adtClic("agua-tab", { t: "pdped" })]],
-    conf: [["👤", "Mi perfil", () => adtClic("agua-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("agua-tab", { t: "agregar" })], ["📦", "Inventario producción", () => adtClic("agua-tab", { t: "stock" })], ["📤", "Retiro de producto", () => adtClic("agua-tab", { t: "retiro" })]] }
+    conf: [["👤", "Mi perfil", () => adtClic("agua-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("agua-tab", { t: "agregar" })], ["📦", "Inventario producción", () => adtClic("agua-tab", { t: "stock" })], ["📤", "Retiro de producto", () => adtClic("agua-tab", { t: "retiro" })]] },
+  prov: { quick: [["agp", "Ingresar sacos", () => adtClic("pv-adtab", { t: "ing" })], ["ped", "Pedidos", () => adtClic("pv-adtab", { t: "pedidos" })]],
+    conf: [["👤", "Mi perfil", () => adtClic("pv-adtab", { t: "perfil" })], ["➕", "Ingresar sacos", () => adtClic("pv-adtab", { t: "ing" })], ["🧾", "Pedidos", () => adtClic("pv-adtab", { t: "pedidos" })], ["💳", "Pago pedidos", () => adtClic("pv-adtab", { t: "pagos" })]] }
 };
 const adtPort = () => { const p = S.portal; return ADT_PORT[p] && S.ses && S.ses[p] ? p : ""; };
 const adtVisto = () => { try { return Number(localStorage.getItem(ADT.vistoLS + "." + S.portal)) || 0; } catch (_) { return 0; } };
@@ -20286,6 +20288,7 @@ const adtFam = p => S.portal === "papas" ? items(p).some(i => PROD[i.id] && PROD
 /* Novedades según la página. */
 function adtNotis() {
   const ps = S.pedidos || [], ahora = Date.now(), h = hoy(), v = adtVisto(), P = S.portal;
+  if (P === "prov") return { nuevos: [], pagos: [], pagosSem: [], nuevosSem: [], sinRep: [], deHoy: [], n: 0 }; /* Proveedores: sin avisos de pedidos de clientes */
   if (P === "cliente") {
     const cid = (S.ses.cliente || {}).id, mios = ps.filter(p => p.clienteId === cid && p.estado !== "cancelado");
     const camino = mios.filter(p => p.estado === "en_camino"), prox = mios.filter(p => p.estado === "pendiente").sort((a, b) => String(a.fechaEntrega).localeCompare(String(b.fechaEntrega))).slice(0, 10);
@@ -20406,6 +20409,7 @@ function adtIrA(dest) {
   if (P === "repartidor") return adtClic("rep-tab", { t: dest === "mios" ? "mios" : "tomar" });
   if (P === "papas") return adtClic("papas-tab", { t: "ped" });
   if (P === "agua") return adtClic("agua-tab", { t: "pdped" });
+  if (P === "prov") return adtClic("pv-adtab", { t: "pedidos" });
 }
 function adtConfHTML() {
   const o = temaOscuro(), cfg = ADT_PORT[adtPort()] || { conf: [] };
