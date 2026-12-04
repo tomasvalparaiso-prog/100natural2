@@ -941,6 +941,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 body[data-portal="repartidor"] .creado-en{display:none}
 .pc-nk{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#ecfeff;border:1px solid #67e8f9;color:#0e7490;font-size:.9rem}.pc-nk small{color:#155e75}
 .ult-fam.ult-orig{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px;max-width:700px}.ult-fam.ult-orig button{min-height:52px;padding:4px 2px;font-size:.8rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-per.ult-ap{grid-template-columns:repeat(5,minmax(0,1fr));max-width:700px;margin:4px 0 8px}.seg-per.ult-ap button{font-size:.88rem;padding:0 2px}.seg-per.ult-ap button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.ult-ap-nav{display:flex;align-items:center;gap:8px;margin:0 0 10px;max-width:700px}.ult-ap-nav .rango-lbl{flex:1;text-align:center;margin:0;font-weight:700}.ult-ap-nav .rango-lbl small{color:var(--muted);font-weight:600}
 .pps-per{margin:0 0 10px}.pps-per button{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:var(--bg);color:var(--ink)}.pps-per button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
@@ -15391,21 +15392,28 @@ const ULT_N = 60;
 function ultHTML() {
   if (!S.cargado) return vacio("Cargando pedidos…", "Un momento.");
   const tiene = (p, f) => items(p).some(i => famDe(i) === f);
-  const todos = (S.pedidos || []).slice().sort((a, b) => (Number(b.creado) || 0) - (Number(a.creado) || 0));
+  /* Período: últimos 60 (por defecto), o día / semana / mes / año según la fecha en que se ingresó el pedido. */
+  const AP = ULT.ap || "", AR = ULT.aref || hoy(), [PA, PB] = AP ? rangoPeriodo(AP, AR) : ["", ""];
+  const todos = (S.pedidos || []).filter(p => !AP || (ultDia(p) >= PA && ultDia(p) <= PB)).sort((a, b) => (Number(b.creado) || 0) - (Number(a.creado) || 0));
+  const LIM = AP ? 1000 : ULT_N;
   /* Quién ingresó el pedido: cliente local comercial, cliente particular o administrador. */
   const origenDe = p => p.origen === "admin" || p.creadoPor ? "admin" : (() => { try { return tipoCli(p) === "Local comercial" ? "local" : "part"; } catch (_) { return "part"; } })();
   const deOrig = p => !ULT.orig || origenDe(p) === ULT.orig;
   const dePago = p => (!ULT.pago || (p.pago || "") === ULT.pago) && deOrig(p);
-  const cnt = { "": Math.min(ULT_N, todos.filter(dePago).length), agua: Math.min(ULT_N, todos.filter(p => dePago(p) && tiene(p, "agua")).length), papa: Math.min(ULT_N, todos.filter(p => dePago(p) && tiene(p, "papa")).length) };
+  const cnt = { "": Math.min(LIM, todos.filter(dePago).length), agua: Math.min(LIM, todos.filter(p => dePago(p) && tiene(p, "agua")).length), papa: Math.min(LIM, todos.filter(p => dePago(p) && tiene(p, "papa")).length) };
   const deFam = ULT.fam ? todos.filter(p => tiene(p, ULT.fam)) : todos;
-  const cntP = k => Math.min(ULT_N, k ? deFam.filter(p => (p.pago || "") === k).length : deFam.length);
-  const vis = deFam.filter(dePago).slice(0, ULT_N);
-  const dias = []; for (const p of vis) { const d = ultDia(p); const g = dias[dias.length - 1]; if (g && g.d === d) g.ps.push(p); else dias.push({ d, ps: [p] }); }
-  return `<p class="lead-sm">Los ${ULT_N} pedidos más nuevos, organizados por día, del más nuevo al más antiguo.</p>
+  const cntP = k => Math.min(LIM, k ? deFam.filter(p => (p.pago || "") === k).length : deFam.length);
+  const vis = deFam.filter(dePago).slice(0, LIM);
+  /* Agrupado por día (en Año, por mes). */
+  const dias = []; for (const p of vis) { const d = AP === "anio" ? ultDia(p).slice(0, 7) : ultDia(p); const g = dias[dias.length - 1]; if (g && g.d === d) g.ps.push(p); else dias.push({ d, ps: [p] }); }
+  const perHTML = `<div class="seg-per ult-ap" role="group" aria-label="Período">${[["", "Últimos"], ["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["anio", "Año"]].map(([k, l]) => `<button type="button" data-act="ult-ap" data-g="${k}" aria-pressed="${AP === k}">${l}</button>`).join("")}</div>
+    ${AP ? `<div class="fecha-nav ult-ap-nav"><button class="btn suave ico-btn" data-act="ult-ap-mover" data-d="-1" aria-label="Anterior">‹</button><p class="rango-lbl">${esc(cap(etiquetaPeriodo(AP, PA, PB)))} <small>· ${fmtN(vis.length)} ${vis.length === 1 ? "pedido" : "pedidos"}</small></p><button class="btn suave ico-btn" data-act="ult-ap-mover" data-d="1" aria-label="Siguiente">›</button>${AR !== hoy() ? `<button class="btn suave chico" data-act="ult-ap-hoy">Hoy</button>` : ""}</div>` : ""}`;
+  return `<p class="lead-sm">${AP ? `Pedidos ingresados en el período, organizados por ${AP === "anio" ? "mes" : "día"}, del más nuevo al más antiguo.` : `Los ${ULT_N} pedidos más nuevos, organizados por día, del más nuevo al más antiguo.`}</p>
+    ${perHTML}
     <div class="seg-per ult-fam" role="group" aria-label="Productos">${[["", "Todos"], ["agua", "💧 Agua"], ["papa", "🥔 Papas"]].map(([k, l]) => `<button type="button" data-act="ult-fam" data-g="${k}" aria-pressed="${ULT.fam === k}">${l} <small>${fmtN(cnt[k])}</small></button>`).join("")}</div>
-    <div class="seg-per ult-fam ult-orig" role="group" aria-label="Ingresado por">${[["", "Todos"], ["local", "🏪 Local"], ["part", "👤 Particular"], ["admin", "🛠️ Admin"]].map(([k, l]) => { const nn = Math.min(ULT_N, (ULT.fam ? todos.filter(p => tiene(p, ULT.fam)) : todos).filter(p => (!ULT.pago || (p.pago || "") === ULT.pago) && (!k || origenDe(p) === k)).length); return `<button type="button" data-act="ult-orig" data-g="${k}" aria-pressed="${(ULT.orig || "") === k}">${l} <small>${fmtN(nn)}</small></button>`; }).join("")}</div>
+    <div class="seg-per ult-fam ult-orig" role="group" aria-label="Ingresado por">${[["", "Todos"], ["local", "🏪 Local"], ["part", "👤 Particular"], ["admin", "🛠️ Admin"]].map(([k, l]) => { const nn = Math.min(LIM, (ULT.fam ? todos.filter(p => tiene(p, ULT.fam)) : todos).filter(p => (!ULT.pago || (p.pago || "") === ULT.pago) && (!k || origenDe(p) === k)).length); return `<button type="button" data-act="ult-orig" data-g="${k}" aria-pressed="${(ULT.orig || "") === k}">${l} <small>${fmtN(nn)}</small></button>`; }).join("")}</div>
     <div class="seg-per ult-fam ult-pagof" role="group" aria-label="Tipo de pago">${[["", "Todos los pagos"], ["Transferencia", "🏦 Transferencia"], ["Efectivo", "💵 Efectivo"], ["Cheque", "🧾 Cheque"]].map(([k, l]) => `<button type="button" data-act="ult-pagof" data-g="${k}" aria-pressed="${(ULT.pago || "") === k}">${l} <small>${fmtN(cntP(k))}</small></button>`).join("")}</div>
-    ${vis.length ? dias.map(g => `<h3 class="sec ult-dia">${esc(cap(g.d ? parse(g.d).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Sin fecha"))} <small>${fmtN(g.ps.length)} ${g.ps.length === 1 ? "pedido" : "pedidos"}</small></h3>
+    ${vis.length ? dias.map(g => `<h3 class="sec ult-dia">${esc(cap(!g.d ? "Sin fecha" : g.d.length === 7 ? parse(g.d + "-01").toLocaleDateString("es-CL", { month: "long", year: "numeric" }) : parse(g.d).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })))} <small>${fmtN(g.ps.length)} ${g.ps.length === 1 ? "pedido" : "pedidos"}</small></h3>
       <div class="lista">${g.ps.map(p => ultPagoAvisoHTML(p) ? `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}</div>` : pedAdmCardHTML(p, { rep: true, sinFac: true })).join("")}</div>`).join("") : vacio("Aún no hay pedidos", "Cuando entren pedidos, aquí verás los más nuevos.")}`;
 }
 /* Últimos pedidos: aviso cuando el cliente ya marcó el pedido como pagado (con o sin comprobante). */
@@ -17005,6 +17013,9 @@ document.addEventListener("click", e => {
   else if (a === "ult-fam") { ULT.fam = b.dataset.g; ULT.n = 50; renderUlt(); }
   else if (a === "ult-pagof") { ULT.pago = b.dataset.g; ULT.n = 50; renderUlt(); }
   else if (a === "ult-orig") { ULT.orig = b.dataset.g; ULT.n = 50; renderUlt(); }
+  else if (a === "ult-ap") { ULT.ap = b.dataset.g; ULT.aref = hoy(); renderUlt(); }
+  else if (a === "ult-ap-mover") { ULT.aref = moverPeriodo(ULT.ap, ULT.aref || hoy(), Number(b.dataset.d)); renderUlt(); }
+  else if (a === "ult-ap-hoy") { ULT.aref = hoy(); renderUlt(); }
   else if (a === "ruta-abrir") { let sal = "vina del mar"; try { sal = localStorage.getItem("pya.rutaSal") || sal; } catch (_) {} S.ruta = { rep: "", salida: sal, guardando: false }; renderListas(); }
   else if (a === "ruta-no") { S.ruta = null; renderListas(); }
   else if (a === "ruta-ok") rutaTomar(b);
