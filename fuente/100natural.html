@@ -942,7 +942,7 @@ body[data-portal="repartidor"] .creado-en{display:none}
 .pc-nk{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#ecfeff;border:1px solid #67e8f9;color:#0e7490;font-size:.9rem}.pc-nk small{color:#155e75}
 .ult-fam.ult-orig{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px;max-width:700px}.ult-fam.ult-orig button{min-height:52px;padding:4px 2px;font-size:.8rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg-per.ult-ap{grid-template-columns:repeat(5,minmax(0,1fr));max-width:700px;margin:4px 0 8px}.seg-per.ult-ap button{font-size:.88rem;padding:0 2px}.seg-per.ult-ap button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.ult-ap-nav{display:flex;align-items:center;gap:8px;margin:0 0 10px;max-width:700px}.ult-ap-nav .rango-lbl{flex:1;text-align:center;margin:0;font-weight:700}.ult-ap-nav .rango-lbl small{color:var(--muted);font-weight:600}
-.lock{position:fixed;inset:0;z-index:200000;background:linear-gradient(160deg,#0e7490,#14532d);display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .45s;touch-action:none;user-select:none;-webkit-user-select:none}.lock.sale{transform:translateY(-100%)!important;opacity:.4}.lock-bg{position:absolute;inset:-30px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(14px) saturate(1.2) brightness(.72);transform:scale(1.15)}.lock::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 40%,rgba(0,0,0,.45))}.lock>*:not(.lock-bg){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 22px 0;font-weight:700;font-size:.85rem;opacity:.9}.lock-reloj{text-align:center;margin-top:7vh}.lock-fecha{font-size:1.15rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-hora{font-size:clamp(4.5rem,24vw,7.5rem);font-weight:700;line-height:1;letter-spacing:-.02em;text-shadow:0 2px 18px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}.lock-notis{width:min(92vw,420px);margin-top:auto;display:grid;gap:8px}.lock-noti{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.22);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 24px rgba(0,0,0,.18);animation:lockIn .6s ease both}.lock-noti:nth-child(2){animation-delay:.12s}.lock-noti>div{flex:1;min-width:0}.lock-noti p{margin:0 0 2px;display:flex;justify-content:space-between;font-size:.72rem;letter-spacing:.04em}.lock-noti p small{opacity:.8;font-size:.72rem}.lock-noti span{font-size:.95rem;line-height:1.3}.lock-app{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#22c55e,#0e7490);font-size:1.3rem}@keyframes lockIn{from{opacity:0;transform:translateY(12px)}}.lock-pie{width:min(92vw,420px);padding:22px 0 calc(14px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:16px}.lock-track{position:relative;width:100%;height:64px;border-radius:999px;background:rgba(255,255,255,.2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.3);overflow:hidden}.lock-txt{position:absolute;inset:0;display:grid;place-items:center;font-size:1.1rem;font-weight:600;letter-spacing:.02em;background:linear-gradient(90deg,rgba(255,255,255,.45) 0%,#fff 45%,rgba(255,255,255,.45) 60%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lockBrillo 2.4s linear infinite;pointer-events:none;padding-left:50px}@keyframes lockBrillo{from{background-position:150% 0}to{background-position:-50% 0}}.lock-knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;border:0;background:#fff;color:#0e7490;font-size:2rem;font-weight:700;line-height:1;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.25);touch-action:none;display:grid;place-items:center;padding:0 0 4px 2px}.lock-knob.arr{cursor:grabbing}.lock-knob:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}.lock-barra{width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.85)}body.lock-on{overflow:hidden}body.lock-on .adt-bar{visibility:hidden}@media (prefers-reduced-motion:reduce){.lock-txt{animation:none;color:#fff}.lock-noti{animation:none}}
+.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;touch-action:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-hola{margin-top:6px;font-size:1rem;font-weight:500;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-notis{width:min(92vw,430px);margin-top:auto;display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:14px 2px 4px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px);touch-action:pan-y;scrollbar-width:none}.lock-notis::-webkit-scrollbar{display:none}.lock-nh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 2px;font-size:.95rem;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.35)}.lock-nh small{font-weight:500;opacity:.8;font-size:.78rem}.lock-noti{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:#111827;padding:11px 13px;border:0;border-radius:22px;background:rgba(250,250,250,.74);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 6px 22px rgba(0,0,0,.16);animation:lockIn .55s cubic-bezier(.2,.8,.2,1) both;cursor:pointer;transition:transform .15s}.lock-noti:active{transform:scale(.97)}.lock-noti:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}.lock-noti.mk{color:#fff;background:rgba(255,255,255,.2);cursor:default}.lock-noti.mk .lock-nt small{color:rgba(255,255,255,.75)}.lock-noti>div{flex:1;min-width:0}.lock-nt{display:flex;justify-content:space-between;gap:8px;margin:0 0 1px;font-size:.92rem;line-height:1.25}.lock-nt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lock-nt small{flex:none;color:#6b7280;font-size:.75rem;font-weight:500}.lock-nb{display:block;font-size:.88rem;line-height:1.3;opacity:.86;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lock-app{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#22c55e,#0e7490);font-size:1.25rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.lock-app.az{background:linear-gradient(135deg,#38bdf8,#2563eb)}.lock-app.ro{background:linear-gradient(135deg,#fb7185,#dc2626)}.lock-app.am{background:linear-gradient(135deg,#fde047,#f59e0b)}.lock-app.mo{background:linear-gradient(135deg,#c084fc,#7c3aed)}.lock-mas{position:relative;margin:-2px auto 6px;width:92%;height:12px;border-radius:0 0 18px 18px;background:rgba(250,250,250,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.lock-mas::after{content:"";position:absolute;left:4%;right:4%;top:100%;height:8px;border-radius:0 0 14px 14px;background:rgba(250,250,250,.28)}.lock-mas-t{align-self:center;font-size:.8rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.28);margin-top:6px}.lock-vacio{text-align:center;font-size:.9rem;opacity:.75;padding:8px 0}@keyframes lockIn{from{opacity:0;transform:translateY(16px) scale(.97)}}.lock-pie{width:min(92vw,430px);padding:16px 0 calc(12px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:14px}.lock-track{position:relative;width:100%;height:66px;border-radius:999px;background:rgba(0,0,0,.28);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.25);overflow:hidden}.lock-fill{position:absolute;left:0;top:0;bottom:0;width:66px;border-radius:999px;background:linear-gradient(90deg,rgba(34,197,94,.15),rgba(34,197,94,.55));pointer-events:none}.lock-txt{position:absolute;inset:0;display:grid;place-items:center;font-size:1.12rem;font-weight:600;letter-spacing:.01em;background:linear-gradient(90deg,rgba(255,255,255,.4) 0%,#fff 45%,rgba(255,255,255,.4) 60%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lockBrillo 2.4s linear infinite;pointer-events:none;padding-left:56px}@keyframes lockBrillo{from{background-position:150% 0}to{background-position:-50% 0}}.lock-knob{position:absolute;left:5px;top:5px;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(180deg,#fff,#e5e7eb);color:#0e7490;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 -2px 0 rgba(0,0,0,.06);touch-action:none;display:grid;place-items:center;padding:0}.lock-knob svg{width:26px;height:26px}.lock-knob.arr{cursor:grabbing;transform-origin:center}.lock-knob:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}.lock-barra{width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.9)}body.lock-on{overflow:hidden}body.lock-on .adt-bar{visibility:hidden}@media (prefers-reduced-motion:reduce){.lock-txt{animation:none;color:#fff}.lock-noti,.lock-reloj,.lock-aur{animation:none}}
 .pps-per{margin:0 0 10px}.pps-per button{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:var(--bg);color:var(--ink)}.pps-per button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
@@ -3120,48 +3120,121 @@ function renderAviso() {
   else if (S.conectando) { txt = "Conectando con la base de datos…"; info = true; }
   a.textContent = txt; a.hidden = !txt; a.classList.toggle("info", info);
 }
-/* ---------- Pantalla de bloqueo al entrar (estilo teléfono): hora, fecha y «desliza para entrar» → muestra el inicio de sesión ---------- */
-const LOCK = { hecho: false, t: null };
+/* ---------- Pantalla de bloqueo al entrar (estilo teléfono): hora, fecha, notificaciones del usuario y «desliza para entrar» ----------
+   Aparece cada vez que se abre la página (aunque la sesión siga iniciada) y al volver después de tener el teléfono apagado o la página en segundo plano. */
+const LOCK = { hecho: false, t: null, tn: null, oculto: 0, bat: null };
+const LOCK_PORT = ["cliente", "repartidor", "admin", "agua", "papas"];
+const LOCK_VOLVER_MS = 2 * 60e3; /* tiempo fuera de la página para volver a mostrarla */
+const lockHace = ts => { const m = Math.round((Date.now() - (Number(ts) || Date.now())) / 6e4); if (m < 1) return "ahora"; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`; return h < 48 ? "ayer" : new Date(Number(ts)).toLocaleDateString("es-CL", { day: "numeric", month: "short" }); };
+/* Notificaciones de la sesión (las mismas de la campana de cada página). */
+function lockNotis() {
+  const P = S.portal; if (!S.ses || !S.ses[P] || typeof adtNotis !== "function") return [];
+  let x; try { x = adtNotis(); } catch (_) { return []; }
+  const L = [], ent = p => p.hDesde ? ` · ${p.hDesde}–${p.hHasta || ""}` : "", tot = p => Number(p.total) ? ` · ${clp(p.total)}` : "";
+  const add = (p, ico, col, app, tit, txt, ts, ir) => L.push({ pid: p ? p.id : "", ico, col, app, tit, txt, ts: Number(ts) || 0, ir });
+  if (x.cli) {
+    for (const p of x.camino) { const ll = Number(p.llegandoEn) > Date.now() - 20 * 6e4; add(p, ll ? "🔔" : "🛵", ll ? "am" : "az", "Pedidos", ll ? "Tu pedido llega en 5 minutos" : "Tu pedido va en camino", `Pedido N° ${Number(p.numCliente) || "–"}${ent(p)}`, ll ? p.llegandoEn : (p.actualizado || p.creado), "mis"); }
+    for (const p of x.prox) add(p, "🧾", "", "Pedidos", "Pedido programado", `Pedido N° ${Number(p.numCliente) || "–"} · entrega ${fmtFecha(p.fechaEntrega)}${ent(p)}`, p.creado, "mis");
+    for (const p of x.entreg) add(p, "✅", "", "Pedidos", "Pedido entregado", `Pedido N° ${Number(p.numCliente) || "–"} · ${fmtFecha(p.fechaEntrega)}`, p.entregadoEn || p.actualizado || p.creado, "mis");
+  } else if (x.rep) {
+    for (const p of x.camino) add(p, "🛵", "az", "En camino", p.clienteNombre || "Cliente", [p.direccion, p.comuna].filter(Boolean).join(", ") + ent(p), p.actualizado || p.creado, "mios");
+    for (const p of x.porTomar) add(p, p.prioridad ? "⚡" : "📥", p.prioridad ? "ro" : "am", p.prioridad ? "Prioritario" : "Por tomar hoy", p.clienteNombre || "Cliente", [p.direccion, p.comuna].filter(Boolean).join(", ") + ent(p), p.creado, "tomar");
+  } else {
+    for (const p of x.pagos || []) { const mal = p.comprobante && p.compVerif && !p.compVerif.ok; add(p, mal ? "⚠️" : p.comprobante && p.compVerif && p.compVerif.ok ? "✅" : "💳", mal ? "ro" : "mo", "Pagos", mal ? "Comprobante no coincide" : "Pago por confirmar", `${p.clienteNombre || "Cliente"}${tot(p)}`, p.pagoClienteEn || p.creado, "ult"); }
+    for (const p of x.nuevos || []) add(p, "🧾", "", "Pedido nuevo", p.clienteNombre || "Cliente", `Entrega ${fmtFecha(p.fechaEntrega || hoy())}${ent(p)}${S.portal === "admin" ? tot(p) : ""}`, p.creado, S.portal === "admin" ? "ult" : "ped");
+    if ((x.sinRep || []).length) add(null, "🛵", "am", "Reparto", `${x.sinRep.length} pedido${x.sinRep.length === 1 ? "" : "s"} de hoy sin repartidor`, "Toca para asignarlos", Date.now(), "ult");
+    if (S.portal !== "admin" && (x.deHoy || []).length) add(null, "📦", "az", "Hoy", `${x.deHoy.length} pedido${x.deHoy.length === 1 ? "" : "s"} para hoy`, "Toca para ver los pedidos diarios", Date.now(), "ped");
+  }
+  return L.sort((a, b) => b.ts - a.ts);
+}
+function lockNotisHTML() {
+  const P = S.portal, ses = S.ses && S.ses[P];
+  if (!ses) return `<button type="button" class="lock-noti mk" tabindex="-1"><span class="lock-app" aria-hidden="true">💧</span><div><p class="lock-nt"><b>100% Natural</b><small>ahora</small></p><span class="lock-nb">Agua purificada, agua alcalina y papas naturales, directo a tu puerta.</span></div></button>
+    <button type="button" class="lock-noti mk" tabindex="-1"><span class="lock-app az" aria-hidden="true">🔐</span><div><p class="lock-nt"><b>Pedidos</b><small>ahora</small></p><span class="lock-nb">Desliza para entrar con tu usuario y clave.</span></div></button>`;
+  const L = lockNotis(), MAX = 6;
+  if (!L.length) return `<p class="lock-vacio">${S.pedidos ? "Sin notificaciones nuevas" : "Cargando notificaciones…"}</p>`;
+  const card = (n, i) => `<button type="button" class="lock-noti" data-lock-pid="${esc(n.pid)}" data-lock-ir="${esc(n.ir)}" style="animation-delay:${Math.min(i, 6) * 70}ms"><span class="lock-app ${n.col}" aria-hidden="true">${n.ico}</span><div><p class="lock-nt"><b>${esc(n.tit)}</b><small>${esc(lockHace(n.ts))}</small></p><span class="lock-nb">${esc(n.app)} · ${esc(n.txt)}</span></div></button>`;
+  return `<div class="lock-nh"><span>Notificaciones</span><small>${L.length}</small></div>${L.slice(0, MAX).map(card).join("")}${L.length > MAX ? `<div class="lock-mas" aria-hidden="true"></div><span class="lock-mas-t">+${L.length - MAX} más · desliza para verlas</span>` : ""}`;
+}
+function lockPintarNotis() {
+  const el = $("#lock"); if (!el) return; const c = el.querySelector(".lock-notis"); if (!c) return;
+  const h = lockNotisHTML(), k = h.replace(/ style="animation-delay:[^"]*"/g, "").replace(/<small>(ahora|hace [^<]*|ayer)<\/small>/g, "");
+  if (c.dataset.k === k) { if (c.dataset.h !== h) { c.querySelectorAll(".lock-noti[data-lock-pid]").forEach((b, i) => { const s = b.querySelector(".lock-nt small"), L = lockNotis()[i]; if (s && L) s.textContent = lockHace(L.ts); }); c.dataset.h = h; } return; }
+  c.dataset.k = k; c.dataset.h = h; c.innerHTML = h;
+}
+const LOCK_SVG = {
+  senal: `<svg width="17" height="11" viewBox="0 0 17 11" fill="#fff" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>`,
+  wifi: `<svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 4a9.5 9.5 0 0 1 13 0"/><path d="M3.3 6.4a6 6 0 0 1 8.4 0"/><circle cx="7.5" cy="9.2" r="1.1" fill="#fff" stroke="none"/></svg>`,
+  candado: `<svg class="lock-candado" viewBox="0 0 22 26" aria-hidden="true"><path class="gr" d="M6 11V7a5 5 0 0 1 10 0v4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="11" width="18" height="14" rx="3.5" fill="#fff"/></svg>`,
+  flecha: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>`
+};
+function lockBateria(el) {
+  const pinta = b => { const w = el.querySelector(".lock-bat"); if (!w || !b) return; const n = Math.round(b.level * 100); w.hidden = false; w.querySelector("span").textContent = `${n}%`; w.querySelector("i").style.setProperty("--b", String(b.level)); w.classList.toggle("lb-baja", n <= 20 && !b.charging); w.classList.toggle("lb-carga", !!b.charging); };
+  if (LOCK.bat) return pinta(LOCK.bat);
+  try { if (navigator.getBattery) navigator.getBattery().then(b => { LOCK.bat = b; pinta(b); b.addEventListener("levelchange", () => pinta(b)); b.addEventListener("chargingchange", () => pinta(b)); }).catch(() => {}); } catch (_) {}
+}
 function lockMostrar() {
   if ($("#lock")) return;
+  const P = S.portal, ses = S.ses && S.ses[P], nom = ses ? String(ses.nombre || ses.usuario || "").trim().split(/\s+/)[0] : "";
   const el = document.createElement("div"); el.id = "lock"; el.className = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pantalla de inicio de 100% Natural");
-  el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div>
-    <div class="lock-top" aria-hidden="true"><span>100% Natural</span><span>🔒</span></div>
-    <div class="lock-reloj"><div class="lock-fecha"></div><div class="lock-hora"></div></div>
-    <div class="lock-notis">
-      <div class="lock-noti"><span class="lock-app" aria-hidden="true">💧</span><div><p><b>100% NATURAL</b><small>ahora</small></p><span>Agua purificada, agua alcalina y papas naturales, directo a tu puerta.</span></div></div>
-      <div class="lock-noti"><span class="lock-app" aria-hidden="true">🥔</span><div><p><b>PEDIDOS</b><small>ahora</small></p><span>Desliza para entrar con tu usuario y clave.</span></div></div>
-    </div>
+  el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div><div class="lock-aur" aria-hidden="true"></div>
+    <div class="lock-top" aria-hidden="true"><span>100% Natural</span><span>${LOCK_SVG.senal}${LOCK_SVG.wifi}<span class="lock-bat" hidden><span></span><i><b></b></i></span></span></div>
+    <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div>${ses && nom ? `<div class="lock-hola">Hola, ${esc(cap(nom))} 👋</div>` : ""}</div>
+    <div class="lock-notis" aria-live="polite"></div>
     <div class="lock-pie">
-      <div class="lock-track"><span class="lock-txt">desliza para entrar</span><button type="button" class="lock-knob" aria-label="Desliza para entrar (o presiona para entrar)">›</button></div>
+      <div class="lock-track"><span class="lock-fill" aria-hidden="true"></span><span class="lock-txt">${ses ? "desliza para abrir" : "desliza para entrar"}</span><button type="button" class="lock-knob" aria-label="${ses ? "Desliza para abrir" : "Desliza para entrar"} (o presiona Enter)">${LOCK_SVG.flecha}</button></div>
       <div class="lock-barra" aria-hidden="true"></div>
     </div>`;
   document.body.appendChild(el); document.body.classList.add("lock-on");
-  const pinta = () => { const d = new Date(); el.querySelector(".lock-hora").textContent = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false }); el.querySelector(".lock-fecha").textContent = cap(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })); };
-  pinta(); LOCK.t = setInterval(pinta, 15e3);
+  const pinta = () => {
+    const d = new Date(); el.querySelector(".lock-hora").textContent = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
+    el.querySelector(".lock-dia").textContent = cap(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }));
+    const c = typeof CLIMA !== "undefined" && CLIMA.d, cl = el.querySelector(".lock-clima");
+    if (c && cl) { const [ic] = climaTipo(c.cAhora != null ? c.cAhora : c.cod, c.dia); cl.textContent = `${ic} ${c.t}°`; cl.hidden = false; }
+  };
+  try { if (typeof climaCargar === "function") climaCargar(); } catch (_) {}
+  pinta(); clearInterval(LOCK.t); LOCK.t = setInterval(pinta, 15e3);
+  lockPintarNotis(); clearInterval(LOCK.tn); LOCK.tn = setInterval(lockPintarNotis, 2000);
+  lockBateria(el);
+  /* Tocar una notificación: abre la página y va directo a ese pedido. */
+  el.querySelector(".lock-notis").addEventListener("click", e => {
+    const b = e.target.closest("[data-lock-ir]"); if (!b) return;
+    const pid = b.dataset.lockPid, ir = b.dataset.lockIr;
+    lockAbrir(() => { try { if (!(pid && typeof adtPedido === "function" && adtPedido(pid, null)) && typeof adtIrA === "function") adtIrA(ir); } catch (_) {} });
+  });
   /* Deslizar el botón */
-  const tr = el.querySelector(".lock-track"), kb = el.querySelector(".lock-knob"), tx = el.querySelector(".lock-txt");
+  const tr = el.querySelector(".lock-track"), kb = el.querySelector(".lock-knob"), tx = el.querySelector(".lock-txt"), fl = el.querySelector(".lock-fill");
   let x0 = null, dx = 0;
-  const max = () => tr.clientWidth - kb.offsetWidth - 8;
-  const mover = v => { dx = Math.max(0, Math.min(max(), v)); kb.style.transform = `translateX(${dx}px)`; tx.style.opacity = String(Math.max(0, 1 - dx / (max() * 0.6))); };
-  kb.addEventListener("pointerdown", e => { x0 = e.clientX - dx; kb.setPointerCapture(e.pointerId); kb.classList.add("arr"); });
+  const max = () => tr.clientWidth - kb.offsetWidth - 10;
+  const mover = v => { dx = Math.max(0, Math.min(max(), v)); kb.style.transform = `translateX(${dx}px)`; fl.style.width = `${dx + 66}px`; tx.style.opacity = String(Math.max(0, 1 - dx / (max() * 0.6))); el.classList.toggle("abriendo", dx >= max() * 0.82); };
+  kb.addEventListener("pointerdown", e => { x0 = e.clientX - dx; kb.setPointerCapture(e.pointerId); kb.classList.add("arr"); kb.style.transition = fl.style.transition = ""; });
   kb.addEventListener("pointermove", e => { if (x0 != null) mover(e.clientX - x0); });
-  const soltar = () => { if (x0 == null) return; x0 = null; kb.classList.remove("arr"); if (dx >= max() * 0.82) { mover(max()); lockAbrir(); } else { kb.style.transition = "transform .25s"; mover(0); setTimeout(() => { kb.style.transition = ""; }, 260); } };
+  const soltar = () => { if (x0 == null) return; x0 = null; kb.classList.remove("arr"); if (dx >= max() * 0.82) { mover(max()); lockAbrir(); } else { kb.style.transition = "transform .3s cubic-bezier(.3,1.3,.5,1)"; fl.style.transition = "width .3s"; mover(0); } };
   kb.addEventListener("pointerup", soltar); kb.addEventListener("pointercancel", soltar);
-  kb.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); lockAbrir(); } });
+  kb.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); mover(max()); lockAbrir(); } });
   /* También se puede deslizar hacia arriba desde la parte de abajo, como en el teléfono */
   let y0 = null;
-  el.addEventListener("touchstart", e => { if (!e.target.closest(".lock-knob")) y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener("touchstart", e => { y0 = e.target.closest(".lock-knob, .lock-notis") ? null : e.touches[0].clientY; }, { passive: true });
   el.addEventListener("touchmove", e => { if (y0 == null) return; const d = y0 - e.touches[0].clientY; if (d > 0) el.style.transform = `translateY(${-Math.min(d, 400) * 0.6}px)`; }, { passive: true });
-  el.addEventListener("touchend", e => { if (y0 == null) return; const d = y0 - (e.changedTouches[0] || {}).clientY; y0 = null; if (d > 140) lockAbrir(); else el.style.transform = ""; });
-  setTimeout(() => kb.focus({ preventScroll: true }), 300);
+  el.addEventListener("touchend", e => { if (y0 == null) return; const d = y0 - (e.changedTouches[0] || {}).clientY; y0 = null; if (d > 140) lockAbrir(); else { el.style.transition = "transform .3s"; el.style.transform = ""; setTimeout(() => { el.style.transition = ""; }, 320); } });
+  if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => kb.focus({ preventScroll: true }), 300);
 }
-function lockAbrir() {
+function lockAbrir(despues) {
   const el = $("#lock"); if (!el || el.classList.contains("sale")) return;
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
-  el.classList.add("sale"); clearInterval(LOCK.t);
-  setTimeout(() => { el.remove(); document.body.classList.remove("lock-on"); const u = document.querySelector("#view input:not([type=hidden])"); if (u) u.focus({ preventScroll: true }); }, 450);
+  el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
+  setTimeout(() => el.classList.add("sale"), 120);
+  setTimeout(() => { el.remove(); document.body.classList.remove("lock-on");
+    if (typeof despues === "function") despues();
+    else { const u = !(S.ses && S.ses[S.portal]) && document.querySelector("#view input:not([type=hidden])"); if (u) u.focus({ preventScroll: true }); } }, 600);
 }
+/* Al volver a la página después de un rato (teléfono apagado, otra app) se muestra de nuevo. */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { LOCK.oculto = Date.now(); return; }
+  if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) lockMostrar();
+  LOCK.oculto = 0;
+});
+window.addEventListener("pageshow", e => { if (e.persisted && LOCK_PORT.includes(S.portal)) lockMostrar(); });
 function renderView() {
   modoPrueba(S.portal === "cfd");
   renderHeader();
@@ -3178,7 +3251,7 @@ function renderView() {
   if (k === "pizzas" && !S.ses.pizzas && S.ses.admin && !PZZ.noAuto) { S.ses.pizzas = Object.assign({}, S.ses.admin, { src: "usuarios_admin" }); guardarSesion(); }
   if (k === "pizzas" && S.ses.pizzas) { v.innerHTML = vistaPizzas(); $("#barra").hidden = true; subPizzas(); renderListas(); return; }
   const ses = S.ses[k];
-  if (!LOCK.hecho) { LOCK.hecho = true; if (!ses && ["cliente", "repartidor", "admin", "agua", "papas"].includes(k)) lockMostrar(); }
+  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k)) lockMostrar(); }
   if (!ses) v.innerHTML = vistaAuth(k);
   else v.innerHTML = k === "cliente" ? vistaCliente() : k === "repartidor" ? vistaRep() : k === "agua" ? vistaAgua() : k === "papas" ? vistaPapas() : k === "prov" ? vistaProv() : k === "pos" ? vistaPos() : k === "utfsm" ? vistaUtfsm() : vistaAdmin();
   if (k === "pos" && ses) { asegurarAdmin(); renderPos(); }
