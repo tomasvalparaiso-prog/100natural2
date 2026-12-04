@@ -952,6 +952,7 @@ body[data-portal="repartidor"] .creado-en{display:none}
 #view .cli-not.otr-not.otr-not:not([hidden]){display:block!important}#view .otr-not{margin-top:16px}
 #view .pagx-on.pagx-on>*:not(.ad-grp-h){min-height:0!important;height:auto!important;align-self:stretch!important;font-size:.86rem!important;padding:10px 6px!important;border-radius:14px!important;gap:6px!important;line-height:1.2!important}#view .pagx-on.pagx-on>*:not(.ad-grp-h) svg{width:30px!important;height:30px!important}
 .inst-av{position:fixed;inset:0;z-index:150000;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,23,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:instF .25s ease both;padding:12px}.inst-av.sale{opacity:0;transition:opacity .25s}@keyframes instF{from{opacity:0}}.inst-card{width:min(100%,440px);background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:24px;padding:18px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 20px 60px rgba(0,0,0,.35);animation:instUp .35s cubic-bezier(.2,1,.3,1) both}@keyframes instUp{from{transform:translateY(40px);opacity:0}}.inst-top{display:flex;gap:12px;align-items:center}.inst-top h3{margin:0 0 2px;font-size:1.15rem}.inst-top p{margin:0;font-size:.88rem;opacity:.8;line-height:1.35}.inst-logo{width:58px;height:58px;flex:none;border-radius:14px;background:url("/icono-192.png") center/cover no-repeat,var(--banner-url) center/auto 114% no-repeat #fff;box-shadow:0 4px 14px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}.inst-ben{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:6px;font-size:.9rem}.inst-pasos{margin:10px 0 0;padding:10px 12px 10px 30px;border-radius:14px;background:rgba(14,116,144,.08);font-size:.88rem;display:grid;gap:6px}.inst-ic{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 4px;border-radius:7px;background:rgba(14,116,144,.15);color:#0e7490;vertical-align:middle;font-weight:800}.inst-acc{display:flex;gap:10px;margin-top:14px}.inst-acc .btn{flex:1}
+#view .local-switch.pagx-on.pagx-on>.ad-grp-h{display:none!important}#view .local-switch.pagx-on.pagx-on{margin-top:0!important}.pagx-tit{display:flex;align-items:center;gap:8px;margin:4px 2px 8px;font-size:.95rem;font-weight:800;color:var(--ink);letter-spacing:.01em;min-height:24px}.pagx-tit img,.pagx-tit svg{width:20px;height:20px}.pagx-tit>*{flex:none}
 .pps-per{margin:0 0 10px}.pps-per button{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:var(--bg);color:var(--ink)}.pps-per button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .prop-lin{display:flex;gap:8px;align-items:center;margin:8px 0 0;padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:.88rem}.prop-box{margin:12px 0 4px;padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f}.prop-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}.prop-h>span{font-size:1.4rem;line-height:1}.prop-h b{display:block}.prop-h small{display:block;font-size:.84rem;opacity:.9}.prop-ops{display:flex;flex-wrap:wrap;gap:8px}.prop-op{flex:1 1 calc(33% - 8px);min-height:44px;border-radius:12px;border:1.5px solid #f59e0b;background:#fff;color:#78350f;font:inherit;font-weight:700;cursor:pointer;padding:0 8px}.prop-op.on{background:#f59e0b;color:#fff}.prop-otro{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600}.prop-otro input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid #f59e0b;padding:0 10px;font:inherit;font-size:1rem}
 .ap-txt .ap-pago,.ap-txt .ap-tot,.ap-txt .ap-otro{white-space:normal;opacity:1}.ap-txt .ap-tot{font-weight:700;margin-top:2px}.ap-txt .ap-pago{display:block;margin-top:4px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;background:#f1f5f9;color:#334155}.ap-pago-ok{background:#dcfce7!important;color:#166534!important}.ap-pago-ef{background:#fef3c7!important;color:#92400e!important}.ap-pago-rev{background:#e0f2fe!important;color:#075985!important}.ap-pago-mal{background:#fee2e2!important;color:#991b1b!important}.ap-pago-pend{background:#f1f5f9!important;color:#334155!important}.ap-txt .ap-otro{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(100,116,139,.35);font-size:.84rem}
@@ -3241,7 +3242,12 @@ function instMostrar(forzar) {
 /* Se sugiere unos segundos después de entrar (cuando ya no está la pantalla de inicio tipo teléfono). */
 setInterval(() => { if (!INST.t && S.ses && S.ses[S.portal] && instDebe()) INST.t = setTimeout(() => { INST.t = 0; instMostrar(); }, 4000); }, 2000);
 /* Abierta desde el acceso directo: se pide pantalla completa al primer toque (en los teléfonos que lo permiten). */
-if (instEsApp() && document.documentElement.requestFullscreen) document.addEventListener("pointerdown", function fs() { document.removeEventListener("pointerdown", fs); if (!document.fullscreenElement && !matchMedia("(display-mode: fullscreen)").matches) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }, { once: false });
+/* Abierta desde el acceso directo: si el teléfono no la abrió ya en pantalla completa, se pide al tocar (en Android el permiso llega al soltar el dedo, no al apoyarlo).
+   Se vuelve a pedir después de salir (por ejemplo al volver de otra app). */
+if (instEsApp() && document.documentElement.requestFullscreen) {
+  const fsPedir = () => { if (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return; document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); };
+  ["touchend", "click", "keydown"].forEach(t => document.addEventListener(t, fsPedir, { capture: true, passive: true }));
+}
 function lockMostrar() {
   if ($("#lock")) return;
   const P = S.portal, ses = S.ses && S.ses[P], nom = ses ? String(ses.nombre || ses.usuario || "").trim().split(/\s+/)[0] : "";
@@ -6259,13 +6265,14 @@ function pagxQuitar(g) {
   g.classList.remove("pagx-on"); g.style.removeProperty("--pgc"); g.style.removeProperty("height"); g.style.removeProperty("grid-template-rows"); g.style.removeProperty("margin-bottom"); delete g.dataset.pgf;
   for (const c of g.children) { c.style.removeProperty("grid-column"); c.style.removeProperty("grid-row"); c.classList.remove("pagx-ini"); }
   if (g._pgd) { g._pgd.remove(); g._pgd = null; }
+  if (g._pgt) { g._pgt.remove(); g._pgt = null; }
 }
 function pagxAplicar() {
   document.querySelectorAll(".pagx-dots").forEach(d => { const g = d._g; if (!g || !g.isConnected || !g.classList.contains("pagx-on")) d.remove(); });
   const o = pagxObjetivo();
   document.querySelectorAll(".pagx-on").forEach(g => { if (!o || g !== o.g || o.modo === "off") pagxQuitar(g); });
   if (!o || o.modo === "off") return;
-  const g = o.g, vis = [...g.children].filter(c => !c.classList.contains("pagx-dots") && !c.classList.contains("pagx-clon") && !c.hidden && getComputedStyle(c).display !== "none");
+  const g = o.g, vis = [...g.children].filter(c => !c.classList.contains("pagx-dots") && !c.classList.contains("pagx-clon") && !c.hidden && (c.classList.contains("ad-grp-h") || getComputedStyle(c).display !== "none"));
   /* Columnas de la grilla original (3 en el teléfono, más en pantallas grandes). */
   let cols = Number(g.dataset.pgcols) || 0;
   if (!g.classList.contains("pagx-on")) { cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length || 3; g.dataset.pgcols = cols; }
@@ -6276,14 +6283,16 @@ function pagxAplicar() {
     let cur = null; const secs = [];
     for (const c of vis) { if (c.classList.contains("ad-grp-h")) { cur = { h: c, b: [] }; secs.push(cur); } else { if (!cur) { cur = { h: null, b: [] }; secs.push(cur); } cur.b.push(c); } }
     /* Mismo tamaño que el inicio de Clientes: título + 3 filas de botones por página: una sección con más botones sigue en la página siguiente (con su mismo título). */
-    const per = cols * 3; for (const s of secs) for (let i = 0; i < Math.max(1, s.b.length); i += per) pags.push({ h: s.h, b: s.b.slice(i, i + per), sig: i > 0 });
+    /* 4 filas por página, igual que Clientes; el nombre de la sección va en un título pequeño arriba (no ocupa una fila). */
+    const per = cols * 4; for (const s of secs) for (let i = 0; i < Math.max(1, s.b.length); i += per) pags.push({ h: null, t: s.h, b: s.b.slice(i, i + per), sig: i > 0 });
   }
   if (pags.length < 2) { pagxQuitar(g); return; }
   const firma = cols + "|" + pags.map(p => p.b.length + (p.h ? "h" : "")).join(",") + "|" + vis.length + "|" + innerWidth;
   if (g.dataset.pgf === firma && g.classList.contains("pagx-on") && g._pgd && g._pgd.isConnected) return;
   g.dataset.pgf = firma; g.classList.add("pagx-on"); g.style.setProperty("--pgc", String(cols));
   g.querySelectorAll(":scope > .pagx-clon").forEach(x => x.remove());
-  for (const p of pags) if (p.sig && p.h) { const c = p.h.cloneNode(true); c.classList.add("pagx-clon"); c.removeAttribute("id"); c.setAttribute("aria-hidden", "true"); g.appendChild(c); p.h = c; }
+  /* Título pequeño de la sección (Administrador), arriba de los botones. */
+  let tt = g._pgt; if (o.modo === "secc") { if (!tt || !tt.isConnected) { tt = document.createElement("div"); tt.className = "pagx-tit"; g.before(tt); g._pgt = tt; } } else if (tt) { tt.remove(); g._pgt = null; tt = null; }
   for (const c of g.children) { c.style.removeProperty("grid-column"); c.style.removeProperty("grid-row"); c.classList.remove("pagx-ini"); }
   pags.forEach((p, k) => {
     const c0 = k * cols + 1; let r = 1;
@@ -6298,10 +6307,10 @@ function pagxAplicar() {
   const ancho = () => { const cs = getComputedStyle(g); return g.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.columnGap) || 0); };
   /* Alto fijo (el de la página más alta): la página no cambia de tamaño aunque tenga menos botones y los puntos quedan siempre en el mismo lugar, justo debajo. */
   /* Mismo tamaño que el inicio de Clientes (4 filas de 96 px): las páginas no cambian de tamaño aunque tengan menos botones. */
-  g.style.setProperty("grid-template-rows", o.modo === "secc" ? "48px repeat(3, 96px)" : "repeat(4, 96px)", "important");
+  g.style.setProperty("grid-template-rows", o.modo === "secc" ? "repeat(4, 96px)" : "repeat(4, 96px)", "important");
   const alto = () => { g.style.height = "418px"; };
   const ir = (k, suave) => { const w = k >= n ? 1 : k < 0 ? -1 : 0; k = (k % n + n) % n; const fin = () => { alto(k); g.scrollTo({ left: k * ancho(), behavior: suave && !w ? "smooth" : "auto" }); }; if (w && suave) pagSaltar(g, w, fin); else fin(); };
-  const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); alto(k); const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; };
+  const marcar = () => { const k = Math.max(0, Math.min(n - 1, Math.round(g.scrollLeft / Math.max(1, ancho())))); PAGX.i[o.k] = k; d.querySelectorAll(".cli-dot").forEach((x, j) => x.setAttribute("aria-current", String(j === k))); alto(k); const nm = d.querySelector(".pagx-nom"); if (nm) nm.textContent = `${k + 1}/${n}`; if (tt && pags[k] && pags[k].t) { const hh = pags[k].t.innerHTML; if (tt.dataset.k !== String(k)) { tt.dataset.k = String(k); tt.innerHTML = hh; } } };
   if (!g.dataset.pgev) {
     g.dataset.pgev = "1";
     g.addEventListener("scroll", () => requestAnimationFrame(() => { const dd = g._pgd; if (dd && dd._marcar) dd._marcar(); }), { passive: true });
