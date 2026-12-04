@@ -2975,7 +2975,7 @@ function pintarNotisUB() {
   const c = S.portal === "cliente" && S.ses.cliente && S.cliTab === "inicio";
   const adm = false; /* Administrador: el buscador ahora está en la barra de arriba del banner */
   const h = adm ? `<button type="button" class="ub-busq" data-act="adbq-abrir" aria-label="Buscar en todo"><span class="ub-busq-i" aria-hidden="true">${UB_ICO.buscar}</span><span class="ub-busq-t">Buscar clientes, pedidos, secciones…</span></button>` : ""; /* Clientes: el buscador de productos ahora está en la barra de arriba del banner */
-  const prim = c && typeof primeraOk === "function" && primeraOk() ? `<button type="button" class="prim-ban" data-act="prim-ir"><span class="prim-e" aria-hidden="true">🎉</span><span class="prim-t"><b>${PRIMERA_PCT}% de descuento</b> en tu primera compra con la app <small>(hasta ${clp(PRIMERA_MAX)})</small></span><span class="prim-ir" aria-hidden="true">Pedir ›</span></button>` : "";
+  const prim = c && typeof primeraOk === "function" && primeraOk() && primBanOk() ? `<button type="button" class="prim-ban" data-act="prim-ir"><span class="prim-e" aria-hidden="true">🎉</span><span class="prim-t"><b>${PRIMERA_PCT}% de descuento</b> en tu primera compra con la app <small>(hasta ${clp(PRIMERA_MAX)})</small></span><span class="prim-ir" aria-hidden="true">Pedir ›</span></button>` : "";
   const h2 = h + prim;
   if (el.innerHTML !== h2) el.innerHTML = h2;
   if (el.hidden !== !h2) el.hidden = !h2;
@@ -19463,6 +19463,20 @@ const PRIM = { no: false };
 function primeraOk() {
   const c = S.ses.cliente; if (!c || S.portal !== "cliente" || esLocal() || S.editPedido || PRIM.no || !S.cargado) return false;
   return !(S.pedidos || []).some(p => p.clienteId === c.id && p.estado !== "cancelado");
+}
+/* Aviso del 50% en Inicio: se muestra en los 3 primeros ingresos; si no lo usa, desde el 4.º ya no aparece (el descuento sigue valiendo en su primer pedido). */
+const PRIMV = { contado: false, max: 3 };
+const primVClave = () => "pya-primv:" + ((S.ses.cliente && S.ses.cliente.id) || "");
+function primVistas() { let n = 0; try { n = Number(localStorage.getItem(primVClave())) || 0; } catch (_) {} return Math.max(n, Number(S.ses.cliente && S.ses.cliente.primVistas) || 0); }
+function primBanOk() {
+  const c = S.ses.cliente; if (!c) return false;
+  if (PRIMV.contado !== c.id) {
+    PRIMV.contado = c.id; const n = primVistas() + 1;
+    try { localStorage.setItem(primVClave(), String(n)); } catch (_) {}
+    c.primVistas = n; try { guardarSesion(); } catch (_) {}
+    if (S.db) S.db.doc("clientes/" + c.id).update({ primVistas: n }).catch(() => {});
+  }
+  return primVistas() <= PRIMV.max;
 }
 function descExtra() {
   const r = { total: 0, lineas: [], combo: 0, oferta: 0, combosTxt: "" };
