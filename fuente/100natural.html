@@ -3257,7 +3257,7 @@ const SESG_PERS = ["admin", "repartidor", "agua", "papas", "pos", "utfsm", "prue
 async function sesGRevisar() {
   const P = S.portal, s = S.ses && S.ses[P], sb = window.__pya && window.__pya.cliente;
   if (!s || !sb || !["admin", "repartidor", "agua", "papas", "cliente", "prov"].includes(P) || (P === "cliente" && s.demo) || Date.now() - SESG.t0 < 8000) { SESG.faltas = 0; return; }
-  let m = null; try { const { data } = await sb.auth.getSession(); m = data && data.session && data.session.user ? (data.session.user.app_metadata || {}) : null; } catch (_) { return; }
+  let m = null; try { const r = await Promise.race([sb.auth.getSession(), new Promise(res => setTimeout(() => res("t"), 4000))]); if (r === "t") return; const data = r && r.data; m = data && data.session && data.session.user ? (data.session.user.app_metadata || {}) : null; } catch (_) { return; }
   const mia = m && (m.cuenta === s.id || m.cuenta === s.usuario);
   const ok = !!(m && m.portal) && (SESG_PERS.includes(P) ? SESG_PERS.includes(m.portal) : (SESG_PERS.includes(m.portal) || (m.portal === P && mia)));
   if (ok) { SESG.faltas = 0; return; }
