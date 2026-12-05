@@ -12,6 +12,14 @@ type Item = { t: string; url: string; src: string; en: number; img: string };
 const LUGARES: Record<string, string> = {
   vina: '"Viña del Mar"', renaca: '"Reñaca"', valpo: '"Valparaíso" Chile', concon: '"Concón"', curauma: '"Curauma"', santiago: '"Santiago" Chile',
 };
+// Con ?tema=<clave> busca noticias de ese interés (en Chile). Los intereses los elige cada usuario en la página.
+const TEMAS: Record<string, string> = {
+  deportes: "deportes Chile", futbol: "fútbol chileno", economia: "economía Chile", negocios: "emprendimiento pymes Chile",
+  tecnologia: "tecnología Chile", salud: "salud Chile", clima: "pronóstico del tiempo Chile", transito: "tránsito carreteras Región de Valparaíso",
+  cultura: "cultura espectáculos Chile", gastronomia: "gastronomía restaurantes Chile", agro: "agricultura Chile", agua: "agua potable Chile",
+  politica: "política Chile", educacion: "educación Chile", mascotas: "mascotas Chile", ambiente: "medio ambiente Chile",
+  turismo: "turismo Chile", ciencia: "ciencia Chile",
+};
 const cache: Record<string, { en: number; datos: unknown }> = {};
 
 const des = (t: string) => t.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
@@ -74,9 +82,10 @@ async function leer() {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
-    const lugar = new URL(req.url).searchParams.get("lugar") || "";
-    const k = LUGARES[lugar] ? lugar : "";
-    if (!cache[k] || Date.now() - cache[k].en > 20 * 60 * 1000) cache[k] = { en: Date.now(), datos: k ? await porLugar(LUGARES[k]) : await leer() };
+    const qs = new URL(req.url).searchParams, lugar = qs.get("lugar") || "", tema = qs.get("tema") || "";
+    const k = TEMAS[tema] ? "t:" + tema : LUGARES[lugar] ? lugar : "";
+    const q = TEMAS[tema] || LUGARES[lugar] || "";
+    if (!cache[k] || Date.now() - cache[k].en > 20 * 60 * 1000) cache[k] = { en: Date.now(), datos: k ? await porLugar(q) : await leer() };
     return new Response(JSON.stringify(cache[k].datos), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } });
   } catch (e) {
     console.error(e);
