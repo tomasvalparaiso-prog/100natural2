@@ -3492,11 +3492,11 @@ function fondoElegir() {
     if (k === "mia") return;
     if (k === "sin") { fondoGuardar(null); toast("Fondo quitado."); }
     else if (fondoGuardar({ t: "g", v: k })) toast("🖼️ Fondo aplicado.");
-    fondoAplicar(); pinta();
+    fondoAplicar(); m.remove(); /* al elegir un fondo se cierra la ventana */
   });
   m.addEventListener("change", async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { const v = await fondoLeerArchivo(f); if (fondoGuardar({ t: "img", v })) toast("🖼️ Tu foto quedó como fondo."); fondoAplicar(); pinta(); }
+    try { const v = await fondoLeerArchivo(f); if (fondoGuardar({ t: "img", v })) toast("🖼️ Tu foto quedó como fondo."); fondoAplicar(); m.remove(); }
     catch (_) { toast("No se pudo leer esa imagen."); }
   });
 }
