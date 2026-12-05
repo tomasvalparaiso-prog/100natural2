@@ -3306,6 +3306,14 @@ setInterval(() => { sesGRevisar().catch(() => {}); }, 5000);
 /* Al entrar con usuario y clave se reinicia la espera. */
 document.addEventListener("submit", () => { SESG.t0 = Date.now(); SESG.faltas = 0; }, true);
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-act*="entrar"], [data-act*="login"], [data-act*="google"]')) { SESG.t0 = Date.now(); SESG.faltas = 0; } }, true);
+/* Saludo de la pantalla de bloqueo según la hora del día. */
+function lockSaludo(nom, d) {
+  const h = (d || new Date()).getHours(), n = nom ? `, ${nom}` : "";
+  if (h >= 5 && h < 12) return `Buenos días${n} ☀️`;
+  if (h >= 12 && h < 20) return `Buenas tardes${n} 🌤️`;
+  if (h >= 20) return `Buenas noches${n} 🌙`;
+  return `Buena madrugada${n} 🌌`;
+}
 function lockMostrar() {
   if ($("#lock")) return;
   LOCK_FI = (LOCK_FI + 1 + Math.floor(Math.random() * (LOCK_FRASES.length - 1))) % LOCK_FRASES.length;
@@ -3313,7 +3321,7 @@ function lockMostrar() {
   const el = document.createElement("div"); el.id = "lock"; el.className = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pantalla de inicio de 100% Natural");
   el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div><div class="lock-aur" aria-hidden="true"></div>
     <div class="lock-top" aria-hidden="true"><span>100% Natural</span><span>${LOCK_SVG.senal}${LOCK_SVG.wifi}<span class="lock-bat" hidden><span></span><i><b></b></i></span></span></div>
-    <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div>${ses && nom ? `<div class="lock-hola">Hola, ${esc(cap(nom))} 👋</div>` : ""}</div>
+    <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div><div class="lock-hola">${lockSaludo(ses && nom ? cap(nom) : "")}</div></div>
     <div class="lock-notis" aria-live="polite"></div>
     <div class="lock-pie">
       <div class="lock-track"><span class="lock-fill" aria-hidden="true"></span><span class="lock-txt">${ses ? "desliza para abrir" : "desliza para entrar"}</span><button type="button" class="lock-knob" aria-label="${ses ? "Desliza para abrir" : "Desliza para entrar"} (o presiona Enter)">${LOCK_SVG.flecha}</button></div>
@@ -3321,7 +3329,7 @@ function lockMostrar() {
     </div>`;
   document.body.appendChild(el); document.body.classList.add("lock-on");
   const pinta = () => {
-    const d = new Date(); el.querySelector(".lock-hora").textContent = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const d = new Date(); { const hh = el.querySelector(".lock-hola"), t = lockSaludo(ses && nom ? cap(nom) : "", d); if (hh && hh.textContent !== t) hh.textContent = t; } el.querySelector(".lock-hora").textContent = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
     el.querySelector(".lock-dia").textContent = cap(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }));
     const c = typeof CLIMA !== "undefined" && CLIMA.d, cl = el.querySelector(".lock-clima");
     if (c && cl) { const [ic] = climaTipo(c.cAhora != null ? c.cAhora : c.cod, c.dia); cl.textContent = `${ic} ${c.t}°`; cl.hidden = false; }
