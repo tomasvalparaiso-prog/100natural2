@@ -6525,6 +6525,7 @@ const PAGX = { i: {} };
 function pagxObjetivo() {
   const P = S.portal, v = $("#view"); if (!v || !S.ses || !S.ses[P]) return null;
   if (P === "agua" || P === "papas" || P === "repartidor") { const g = v.querySelector(".rep-tabs.ini"); return g ? { g, modo: "filas", k: P } : null; }
+  if (P === "prov") { const pp = $("#prov-panel"), g = v.querySelector(".pv-main-tabs"); return g ? (pp && pp.innerHTML.trim() ? { g, modo: "off" } : { g, modo: "filas", k: P }) : null; }
   if (P === "admin") { const g = v.querySelector(".local-switch"); if (!g || g.classList.contains("ls-uno") || g.querySelector(".ad-q-oculto") || (g.querySelector(".ad-sub-res") && g.querySelector(".ad-sub-res").children.length)) return g ? { g, modo: "off" } : null; return { g, modo: "secc", k: P }; }
   return null;
 }
@@ -6540,6 +6541,8 @@ function pagxAplicar() {
   document.querySelectorAll(".pagx-dots").forEach(d => { const g = d._g; if (!g || !g.isConnected || !g.classList.contains("pagx-on")) d.remove(); });
   const o = pagxObjetivo();
   document.querySelectorAll(".pagx-on").forEach(g => { if (!o || g !== o.g || o.modo === "off") pagxQuitar(g); });
+  /* Grilla de una sola página: mismo alto fijo (5 filas) aunque tenga menos botones. */
+  document.querySelectorAll(".pagx-uno").forEach(g => { if (!o || g !== o.g || o.modo === "off") { g.classList.remove("pagx-uno"); g.style.removeProperty("height"); g.style.removeProperty("grid-template-rows"); } });
   if (!o || o.modo === "off") return;
   bloqBoton(o.g, o.modo === "secc" ? "adm" : "rep");
   const g = o.g, vis = [...g.children].filter(c => !c.classList.contains("pagx-dots") && !c.classList.contains("pagx-clon") && !c.hidden && (c.classList.contains("ad-grp-h") || getComputedStyle(c).display !== "none"));
@@ -6556,7 +6559,8 @@ function pagxAplicar() {
     /* 4 filas por página, igual que Clientes; el nombre de la sección va en un título pequeño arriba (no ocupa una fila). */
     const per = cols * 5; for (const s of secs) for (let i = 0; i < Math.max(1, s.b.length); i += per) pags.push({ h: null, t: s.h, b: s.b.slice(i, i + per), sig: i > 0 });
   }
-  if (pags.length < 2) { pagxQuitar(g); return; }
+  if (pags.length < 2) { pagxQuitar(g); if (o.modo === "filas") { g.classList.add("pagx-uno"); g.style.setProperty("grid-template-rows", "repeat(5, 96px)", "important"); g.style.height = "524px"; } return; }
+  g.classList.remove("pagx-uno");
   const firma = cols + "|" + pags.map(p => p.b.length + (p.h ? "h" : "")).join(",") + "|" + vis.length + "|" + innerWidth;
   if (g.dataset.pgf === firma && g.classList.contains("pagx-on") && g._pgd && g._pgd.isConnected) return;
   g.dataset.pgf = firma; g.classList.add("pagx-on"); g.style.setProperty("--pgc", String(cols));
