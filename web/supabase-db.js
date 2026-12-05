@@ -11,10 +11,14 @@
   } catch (_) {}
   const sb = window.supabase.createClient(CFG.url, CFG.anonKey, {
     /* pkce: al volver de Google el código llega como ?code=… (no en el #, que la app usa para elegir la página). */
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: "pya.supabase", flowType: "pkce", detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: "pya.supabase", flowType: "pkce", detectSessionInUrl: true,
+      /* Sin el candado compartido del navegador: con la app instalada y la página abierta en Chrome a la vez, una de las dos
+         (congelada en segundo plano) podía quedarse con el candado y la otra se quedaba para siempre en «Conectando con la base de datos…». */
+      lock: (_nombre, _espera, fn) => fn() },
     realtime: { params: { eventsPerSecond: 20 } },
   });
-  const listo = sb.auth.getSession().catch(() => null);
+  /* Nunca esperar más de 8 s a la sesión guardada: si no responde, la app sigue igual (y pide entrar si hace falta). */
+  const listo = Promise.race([sb.auth.getSession().catch(() => null), new Promise(r => setTimeout(() => r(null), 8000))]);
 
   /* ---------- Errores con la forma que espera la app (e.code) ---------- */
   function err(code, message, cause) { const e = new Error(message || code); e.code = code; if (cause) e.cause = cause; return e; }
@@ -178,7 +182,7 @@
   /* ---------- Sesiones: inicio de sesión y registro en el servidor ---------- */
   let saliendo = false, entrando = 0, ultimoIngreso = 0;
   const RANGO = { admin: 3, repartidor: 2, agua: 2, papas: 2, pos: 2, utfsm: 2, prueba: 2, cliente: 1, pizzas: 1, prov: 1 };
-  async function sesionActual() { const { data } = await sb.auth.getSession(); const u = data && data.session && data.session.user; return u ? (u.app_metadata || {}) : null; }
+  async function sesionActual() { const r = await Promise.race([sb.auth.getSession(), new Promise(res => setTimeout(() => res(null), 6000))]); const data = r && r.data; const u = data && data.session && data.session.user; return u ? (u.app_metadata || {}) : null; }
   async function llamar(cuerpo) {
     await listo;
     const { data, error } = await sb.functions.invoke("sesion", { body: cuerpo });
