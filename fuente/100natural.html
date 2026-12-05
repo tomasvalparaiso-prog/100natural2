@@ -3249,6 +3249,28 @@ if (instEsApp() && document.documentElement.requestFullscreen) {
   const fsPedir = () => { if (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return; document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); };
   ["touchend", "click", "keydown"].forEach(t => document.addEventListener(t, fsPedir, { capture: true, passive: true }));
 }
+/* Revisión de la sesión con la base de datos: si la página tiene abierta una cuenta (por ejemplo Administrador) pero la sesión de la base de datos
+   ya no es de esa cuenta (venció, se perdió al reinstalar la app o quedó la de otra cuenta), los datos llegan vacíos.
+   En ese caso se cierra esa cuenta en la página y se pide entrar de nuevo con usuario y clave. */
+const SESG = { faltas: 0, t0: Date.now() };
+const SESG_PERS = ["admin", "repartidor", "agua", "papas", "pos", "utfsm", "prueba"];
+async function sesGRevisar() {
+  const P = S.portal, s = S.ses && S.ses[P], sb = window.__pya && window.__pya.cliente;
+  if (!s || !sb || !["admin", "repartidor", "agua", "papas", "cliente", "prov"].includes(P) || (P === "cliente" && s.demo) || Date.now() - SESG.t0 < 8000) { SESG.faltas = 0; return; }
+  let m = null; try { const { data } = await sb.auth.getSession(); m = data && data.session && data.session.user ? (data.session.user.app_metadata || {}) : null; } catch (_) { return; }
+  const mia = m && (m.cuenta === s.id || m.cuenta === s.usuario);
+  const ok = !!(m && m.portal) && (SESG_PERS.includes(P) ? SESG_PERS.includes(m.portal) : (SESG_PERS.includes(m.portal) || (m.portal === P && mia)));
+  if (ok) { SESG.faltas = 0; return; }
+  if (++SESG.faltas < 2) return;
+  SESG.faltas = 0;
+  S.ses[P] = null; try { guardarSesion(); } catch (_) {}
+  toast("🔒 Tu sesión se cerró. Vuelve a entrar con tu usuario y clave para cargar los datos.");
+  renderView(); window.scrollTo(0, 0);
+}
+setInterval(() => { sesGRevisar().catch(() => {}); }, 5000);
+/* Al entrar con usuario y clave se reinicia la espera. */
+document.addEventListener("submit", () => { SESG.t0 = Date.now(); SESG.faltas = 0; }, true);
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-act*="entrar"], [data-act*="login"], [data-act*="google"]')) { SESG.t0 = Date.now(); SESG.faltas = 0; } }, true);
 function lockMostrar() {
   if ($("#lock")) return;
   const P = S.portal, ses = S.ses && S.ses[P], nom = ses ? String(ses.nombre || ses.usuario || "").trim().split(/\s+/)[0] : "";
