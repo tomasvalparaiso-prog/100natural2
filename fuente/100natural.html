@@ -3339,7 +3339,13 @@ function lockMostrar() {
   lockPintarNotis(); clearInterval(LOCK.tn); LOCK.tn = setInterval(lockPintarNotis, 2000);
   lockBateria(el);
   /* Deslizar una notificación a la derecha la quita de la pantalla de inicio. */
-  const ln = el.querySelector(".lock-notis"); let sw = null;
+  const ln = el.querySelector(".lock-notis"); let sw = null, swHecho = 0;
+  /* Tocar una notificación: desbloquea (pide el código si hay uno) y va directo a su contenido. */
+  ln.addEventListener("click", e => {
+    const b = e.target.closest(".lock-noti[data-lock-ir]"); if (!b || Date.now() - swHecho < 400) return;
+    const pid = b.dataset.lockPid, ir = b.dataset.lockIr;
+    lockIntentar(null, () => { try { if (!(pid && typeof adtPedido === "function" && adtPedido(pid, null)) && ir && typeof adtIrA === "function") adtIrA(ir); } catch (_) {} });
+  });
   ln.addEventListener("pointerdown", e => { const c = e.target.closest(".lock-noti[data-lock-k]"); if (!c) return; sw = { c, x0: e.clientX, y0: e.clientY, dx: 0, on: false, id: e.pointerId }; });
   ln.addEventListener("pointermove", e => {
     if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
@@ -3347,7 +3353,7 @@ function lockMostrar() {
     sw.dx = Math.max(0, dx); sw.c.style.transform = `translateX(${sw.dx}px)`; sw.c.style.opacity = String(Math.max(.2, 1 - sw.dx / (sw.c.offsetWidth * 1.1)));
   });
   const swFin = () => {
-    if (!sw) return; const s = sw; sw = null; if (!s.on) return;
+    if (!sw) return; const s = sw; sw = null; if (!s.on) return; swHecho = Date.now();
     s.c.style.transition = "transform .25s ease, opacity .25s ease, max-height .3s ease .2s, margin .3s ease .2s, padding .3s ease .2s";
     if (s.dx > s.c.offsetWidth * 0.35) {
       s.c.style.transform = "translateX(110%)"; s.c.style.opacity = "0"; s.c.style.maxHeight = s.c.offsetHeight + "px";
@@ -3404,14 +3410,14 @@ function pinTeclado(cont, op) {
   return w;
 }
 /* Al terminar de deslizar: si el usuario tiene código, se pide antes de abrir. */
-function lockIntentar(volver) {
+function lockIntentar(volver, despues) {
   const el = $("#lock"); if (!el) return;
-  if (!(S.ses && S.ses[S.portal]) || !pinTiene()) return lockAbrir();
+  if (!(S.ses && S.ses[S.portal]) || !pinTiene()) return lockAbrir(despues);
   if (el.querySelector(".pin-w")) return;
   el.classList.add("con-pin");
   pinTeclado(el, {
     tit: "Ingresa tu código", sub: "Para desbloquear 100% Natural",
-    alCompletar: async (p, malo) => { if (await pinOk(p)) { el.classList.remove("con-pin"); lockAbrir(); } else malo("Código incorrecto. Intenta de nuevo."); },
+    alCompletar: async (p, malo) => { if (await pinOk(p)) { el.classList.remove("con-pin"); lockAbrir(despues); } else malo("Código incorrecto. Intenta de nuevo."); },
     cancelar: () => { el.classList.remove("con-pin"); volver && volver(); },
     extra: [["¿Olvidaste el código?", () => {
       if (!confirm("Para entrar sin el código hay que salir de la cuenta y volver a entrar con usuario y clave. Al entrar de nuevo, el código se borra. ¿Continuar?")) return;
