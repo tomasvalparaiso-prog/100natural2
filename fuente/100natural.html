@@ -3598,7 +3598,15 @@ function lockAbrir(despues) {
     else { const u = !(S.ses && S.ses[S.portal]) && document.querySelector("#view input:not([type=hidden])"); if (u) u.focus({ preventScroll: true }); } }, 600);
 }
 /* Abierta desde una notificación del teléfono: va directo al contenido, sin pantalla de bloqueo ni animación (salvo que el usuario tenga código de bloqueo). */
-const LOCK_AVISO = /[?&](pedido|msj|promo|comunidad|cupones|combos)=/.test(location.search);
+const LOCK_AVISO = /[?&](pedido|msj|promo|comunidad|cupones|combos)=/.test(location.search) || (() => { try { const t = Number(sessionStorage.getItem("pya.notSale") || 0); sessionStorage.removeItem("pya.notSale"); return Date.now() - t < 30 * 60e3; } catch (_) { return false; } })();
+/* Noticias en la app instalada: se abren dentro de la misma app (el teléfono las muestra encima, con una X o «OK» para volver), no en otra ventana.
+   Al volver no se muestra la pantalla de bloqueo ni la animación de bienvenida. */
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest(".cli-not-l a[href]"); if (!a || !instEsApp() || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  try { sessionStorage.setItem("pya.notSale", String(Date.now())); } catch (_) {}
+  location.href = a.href;
+});
 window.pyaAbrirPedido = id => { try { return !!adtPedido(id, null); } catch (_) { return false; } };
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   if (!(e.data && e.data.pya === "abrir")) return;
@@ -3611,7 +3619,7 @@ document.addEventListener("visibilitychange", () => {
   if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) lockMostrar();
   LOCK.oculto = 0;
 });
-window.addEventListener("pageshow", e => { if (e.persisted && LOCK_PORT.includes(S.portal)) lockMostrar(); });
+window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) lockMostrar(); });
 function renderView() {
   modoPrueba(S.portal === "cfd");
   renderHeader();
