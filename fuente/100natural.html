@@ -3363,7 +3363,10 @@ function splashMostrar() {
     setTimeout(() => { sonPend = false; const b = el.querySelector(".spl-son"); if (b) b.hidden = true; }, 10000);
   }
   el.addEventListener("pointerdown", e => {
-    if (sonPend && el.classList.contains("con-foto")) { sonPend = false; const b = el.querySelector(".spl-son"); if (b) b.hidden = true; natSonar(fotoId, Math.max(2, 10.4 - (Date.now() - t0) / 1000), true); return; }
+    if (el.classList.contains("con-foto")) { /* Durante los 10 s de la foto un toque no la salta: solo hace sonar si estaba pendiente */
+      if (sonPend) { sonPend = false; const b = el.querySelector(".spl-son"); if (b) b.hidden = true; natSonar(fotoId, Math.max(2, 10.4 - (Date.now() - t0) / 1000), true); }
+      return;
+    }
     cerrar();
   });
 }
