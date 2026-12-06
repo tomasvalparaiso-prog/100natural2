@@ -3291,7 +3291,7 @@ async function natSonar(id, dur, tocado) {
 }
 function splashMostrar() {
   if ($("#splash")) return;
-  const VS = ["hola", "logo", "agua", "hojas", "sol"];
+  const VS = ["hola"]; /* Solo la animación «Hola» (antes rotaban 5) */
   let n = 0; try { n = Number(localStorage.getItem("pya.splashN")) || 0; localStorage.setItem("pya.splashN", String((n + 1) % VS.length)); } catch (_) {}
   const v = VS[n % VS.length];
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
