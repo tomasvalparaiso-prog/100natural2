@@ -3264,7 +3264,7 @@ function lockBateria(el) {
 /* Animación de bienvenida al abrir la página (antes de la pantalla de inicio tipo teléfono). Hay 3 y se van turnando en cada ingreso. Tocar la salta. */
 /* Sonidos de naturaleza para la foto de inicio, hechos en el momento con Web Audio (sin archivos que descargar). */
 const NAT_SON = { 4599300: "lago", 9638234: "montana", 2407910: "cascada", 1366919: "montana", 417074: "lago", 1323550: "montana", 457882: "olas", 3408744: "noche",
-  31279858: "aves", 11294414: "aves", 26631544: "aves", 38835832: "aves", 26781062: "aves", 10813696: "aves", 37657334: "laguna", 39088794: "aves", 6972905: "aves", 16017269: "aves", 27858278: "aves", 34530756: "cascada", 12211789: "cascada", 26597035: "cascada" };
+  31279858: "aves", 11294414: "aves", 26631544: "aves", 38835832: "aves", 26781062: "aves", 10813696: "aves", 37657334: "laguna", 3524055: "jardin", 6447351: "jardin", 37645095: "jardin", 37510372: "jardin", 38666279: "jardin", 10899357: "jardin", 30409745: "jardin", 38666281: "jardin", 37645093: "jardin", 14580227: "jardin", 29023157: "bosque", 27425834: "bosque", 8273191: "bosque", 29222696: "bosque", 13246601: "bosque", 28349097: "bosque", 1423600: "bosque", 31979792: "bosque", 3473659: "bosque", 217114: "bosque", 36649917: "bosque", 16572843: "bosque", 7203254: "bosque", 7193043: "bosque", 14014384: "bosque", 32605569: "bosque", 27616773: "bosque", 17428663: "bosque", 37164843: "bosque", 34875635: "bosque", 39088794: "aves", 6972905: "aves", 16017269: "aves", 27858278: "aves", 34530756: "cascada", 12211789: "cascada", 26597035: "cascada" };
 let NAT_AC = null;
 async function natSonar(id, dur, tocado) {
   try {
@@ -3287,6 +3287,8 @@ async function natSonar(id, dur, tocado) {
     else if (tipo === "cascada") { fuente("lowpass", 1400, 0.4, 0.55); fuente("highpass", 2500, 0.3, 0.12); viento(0.15, 400); }
     else if (tipo === "olas") { const o = fuente("lowpass", 900, 0.6, 0.5); lfo(o.g.gain, 0.16, 0.45); lfo(o.fl.frequency, 0.16, 600); fuente("highpass", 3000, 0.3, 0.05); }
     else if (tipo === "lago" || tipo === "laguna") { fuente("lowpass", 500, 0.5, 0.18); for (let t = t0 + 0.2; t < fin - 0.3; t += 0.12 + Math.random() * 0.35) pio(t, 500 + Math.random() * 500, 900 + Math.random() * 700, 0.05, 0.05); aves(tipo === "laguna" ? 0.9 : 1.6, 0.06); viento(0.12, 600); }
+    else if (tipo === "bosque") { viento(0.28, 450); viento(0.12, 900); aves(1.1, 0.07); }
+    else if (tipo === "jardin") { fuente("bandpass", 800, 0.6, 0.06); viento(0.1, 700); aves(1.3, 0.06); }
     else if (tipo === "noche") { viento(0.2, 380); for (let t = t0 + 0.3; t < fin - 0.4; t += 0.9 + Math.random() * 0.5) for (let k = 0; k < 4; k++) pio(t + k * 0.045, 4300, 4250, 0.03, 0.035); }
     return true;
   } catch (_) { return false; }
@@ -3442,11 +3444,22 @@ function lockSaludo(nom, d) {
 const PAISAJES_N = [4599300, 9638234, 2407910, 1366919, 417074, 1323550, 457882, 3408744, 34530756, 12211789, 26597035];
 /* Aves, pajaritos y naturaleza (Pexels, uso libre): se suman a los paisajes de la imagen al abrir la app y a los fondos de escritorio. */
 const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696, 37657334, 39088794, 6972905, 16017269, 27858278];
-const PAISAJES = [...PAISAJES_N, ...AVES];
+/* Flores, bosques y animales silvestres (Pexels, uso libre). */
+const FLORES = [3524055, 6447351, 37645095, 37510372, 38666279, 10899357, 30409745, 38666281, 37645093, 14580227];
+const BOSQUES = [29023157, 27425834, 8273191, 29222696, 13246601, 28349097, 1423600, 31979792, 3473659, 217114];
+const ANIMALES = [36649917, 16572843, 7203254, 7193043, 14014384, 32605569, 27616773, 17428663, 37164843, 34875635];
+const FOTO_GRUPOS = [["Paisaje", PAISAJES_N], ["Aves", AVES], ["Flores", FLORES], ["Bosque", BOSQUES], ["Animales", ANIMALES]];
+const PAISAJES = FOTO_GRUPOS.flatMap(g => g[1]);
 const paisajeUrl = id => { const w = Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 2))), h = Math.round(w * Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height)); return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`; };
+/* Foto de inicio sin repetir: una fila barajada guardada en el teléfono; recién cuando salieron todas se baraja de nuevo (sin repetir la última). Se precarga la siguiente. */
 function paisajeSig() {
-  let i = 0; try { const g = localStorage.getItem("pya.paisajeSig"); i = g != null ? Number(g) : Math.floor(Math.random() * PAISAJES.length); let j; do { j = Math.floor(Math.random() * PAISAJES.length); } while (j === i && PAISAJES.length > 1); localStorage.setItem("pya.paisajeSig", String(j)); setTimeout(() => { const im = new Image(); im.src = paisajeUrl(PAISAJES[j]); }, 6000); } catch (_) {}
-  return PAISAJES[i % PAISAJES.length];
+  let cola = [], ult = 0;
+  try { cola = JSON.parse(localStorage.getItem("pya.fotoCola") || "[]").filter(x => PAISAJES.includes(x)); ult = Number(localStorage.getItem("pya.fotoUlt")) || 0; } catch (_) {}
+  if (!cola.length) { cola = PAISAJES.slice(); for (let k = cola.length - 1; k > 0; k--) { const m = Math.floor(Math.random() * (k + 1)); [cola[k], cola[m]] = [cola[m], cola[k]]; } if (cola[0] === ult && cola.length > 1) [cola[0], cola[1]] = [cola[1], cola[0]]; }
+  const id = cola.shift();
+  try { localStorage.setItem("pya.fotoCola", JSON.stringify(cola)); localStorage.setItem("pya.fotoUlt", String(id)); } catch (_) {}
+  const sig = cola[0]; if (sig) setTimeout(() => { const im = new Image(); im.src = paisajeUrl(sig); }, 6000);
+  return id;
 }
 function lockMostrar() {
   if ($("#lock")) return;
@@ -3624,7 +3637,7 @@ const FONDOS = [
   ["are", "Arena", "radial-gradient(90% 70% at 0 100%,#fdba74 0,transparent 60%),linear-gradient(170deg,#fef3c7,#fcd34d)"],
 ];
 /* Las mismas fotos reales de paisajes de la imagen al abrir la app (Pexels, uso libre): van primero en la lista. */
-FONDOS.unshift(...PAISAJES.map((id, i) => ["pz" + id, i < PAISAJES_N.length ? `Paisaje ${i + 1}` : `Aves ${i - PAISAJES_N.length + 1}`, `#0f172a url("${paisajeUrl(id)}") center/cover no-repeat`, `#cbd5e1 url("https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=200&h=360") center/cover no-repeat`]));
+FONDOS.unshift(...FOTO_GRUPOS.flatMap(([nom, ids]) => ids.map((id, i) => ["pz" + id, `${nom} ${i + 1}`, `#0f172a url("${paisajeUrl(id)}") center/cover no-repeat`, `#cbd5e1 url("https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=200&h=360") center/cover no-repeat`])));
 const fondoClave = () => { const P = S.portal, s = S.ses && S.ses[P]; return s ? "pya.fondo:" + P + ":" + (s.id || s.usuario || "") : ""; };
 function fondoLeer() { try { return JSON.parse(localStorage.getItem(fondoClave()) || "null"); } catch (_) { return null; } }
 function fondoGuardar(f) { try { if (f) localStorage.setItem(fondoClave(), JSON.stringify(f)); else localStorage.removeItem(fondoClave()); return true; } catch (_) { toast("No se pudo guardar el fondo (la imagen es muy grande). Prueba con otra."); return false; } }
