@@ -20890,6 +20890,8 @@ function adtPedido(pid, pan) {
     resaltar(); setTimeout(() => { if (S.cliIr === pid) S.cliIr = ""; }, 6000); return true;
   }
   /* Local agua y Local papas: el detalle del pedido (sin precios) dentro de la misma ventana. */
+  /* Desde la pantalla de bloqueo o una notificación del teléfono (sin panel abierto): se abre el panel de notificaciones con la ficha de ese pedido. */
+  if (!pan && (P === "agua" || P === "papas")) { try { adtAbrir("noti"); } catch (_) {} pan = document.getElementById("adt-pan"); }
   const i = pan && pan.querySelector(".adt-pan-in"); if (!i) return false;
   const est = { pendiente: "🧾 Pendiente", en_camino: "🛵 En camino", entregado: "✅ Entregado", cancelado: "✖ Cancelado" }[p.estado] || p.estado || "";
   ADT.ficha = pid; pan.dataset.h = "ficha";
