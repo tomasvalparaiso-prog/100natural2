@@ -20817,7 +20817,7 @@ function adtNotis() {
   let equipo = [];
   if (P === "admin") { try { subReg(); } catch (_) {} equipo = (REG.docs || []).filter(e => EQ_PORT.includes(e.portal) && !EQ_OMITIR.has(e.coleccion) && e.accion !== "Inicio de sesión" && (Number(e.en) || 0) > ahora - 7 * 864e5).slice(0, 80); }
   const n = nuevos.filter(p => (p.creado || 0) > v).length + pagos.filter(p => (p.pagoClienteEn || 0) > v).length + equipo.filter(e => (Number(e.en) || 0) > v).length;
-  return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, equipo, n };
+  return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, equipo, equipoPed: equipo.filter(e => e.coleccion === "pedidos"), equipoOtros: equipo.filter(e => e.coleccion !== "pedidos"), n };
 }
 function adtBarHTML() {
   const P = adtPort(), cfg = ADT_PORT[P], nt = adtNotis().n, mb = document.querySelector("#msj-btn .msj-n"), nm = mb ? mb.textContent : "", rb = document.getElementById("rad-btn"), son = rb && rb.classList.contains("on");
@@ -20876,15 +20876,17 @@ function adtNotiHTML() {
     const filaPago = p => it(p, p.pagoAdmin ? "✅" : p.comprobante && p.compVerif && !p.compVerif.ok ? "⚠️" : "💳", `${estPago(p)} · ${hora(p.pagoClienteEn || p.creado || Date.now())}`, "ult", !p.pagoAdmin && (p.pagoClienteEn || 0) > v);
     const filaNuevo = p => it(p, "🧾", `Nuevo pedido · ${hora(p.creado || Date.now())}${p.fechaEntrega ? ` · entrega ${fmtFecha(p.fechaEntrega)}` : ""}`, "ult", (p.creado || 0) > v);
     const bloque = (t, n, cuerpo) => `<details class="adt-grp" open><summary><h4>${t} <span>(${n})</span></h4></summary>${cuerpo || `<p class="muted adt-vacio">Sin movimientos en los últimos 7 días.</p>`}</details>`;
-    html = bloque(`💳 Pagos${x.pagos.length ? ` · ${x.pagos.length} por confirmar` : ""}`, x.pagosSem.length, porDia(x.pagosSem, p => p.pagoClienteEn || p.creado, filaPago))
-      + bloque("🧾 Pedidos nuevos", x.nuevosSem.length, porDia(x.nuevosSem, p => p.creado, filaNuevo))
-      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)))
-      + bloque("👥 Cambios del equipo", x.equipo.length, porDia(x.equipo, e => e.en, e => {
+    const filaEq = e => {
           const ico = e.accion === "Ingreso" ? "➕" : e.accion === "Eliminación" ? "🗑️" : "✏️", verbo = e.accion === "Ingreso" ? "agregó" : e.accion === "Eliminación" ? "eliminó" : "modificó";
           const esPed = e.coleccion === "pedidos" && e.docId && e.accion !== "Eliminación";
           const sub = [e.resumen, e.campos ? "cambió: " + e.campos : ""].filter(Boolean).join(" · ");
           return `<li><button type="button" ${esPed ? `data-adt-ir="ult" data-adt-pid="${esc(e.docId)}"` : `data-adt-reg="1"`} class="${(Number(e.en) || 0) > v ? "nuevo" : ""}"><span class="adt-i" aria-hidden="true">${ico}</span><span><b>${esc(`${e.quien || "Alguien"} (${e.portal}) ${verbo} ${String(e.que || e.coleccion || "").toLowerCase()} · ${hora(Number(e.en) || Date.now())}`)}</b><small>${esc(sub)}</small></span></button></li>`;
-        }));
+        };
+    html = bloque(`💳 Pagos${x.pagos.length ? ` · ${x.pagos.length} por confirmar` : ""}`, x.pagosSem.length, porDia(x.pagosSem, p => p.pagoClienteEn || p.creado, filaPago))
+      + bloque("🧾 Pedidos nuevos", x.nuevosSem.length, porDia(x.nuevosSem, p => p.creado, filaNuevo))
+      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)))
+      + bloque("🛵 Cambios en pedidos (equipo)", x.equipoPed.length, porDia(x.equipoPed, e => e.en, filaEq))
+      + bloque("👥 Otros cambios del equipo", x.equipoOtros.length, porDia(x.equipoOtros, e => e.en, filaEq));
   } else {
     html = sec(`Pedidos para hoy (${x.deHoy.length})`, x.deHoy.slice(0, 20).map(p => it(p, p.estado === "entregado" ? "✅" : p.estado === "en_camino" ? "🛵" : "🧾", p.estado === "entregado" ? "Entregado" : p.estado === "en_camino" ? "En camino" : `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ped", false)))
       + sec("Pedidos nuevos", x.nuevos.map(p => it(p, "🆕", `Nuevo pedido · ${haceMin(p.creado || Date.now())}`, "ped", (p.creado || 0) > v)));
