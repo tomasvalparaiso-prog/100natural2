@@ -2974,7 +2974,7 @@ async function enviarARep(id, btn) {
   } catch (e) { toast(msgError(e)); if (btn && btn.isConnected) ocupar(btn, false); }
 }
 /* Banner flotante: se achica al bajar; bannerH() da su alto para no esconder contenido debajo de él al desplazarse. */
-const bannerH = () => { const b = document.querySelector(".banner-flot"); return b ? b.offsetHeight : 0; };
+const bannerH = () => { const b = document.querySelector(".banner-flot"); return b ? b.offsetHeight - (parseFloat(getComputedStyle(b).paddingTop) || 0) : 0; }; /* sin el relleno de la franja de la cámara: ese alto ya lo suma env(safe-area-inset-top) */
 (() => { if (!document.querySelector(".banner-flot")) document.body.insertAdjacentHTML("beforeend", `<div class="banner-flot" aria-hidden="true"></div>`);
   if (!document.querySelector(".usu-flot")) document.body.insertAdjacentHTML("beforeend", `<div class="usu-flot"><button type="button" class="usu-bar" data-act="usu-bar" tabindex="-1"></button></div>`);
   const usuFlot = () => {
