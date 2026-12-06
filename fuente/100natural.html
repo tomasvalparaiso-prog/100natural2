@@ -3643,6 +3643,20 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
   if ($("#lock") && !pinTiene()) lockAbrir(); else if ($("#lock")) lockIntentar();
   const sp = $("#splash"); if (sp) sp.remove();
 });
+/* Barra inferior: tocar «Inicio» estando ya en el inicio (segunda vez) lleva a la primera página de botones y arriba de todo. */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button, [role=tab], a"); if (!b) return;
+  if ((b.textContent || "").trim() !== "Inicio" || b.getBoundingClientRect().top < innerHeight * .55) return;
+  const enIni = [...document.querySelectorAll("#view .cli-pags, #view .pagx-on, #view .pagx-uno, #view .cli-ini-grid")].some(g => g.offsetParent !== null);
+  if (!enIni) return;
+  CLIPAG.i = 0; Object.keys(PAGX.i).forEach(k => { PAGX.i[k] = 0; });
+  const primera = () => {
+    const d = [...document.querySelectorAll("#view .cli-dot[data-k='0'], #view .pagx-dots .cli-dot")].find(x => x.offsetParent !== null);
+    if (d && d.getAttribute("aria-current") !== "true") d.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  setTimeout(primera, 80); setTimeout(primera, 400);
+}, true);
 /* Al presionar un botón se hunde un poco mientras se mantiene presionado (solo CSS :active). En iPhone hace falta un oyente táctil para que :active funcione. */
 document.addEventListener("touchstart", () => {}, { passive: true });
 /* Al desbloquear: los botones de la página de inicio aparecen con una animación (en cascada, de arriba hacia abajo). */
