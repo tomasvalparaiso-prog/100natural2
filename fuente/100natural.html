@@ -20902,7 +20902,7 @@ function adtPedido(pid, pan) {
     ${itemsHTML(items(p), true)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
     ${p.repartidorNombre ? `<p class="muted-s">Repartidor: ${esc(p.repartidorNombre)}</p>` : ""}</article>
-    <button type="button" class="btn suave adt-f-ir" data-adt-ir="ped">Ir a Pedidos diarios</button>`;
+    ${P === "papas" ? `<button type="button" class="btn suave adt-f-ir" data-adt-ult="${esc(p.id)}">Ir a Últimos pedidos</button>` : `<button type="button" class="btn suave adt-f-ir" data-adt-ir="ped">Ir a Pedidos diarios</button>`}`;
   return true;
 }
 function adtIrA(dest) {
@@ -20910,7 +20910,7 @@ function adtIrA(dest) {
   if (P === "admin") return adtIr(dest);
   if (P === "cliente") return adtClic("cli-tab", { t: "mis" });
   if (P === "repartidor") return adtClic("rep-tab", { t: dest === "mios" ? "mios" : "tomar" });
-  if (P === "papas") return adtClic("papas-tab", { t: "ped" });
+  if (P === "papas") return adtClic("papas-tab", { t: "ult" });
   if (P === "agua") return adtClic("agua-tab", { t: "pdped" });
   if (P === "prov") return adtClic("pv-adtab", { t: "pedidos" });
 }
@@ -20942,6 +20942,8 @@ document.addEventListener("click", e => {
   const pan = t.closest && t.closest("#adt-pan"); if (!pan) return;
   if (t === pan || t.closest("[data-adt-x]")) { adtCerrar(); return; }
   if (t.closest("[data-adt-volver]")) { const i = pan.querySelector(".adt-pan-in"); if (i) { delete pan.dataset.h; i.innerHTML = adtNotiHTML(); ADT.ficha = ""; } return; }
+  /* Local papas: «Ir a Últimos pedidos» abre la lista y resalta ese pedido. */
+  const iu = t.closest("[data-adt-ult]"); if (iu) { const pid = iu.dataset.adtUlt; adtCerrar(); adtClic("papas-tab", { t: "ult" }); setTimeout(() => { const el = document.querySelector(`#papas-panel .pu-card[data-id="${CSS.escape(pid)}"]`); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("ped-recien"); setTimeout(() => el.classList.remove("ped-recien"), 5000); } }, 350); return; }
   const ir = t.closest("[data-adt-ir]"); if (ir) { const l = ir.dataset.adtIr, pid = ir.dataset.adtPid; if (pid && adtPedido(pid, pan)) return; adtCerrar(); adtIrA(l); return; }
   if (t.closest("[data-adt-inst]")) { adtCerrar(); instMostrar(true); return; }
   if (t.closest("[data-adt-pin]")) { adtCerrar(); pinConfig(); return; }
