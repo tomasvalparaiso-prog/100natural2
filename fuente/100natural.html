@@ -3264,7 +3264,7 @@ function lockBateria(el) {
 /* Animación de bienvenida al abrir la página (antes de la pantalla de inicio tipo teléfono). Hay 3 y se van turnando en cada ingreso. Tocar la salta. */
 /* Sonidos de naturaleza para la foto de inicio, hechos en el momento con Web Audio (sin archivos que descargar). */
 const NAT_SON = { 4599300: "lago", 9638234: "montana", 2407910: "cascada", 1366919: "montana", 417074: "lago", 1323550: "montana", 457882: "olas", 3408744: "noche",
-  31279858: "aves", 11294414: "aves", 26631544: "aves", 38835832: "aves", 26781062: "aves", 10813696: "aves", 37657334: "laguna" };
+  31279858: "aves", 11294414: "aves", 26631544: "aves", 38835832: "aves", 26781062: "aves", 10813696: "aves", 37657334: "laguna", 39088794: "aves", 6972905: "aves", 16017269: "aves", 27858278: "aves", 34530756: "cascada", 12211789: "cascada", 26597035: "cascada" };
 let NAT_AC = null;
 async function natSonar(id, dur, tocado) {
   try {
@@ -3439,9 +3439,9 @@ function lockSaludo(nom, d) {
   if (h >= 20) return `Buenas noches${n} 🌙`;
   return `Buena madrugada${n} 🌌`;
 }
-const PAISAJES_N = [4599300, 9638234, 2407910, 1366919, 417074, 1323550, 457882, 3408744];
+const PAISAJES_N = [4599300, 9638234, 2407910, 1366919, 417074, 1323550, 457882, 3408744, 34530756, 12211789, 26597035];
 /* Aves, pajaritos y naturaleza (Pexels, uso libre): se suman a los paisajes de la imagen al abrir la app y a los fondos de escritorio. */
-const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696, 37657334];
+const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696, 37657334, 39088794, 6972905, 16017269, 27858278];
 const PAISAJES = [...PAISAJES_N, ...AVES];
 const paisajeUrl = id => { const w = Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 2))), h = Math.round(w * Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height)); return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`; };
 function paisajeSig() {
