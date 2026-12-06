@@ -9067,7 +9067,7 @@ async function chicharra(id, b) {
 function comandaHTML(p, me, conFecha) {
   const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${p.direccion}, ${p.comuna}`);
   let acc = "";
-  if (p.estado === "pendiente") acc = `<button class="btn primario" data-act="tomar" data-id="${esc(p.id)}">Tomar pedido</button><button class="btn suave rep-manana" data-act="rep-manana" data-id="${esc(p.id)}">📅 Para mañana</button>`;
+  if (p.estado === "pendiente") acc = `<button class="btn primario" data-act="tomar" data-id="${esc(p.id)}">Tomar pedido</button><button class="btn suave rep-manana" data-act="rep-manana" data-id="${esc(p.id)}">📅 Mañana</button>`;
   const admP = S.portal === "admin" && !!S.ses.admin;
   if (p.estado === "pendiente") {}
   else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button><button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">Marcar entregado</button>`;
