@@ -6560,6 +6560,8 @@ function pintarNoticias() {
   if (!NOT.vio && ints && ints.length) { NOT.vio = true; if (!NOT.lugar) NOT.lugar = "pt"; }
   if (NOT.lugar === "pt" && !(ints && ints.length)) NOT.lugar = "";
   if (NOT.lugar.startsWith("t:") && !(ints || []).includes(NOT.lugar.slice(2))) NOT.lugar = "";
+  /* Sin botones de comunas: solo «Para ti» y los temas de Mis intereses (sin intereses, noticias generales). */
+  if (NOT.lugar && NOT.lugar !== "pt" && !NOT.lugar.startsWith("t:")) NOT.lugar = ints && ints.length ? "pt" : "";
   const k = NOT.lugar;
   let c;
   if (k === "pt") { const r = notParaTi(ints); c = r.listo ? { items: r.items, en: Date.now() } : null; }
@@ -6569,7 +6571,7 @@ function pintarNoticias() {
   const its = c ? c.items : [];
   const hora = t => { if (!t) return ""; const d = new Date(t), m = Math.round((Date.now() - t) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 24 * 60 ? `hace ${Math.round(m / 60)} h` : d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }); };
   const chip = (v, n, extra = "") => `<button type="button" class="cli-not-chip${extra}" data-not-lug="${esc(v)}" aria-pressed="${v === k}">${n}</button>`;
-  const chips = `<div class="cli-not-fil" role="group" aria-label="Filtrar noticias">${ints && ints.length ? chip("pt", "⭐ Para ti", " not-pt") : ""}${NOT_LUG.map(([v, n]) => chip(v, esc(v ? n : "Todas"))).join("")}${(ints || []).map(t => { const x = NOT_TEMA(t); return chip("t:" + t, `${x[2]} ${esc(x[1])}`); }).join("")}<button type="button" class="cli-not-chip not-int-b" data-not-int aria-expanded="${NOT.edit}">${ints && ints.length ? "⚙️ Mis intereses" : "⭐ Elegir mis intereses"}</button></div>`;
+  const chips = `<div class="cli-not-fil" role="group" aria-label="Filtrar noticias">${ints && ints.length ? chip("pt", "⭐ Para ti", " not-pt") : ""}${(ints || []).map(t => { const x = NOT_TEMA(t); return chip("t:" + t, `${x[2]} ${esc(x[1])}`); }).join("")}<button type="button" class="cli-not-chip not-int-b" data-not-int aria-expanded="${NOT.edit}">${ints && ints.length ? "⚙️ Mis intereses" : "⭐ Elegir mis intereses"}</button></div>`;
   const editor = !NOT.edit ? "" : `<div class="not-ed" role="group" aria-label="Elige tus intereses"><p class="not-ed-t"><b>¿Qué noticias te interesan?</b><small>Marca uno o más temas. Verás «Para ti» con noticias de lo que elijas.</small></p>
     <div class="not-ed-l">${NOT_TEMAS.map(([v, n, ic]) => `<button type="button" class="not-ed-c" data-not-sel="${v}" aria-pressed="${NOT.sel && NOT.sel.has(v)}"><span aria-hidden="true">${ic}</span>${esc(n)}</button>`).join("")}</div>
     <div class="not-ed-a"><button type="button" class="btn suave" data-not-x>Cancelar</button><button type="button" class="btn primario" data-not-ok>Guardar intereses${NOT.sel && NOT.sel.size ? ` (${NOT.sel.size})` : ""}</button></div></div>`;
@@ -20851,6 +20853,9 @@ function adtFlotar() {
   document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#ad-top")) ver(); });
   ver();
 }
+/* Administrador › Notificaciones: las categorías se muestran cerradas; se abre solo la que se toca (y queda abierta mientras el panel se actualiza). */
+const ADT_GRP = new Set();
+document.addEventListener("toggle", e => { const d = e.target; if (!(d && d.classList && d.classList.contains("adt-grp") && d.dataset.g)) return; if (d.open) ADT_GRP.add(d.dataset.g); else ADT_GRP.delete(d.dataset.g); }, true);
 function adtNotiHTML() {
   const x = adtNotis(), v = ADT.vistoAntes || 0, P = S.portal;
   const it = (p, ico, txt, ir, nuevo, sub) => `<li><button type="button" data-adt-ir="${ir}" data-adt-pid="${esc(p.id)}" class="${nuevo ? "nuevo" : ""}"><span class="adt-i" aria-hidden="true">${ico}</span><span><b>${esc(txt)}</b><small>${esc(sub != null ? sub : (p.clienteNombre || ""))}${p.total && P === "admin" ? " · " + clp(p.total) : ""}</small></span></button></li>`;
@@ -20875,7 +20880,7 @@ function adtNotiHTML() {
     const estPago = p => p.pagoAdmin ? (p.pagoAuto ? "Confirmado automático" : "Confirmado") : p.comprobante && p.compVerif && !p.compVerif.ok ? "No coincide · revisar" : "Por confirmar";
     const filaPago = p => it(p, p.pagoAdmin ? "✅" : p.comprobante && p.compVerif && !p.compVerif.ok ? "⚠️" : "💳", `${estPago(p)} · ${hora(p.pagoClienteEn || p.creado || Date.now())}`, "ult", !p.pagoAdmin && (p.pagoClienteEn || 0) > v);
     const filaNuevo = p => it(p, "🧾", `Nuevo pedido · ${hora(p.creado || Date.now())}${p.fechaEntrega ? ` · entrega ${fmtFecha(p.fechaEntrega)}` : ""}`, "ult", (p.creado || 0) > v);
-    const bloque = (t, n, cuerpo) => `<details class="adt-grp" open><summary><h4>${t} <span>(${n})</span></h4></summary>${cuerpo || `<p class="muted adt-vacio">Sin movimientos en los últimos 7 días.</p>`}</details>`;
+    const bloque = (t, n, cuerpo) => `<details class="adt-grp" data-g="${esc(t.replace(/\s*·.*$/, ""))}"${ADT_GRP.has(t.replace(/\s*·.*$/, "")) ? " open" : ""}><summary><h4>${t} <span>(${n})</span></h4></summary>${cuerpo || `<p class="muted adt-vacio">Sin movimientos en los últimos 7 días.</p>`}</details>`;
     const filaEq = e => {
           const ico = e.accion === "Ingreso" ? "➕" : e.accion === "Eliminación" ? "🗑️" : "✏️", verbo = e.accion === "Ingreso" ? "agregó" : e.accion === "Eliminación" ? "eliminó" : "modificó";
           const esPed = e.coleccion === "pedidos" && e.docId && e.accion !== "Eliminación";
@@ -20884,7 +20889,7 @@ function adtNotiHTML() {
         };
     html = bloque(`💳 Pagos${x.pagos.length ? ` · ${x.pagos.length} por confirmar` : ""}`, x.pagosSem.length, porDia(x.pagosSem, p => p.pagoClienteEn || p.creado, filaPago))
       + bloque("🧾 Pedidos nuevos", x.nuevosSem.length, porDia(x.nuevosSem, p => p.creado, filaNuevo))
-      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)))
+      + bloque("🚫 Hoy sin repartidor", x.sinRep.length, x.sinRep.length ? `<ul class="adt-l">${x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)).join("")}</ul>` : "")
       + bloque("🛵 Cambios en pedidos (equipo)", x.equipoPed.length, porDia(x.equipoPed, e => e.en, filaEq))
       + bloque("👥 Otros cambios del equipo", x.equipoOtros.length, porDia(x.equipoOtros, e => e.en, filaEq));
   } else {
