@@ -1394,6 +1394,7 @@ body.barra-oculta #barra,body.barra-oculta #barra-ad,body.barra-oculta .pzz-cart
 #ad-quien-box[hidden],#ad-total-box[hidden]{display:none!important}
 .bus-card{margin-bottom:12px}.bus-card input{font-size:1.05rem}.ped.bus-exacto{outline:2px solid var(--accent,#2a7);outline-offset:1px}
 .rep-fam{grid-template-columns:repeat(3,1fr);max-width:none}.rt-est{grid-template-columns:repeat(4,1fr);max-width:none}.rt-est button{display:grid;gap:2px;justify-items:center;font-size:.85rem;line-height:1.15;padding:8px 2px}.rt-est b{font-size:1.1rem}.rep-fam button{white-space:nowrap}
+.seg-per>*,.usu-tipo>*{min-width:0}@media (max-width:360px){.rep-fam button{white-space:normal;font-size:.8rem;line-height:1.15}.usu-tipo{flex-wrap:wrap}}
 .tomar-seg{flex-basis:100%}.tomar-seg .seg-per{margin:0}
 .cobro-rep{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 0}
 .tpg-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.tpg-box{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface);display:grid;gap:2px}.tpg-box span{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}.tpg-box b{font-family:var(--f-display);font-weight:800;font-size:1.35rem}.tpg-box small{color:var(--muted);font-size:.8rem}.tpg-box.in{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.tpg-box.out{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -2436,6 +2437,11 @@ body[data-portal="cliente"] #catalogo .cat > .cat-h.cat-h,body[data-portal="cfd"
 .wz-dots li.ok{background:var(--accent)}
 .wz-dots li.act{width:22px;background:var(--accent)}
 .wz-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wz-todos-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 0;min-height:52px;border-radius:16px;border:1.5px dashed var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;font-size:1rem;cursor:pointer}.wz-todos-b[aria-expanded=true]{border-style:solid;border-color:var(--accent,#16a34a)}.wz-todos-fl{color:var(--muted)}
+.wz-todos{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}.wz-tg{padding:10px 14px 6px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--bg,transparent);border-top:1px solid var(--line)}.wz-tg:first-child{border-top:0}
+.wz-tp{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.wz-tp.on{background:rgba(34,197,94,.08)}.wz-tp-t{flex:1;min-width:0;display:grid}.wz-tp-t b{font-size:.95rem}.wz-tp-t small{color:var(--muted);font-size:.8rem}
+.wz-tp.no{opacity:.5}.wz-tp.no .wz-tp-t small{color:#dc2626;font-weight:700}.wz-tp-no{font-size:1.1rem}
+.wz-tp-s{display:flex;align-items:center;gap:6px}.wz-tp-s button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:800;line-height:1}.wz-tp-s button[data-act=mas]{background:#16a34a;border-color:#16a34a;color:#fff}.wz-tp-s button:disabled{opacity:.35}.wz-tp-s output{min-width:22px;text-align:center;font-weight:800}
 .wz-tile.wz-fav{grid-column:1/-1;min-height:96px;border-color:#e11d48;background:linear-gradient(135deg,#fff1f2,#ffe4e6);color:#881337}.wz-tile.wz-fav .wz-e{font-size:1.9rem}.wz-tile.wz-fav small{color:#9f1239}
 .fav-h{display:inline-grid;place-items:center;width:34px;height:34px;margin:-6px 0 -6px 6px;padding:0;border:0;border-radius:50%;background:transparent;color:#e11d48;cursor:pointer;vertical-align:middle;-webkit-tap-highlight-color:transparent}
 .fav-h svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}.fav-h.on svg{fill:currentColor}
@@ -3448,7 +3454,7 @@ function lockMostrar() {
       s.c.style.transform = "translateX(110%)"; s.c.style.opacity = "0"; s.c.style.maxHeight = s.c.offsetHeight + "px";
       requestAnimationFrame(() => { s.c.style.maxHeight = "0px"; s.c.style.paddingTop = s.c.style.paddingBottom = "0px"; s.c.style.marginTop = "-8px"; });
       lockOcultar(s.c.dataset.lockK); try { navigator.vibrate && navigator.vibrate(10); } catch (_) {}
-      setTimeout(() => { const c = el.querySelector(".lock-notis"); if (c) { c.dataset.k = ""; lockPintarNotis(); } }, 520);
+      setTimeout(() => { const c = el.querySelector(".lock-notis"); if (c) { c.dataset.k = "-"; lockPintarNotis(); } /* «-» y no vacío: si ya no queda ninguna, también se vuelve a pintar (sin el título «Notificaciones») */ }, 520);
     } else { s.c.style.transform = ""; s.c.style.opacity = ""; }
   };
   ln.addEventListener("pointerup", swFin); ln.addEventListener("pointercancel", swFin);
@@ -5027,8 +5033,20 @@ function cpwPaso1HTML() {
   const clon = h => h.replace('<button type="button"', '<button type="button" data-clon tabindex="-1" aria-hidden="true"');
   const tl = car ? tiles.match(/<button type="button" class="wz-tile[\s\S]*?<\/button>/g) || [] : [];
   const sw = `<div class="wz-vista" role="group" aria-label="Ver productos como"><button type="button" data-act="cpw-vista" data-v="grid" aria-pressed="${!car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Cuadrícula</button><button type="button" data-act="cpw-vista" data-v="car" aria-pressed="${car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2.5 7v10M21.5 7v10"/></svg>Carrusel</button></div>`;
-  return `${car ? `<div class="wz-car-w"><button type="button" class="wz-car-fl izq" data-act="cpw-car" data-d="-1" aria-label="Anterior">‹</button><div class="wz-tiles wz-car" role="group" aria-label="Tipo de producto" tabindex="0">${tl.length > 1 ? clon(tl[tl.length - 1]) + tiles + clon(tl[0]) : tiles}</div><button type="button" class="wz-car-fl der" data-act="cpw-car" data-d="1" aria-label="Siguiente">›</button></div><div class="wz-car-pts" aria-hidden="true">${Array.from({ length: nT }, (_, i) => `<span${i === 0 ? ' class="on"' : ""}></span>`).join("")}</div>` : `<div class="wz-tiles" role="group" aria-label="Tipo de producto">${tiles}</div>`}
+  return `${car ? `<div class="wz-car-w"><button type="button" class="wz-car-fl izq" data-act="cpw-car" data-d="-1" aria-label="Anterior">‹</button><div class="wz-tiles wz-car" role="group" aria-label="Tipo de producto" tabindex="0">${tl.length > 1 ? clon(tl[tl.length - 1]) + tiles + clon(tl[0]) : tiles}</div><button type="button" class="wz-car-fl der" data-act="cpw-car" data-d="1" aria-label="Siguiente">›</button></div><div class="wz-car-pts" aria-hidden="true">${Array.from({ length: nT }, (_, i) => `<span${i === 0 ? ' class="on"' : ""}></span>`).join("")}</div>` : `<div class="wz-tiles" role="group" aria-label="Tipo de producto">${tiles}</div>`}${cpwTodosHTML()}
     ${lista.length ? `<div class="wz-cont"><span>Tu pedido: <b>${esc(cuentaTxt(lista))}</b></span><button type="button" class="btn primario" data-act="cpw-ir" data-p="3">Continuar con mi pedido ›</button></div>` : ""}${sw}`;
+}
+/* «Todos los productos»: lista desplegable con todo el catálogo. Los disponibles se pueden agregar; los que no lo están se ven en gris y no se pueden elegir. */
+CPW.todos = false;
+function cpwTodosHTML() {
+  const oc = new Set(ocultos()), vp = verPrecios();
+  const btn = `<button type="button" class="wz-todos-b" data-act="cpw-todos" aria-expanded="${CPW.todos}"><span aria-hidden="true">📋</span> Todos los productos <span class="wz-todos-fl" aria-hidden="true">${CPW.todos ? "▴" : "▾"}</span></button>`;
+  if (!CPW.todos) return btn;
+  const grupos = CATALOGO.map(c => { const fil = c.items.map(([id]) => PROD[id]).filter(Boolean).map(p => {
+    const disp = !PROX_IDS.has(p.id) && !oc.has(p.id), q = S.carrito[p.id] || 0, nom = esc(etiqueta(p));
+    return `<li class="wz-tp${disp ? "" : " no"}${q ? " on" : ""}"><div class="wz-tp-t"><b>${nom}</b><small>${disp ? (vp ? clp(precioMio(p.id)) : "Disponible") : "No disponible"}</small></div>${disp ? `<div class="wz-tp-s"><button type="button" data-act="menos" data-id="${p.id}" aria-label="Quitar ${nom}" ${q ? "" : "disabled"}>−</button><output>${q}</output><button type="button" data-act="mas" data-id="${p.id}" aria-label="Agregar ${nom}">+</button></div>` : `<span class="wz-tp-no">🚫</span>`}</li>`; }).join("");
+    return fil ? `<li class="wz-tg">${esc(c.titulo.replace(/<[^>]*>/g, ""))}</li>${fil}` : ""; }).join("");
+  return `${btn}<ul class="wz-todos" aria-label="Todos los productos">${grupos}</ul>`;
 }
 function cpwNav2HTML() {
   if (CPW.grupo === "fav") return ""; /* Mis favoritos: solo la ventanita con «Sacar» y «Siguiente» */
@@ -6640,6 +6658,8 @@ function otrNotPintar() {
   pintarNoticias();
 }
 setInterval(() => { try { otrNotPintar(); } catch (_) {} }, 1000);
+/* Al tocar un botón que abre una sección, las noticias se quitan de inmediato (antes quedaban hasta 1 s ocupando el espacio de la sección). */
+document.addEventListener("click", () => { [0, 80, 350].forEach(t => setTimeout(() => { try { otrNotPintar(); } catch (_) {} }, t)); }, true);
 /* Paso de la última página a la primera (o al revés) como si siguiera hacia adelante: la página actual sale por un lado y la primera entra por el otro. */
 function pagSaltar(el, dir, hacer) {
   const pa = el.parentElement, ox = pa ? pa.style.overflowX : "";
@@ -8349,9 +8369,10 @@ ranking: REP_SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M
 function repBodyHTML() {
   if (S.repTab === "agregar") S.repTab = "ultimos"; /* La pestaña Agregar pedidos fue eliminada. */
   if (S.repTab === "perfil" && S.portal !== "repartidor") S.repTab = "ultimos";
+  const tabB = (t, txt) => tab(t, txt).replace(` id="cnt-${t}"`, ""); /* Barra inferior: mismo botón sin repetir el id del contador */
   const tab = (t, txt) => `<button role="tab" data-act="rep-tab" data-t="${t}" aria-selected="${S.repTab === t}"><span class="rep-ti" aria-hidden="true">${REP_ICO[t] || ""}</span><span class="rep-tt">${txt}</span><span class="cnt" id="cnt-${t}"></span></button>`;
   const enRep = S.portal === "repartidor"; /* Repartidores: Modo carrusel, Buscar pedidos, Modo oscuro y Salir van en la barra de abajo. */
-  return `<div class="tabs rep-tabs${enRep ? " rep-main-tabs" : ""}" role="tablist" aria-label="Comandas">${enRep ? /* Repartidores: orden fijo de los botones de inicio. */ tab("ultimos", "Últimos pedidos") + tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("prio", "Pedidos prioritarios") + tab("ent", "Entregados") + tab("efe", "Pagos en efectivo") + tab("total", "Total reparto") + tab("tdisp", "Modo ruta") + tab("comb", "Combustible") + tab("buscar", "Buscar pedidos") + tab("pagos", "Pago reparto extra") + tab("vac", "Vacaciones") + tab("bidpend", "Bidones prestados") + (suelDe((S.ses.repartidor || {}).nombre) ? tab("sueldo", "Mi sueldo") : "") : ""}${enRep ? "" : tab("ultimos", "Últimos pedidos")}${!enRep && S.portal === "admin" && S.ses.admin ? tab("tdisp", "Modo ruta") : ""}${enRep ? "" : tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("ent", "Entregados") + tab("total", "Total reparto") + tab("pagos", "Pago reparto extra") + tab("efe", "Pagos en efectivo") + tab("vac", "Vacaciones") + tab("buscar", "Buscar pedidos") + tab("comb", "Combustible")}${S.portal === "admin" && S.ses.admin ? tab("ranking", "Ranking") + tab("km", "Kilómetros recorridos") : ""}${enRep ? perfilTabBtn("rep-tab", "repartidor", S.repTab) + `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button>` : ""}</div>${enRep ? `<nav class="ad-barra rep-barra" data-main=".rep-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.repartidor)}${tab("ultimos", "Últimos pedidos")}${tab("tdisp", "Modo ruta")}${tab("buscar", "Buscar pedidos")}${`<button type="button" class="pos-tab-salir" data-act="salir" data-k="repartidor" data-sin-oscuro="1"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span><span class="rep-tt">Salir</span></button>`}</nav><div id="rep-perfil">${S.repTab === "perfil" ? perfilHTML("repartidor") : ""}</div>` : ""}
+  return `<div class="tabs rep-tabs${enRep ? " rep-main-tabs" : ""}" role="tablist" aria-label="Comandas">${enRep ? /* Repartidores: orden fijo de los botones de inicio. */ tab("ultimos", "Últimos pedidos") + tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("prio", "Pedidos prioritarios") + tab("ent", "Entregados") + tab("efe", "Pagos en efectivo") + tab("total", "Total reparto") + tab("tdisp", "Modo ruta") + tab("comb", "Combustible") + tab("buscar", "Buscar pedidos") + tab("pagos", "Pago reparto extra") + tab("vac", "Vacaciones") + tab("bidpend", "Bidones prestados") + (suelDe((S.ses.repartidor || {}).nombre) ? tab("sueldo", "Mi sueldo") : "") : ""}${enRep ? "" : tab("ultimos", "Últimos pedidos")}${!enRep && S.portal === "admin" && S.ses.admin ? tab("tdisp", "Modo ruta") : ""}${enRep ? "" : tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("ent", "Entregados") + tab("total", "Total reparto") + tab("pagos", "Pago reparto extra") + tab("efe", "Pagos en efectivo") + tab("vac", "Vacaciones") + tab("buscar", "Buscar pedidos") + tab("comb", "Combustible")}${S.portal === "admin" && S.ses.admin ? tab("ranking", "Ranking") + tab("km", "Kilómetros recorridos") : ""}${enRep ? perfilTabBtn("rep-tab", "repartidor", S.repTab) + `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button>` : ""}</div>${enRep ? `<nav class="ad-barra rep-barra" data-main=".rep-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.repartidor)}${tabB("ultimos", "Últimos pedidos")}${tabB("tdisp", "Modo ruta")}${tabB("buscar", "Buscar pedidos")}${`<button type="button" class="pos-tab-salir" data-act="salir" data-k="repartidor" data-sin-oscuro="1"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span><span class="rep-tt">Salir</span></button>`}</nav><div id="rep-perfil">${S.repTab === "perfil" ? perfilHTML("repartidor") : ""}</div>` : ""}
   <div class="rep-top">
     <div id="tomar-seg" class="tomar-seg"></div>
     <div class="fecha-nav" role="group" aria-label="Fecha de entrega">
@@ -9528,7 +9549,7 @@ const TI = {
   boleta: TAB_SVG('<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>')
 };
 const TAB_ICO = {
-  "agua-tab": { pv: "tienda", pdped: "cal", agregar: "mas", stock: "cajas", pedidos: "baja", retiro: "baja", pdiaria: "barras", pago: "plata", pcapt: "persMas", insumos: "llave", ainv: "lista", acons: "listaMenos", belim: "basura", bidpend: "vuelta", sueldo: "plata", lavado: "lavar", lavpago: "plata", osm: "gota" },
+  "agua-tab": { pv: "tienda", ult: "boleta", pdped: "cal", agregar: "mas", stock: "cajas", pedidos: "baja", retiro: "baja", pdiaria: "barras", pago: "plata", pcapt: "persMas", insumos: "llave", ainv: "lista", acons: "listaMenos", belim: "basura", bidpend: "vuelta", sueldo: "plata", lavado: "lavar", lavpago: "plata", osm: "gota" },
   "papas-tab": { pv: "tienda", ult: "boleta", ped: "cal", pedloc: "tienda", mprod: "fabrica", prod: "mas", disp: "cajas", cped: "baja", hist: "barras", sacos: "plata", prv: "camion", ing: "entra", stock: "cajas", csac: "menos", merma: "baja", lav: "lavar", lavpago: "plata", piezas: "llave", pinv: "lista", pcons: "listaMenos", vac: "sol", sueldo: "plata" },
   "pv-adtab": { ing: "entra", ingreso: "mas", pedidos: "boleta", pagos: "plata" },
   "ad-vtab": { pag: "plata", ped: "cajas", vloc: "tienda", graf: "barras" },
@@ -9602,7 +9623,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Inventario producción"], ["retiro", "Retiro de producto"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Inventario insumos"], ["acons", "Consumo de insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Inventario producción"], ["retiro", "Retiro de producto"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Inventario insumos"], ["acons", "Consumo de insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
 
 function introAgua() {
   return `
@@ -10135,7 +10156,7 @@ function renderAguaPanel() {
   /* Osmosis inversa: ahora está dentro de Administrador › Local agua. */
   if (t === "osm") { el.innerHTML = `<div id="osm-panel"></div>`; subOsm(); asegurarAdmin(); renderOsm(); return; }
   if (t === "pv") { if (!el.querySelector(".pos-emb-agua")) { el.innerHTML = posAguaHTML("agua"); } else POS.loc = "agua"; asegurarAdmin(); renderPos(); return; }
-  el.innerHTML = t === "retiro" ? aguaRetiroHTML() : t === "belim" ? aguaBelimHTML() : t === "pdped" ? aguaPedDiaHTML() : t === "pcapt" ? aguaPagoCaptHTML() : t === "pdiaria" ? aguaProdDiaHTML() : t === "agregar" ? aguaAgregarHTML() : t === "stock" ? aguaStockHTML() : t === "pago" ? aguaPagoHTML() : t === "vacios" ? aguaVaciosHTML() : t === "lavado" ? lavHTML("bidones") : t === "lavpago" ? lavPagoHTML("bidones") : t === "bidpend" ? bidPendHTML() : t === "ventas" ? ventasLocalHTML() : t === "dstock" ? dspStockHTML() : t === "insumos" || t === "ainv" || t === "acons" ? insumosHTML() : t === "pedidos" ? aguaPedidosHTML() : t === "cvacios" ? aguaCVaciosHTML() : aguaSVaciosHTML();
+  el.innerHTML = t === "ult" ? aguaUltimosHTML() : t === "retiro" ? aguaRetiroHTML() : t === "belim" ? aguaBelimHTML() : t === "pdped" ? aguaPedDiaHTML() : t === "pcapt" ? aguaPagoCaptHTML() : t === "pdiaria" ? aguaProdDiaHTML() : t === "agregar" ? aguaAgregarHTML() : t === "stock" ? aguaStockHTML() : t === "pago" ? aguaPagoHTML() : t === "vacios" ? aguaVaciosHTML() : t === "lavado" ? lavHTML("bidones") : t === "lavpago" ? lavPagoHTML("bidones") : t === "bidpend" ? bidPendHTML() : t === "ventas" ? ventasLocalHTML() : t === "dstock" ? dspStockHTML() : t === "insumos" || t === "ainv" || t === "acons" ? insumosHTML() : t === "pedidos" ? aguaPedidosHTML() : t === "cvacios" ? aguaCVaciosHTML() : aguaSVaciosHTML();
   if (t === "agregar") barraAgua();
   if (t === "vacios") barraVac();
   if (t === "ventas") barraVL();
@@ -11062,11 +11083,13 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => { if (e.target && e.target.id === "pl-fecha" && e.target.value) { PP.plFecha = e.target.value; renderPapasPanel(); } });
 /* Local papas › Últimos pedidos: los pedidos con papas más nuevos (hasta 50), del más reciente al más antiguo, agrupados por el día en que llegaron. Sin precios ni forma de pago. */
-function papasUltimosHTML() {
-  const esPapa = i => PROD[i.id] && PROD[i.id].fam === "papa";
+/* Últimos pedidos (Local papas y Local agua): los 50 más recientes que traen productos de ese local, sin precios. */
+const aguaUltimosHTML = () => papasUltimosHTML("agua");
+function papasUltimosHTML(fam = "papa") {
+  const esPapa = i => PROD[i.id] && PROD[i.id].fam === fam;
   const ps = (S.pedidos || []).filter(p => !p.porAprobar && p.estado !== "cancelado" && items(p).some(esPapa)).sort((x, y) => (Number(y.creado) || 0) - (Number(x.creado) || 0)).slice(0, 50);
   if (!S.cargado) return vacio("Cargando pedidos…", "Un momento.");
-  if (!ps.length) return vacio("Aún no hay pedidos de papas", "Cuando llegue un pedido con papas aparecerá aquí.");
+  if (!ps.length) return fam === "agua" ? vacio("Aún no hay pedidos de agua", "Cuando llegue un pedido con agua aparecerá aquí.") : vacio("Aún no hay pedidos de papas", "Cuando llegue un pedido con papas aparecerá aquí.");
   const est = p => p.estado === "entregado" ? `<span class="pu-est ok">✓ Entregado</span>` : p.estado === "en_camino" ? `<span class="pu-est ruta">🚚 En ruta</span>` : `<span class="pu-est pend">Pendiente</span>`;
   const diaC = p => { const t = Number(p.creado) || 0; if (!t) return ""; const d = new Date(t), f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return f; };
   let ult = null, html = "";
@@ -11079,7 +11102,7 @@ function papasUltimosHTML() {
     html += `<article class="card pu-card${esPrio(p) ? " pu-prio" : ""}" data-id="${esc(p.id)}">
       <div class="pu-h"><b>${esc(p.nombre || p.clienteNombre || "Cliente")}</b>${est(p)}</div>
       <p class="pu-m">#${esc(codigo(p.id))}${hora ? ` · llegó ${esc(hora)}` : ""}${esPrio(p) ? " · ⚡ Prioridad" : ""}</p>
-      <ul class="pu-its">${its.map(i => `<li><b>${fmtN(Number(i.cant) || 0)}×</b> ${esc(PROD[i.id].nombre || i.nombre || "")}${PROD[i.id].medida ? ` <small>${esc(PROD[i.id].medida)}</small>` : ""}</li>`).join("")}${otros > 0 ? `<li class="muted">+ ${otros} producto${otros === 1 ? "" : "s"} de agua</li>` : ""}</ul>
+      <ul class="pu-its">${its.map(i => `<li><b>${fmtN(Number(i.cant) || 0)}×</b> ${esc(PROD[i.id].nombre || i.nombre || "")}${PROD[i.id].medida ? ` <small>${esc(PROD[i.id].medida)}</small>` : ""}</li>`).join("")}${otros > 0 ? `<li class="muted">+ ${otros} producto${otros === 1 ? "" : "s"} de ${fam === "agua" ? "papas" : "agua"}</li>` : ""}</ul>
       <p class="pu-m">📅 Entrega ${esc(fmtFecha(pcDia(p)))}${p.horario ? ` · ${esc(p.horario)}` : ""}${dir ? `<br>📍 ${esc(dir)}` : ""}${p.nota ? `<br>📝 ${esc(p.nota)}` : ""}</p>
     </article>`;
   }
@@ -17310,6 +17333,7 @@ function suscribir() {
     if (AG.tab === "agregar" && $("#agua-panel")) refrescarAgua();
     if (PP.tab === "disp" || PP.tab === "cped" || PP.tab === "mprod") refrescarPapas();
     if ((PP.tab === "ped" || PP.tab === "ult") && $("#papas-panel")) renderPapasPanel();
+    if (AG.tab === "ult" && $("#agua-panel")) renderAguaPanel();
     if (["admin", "agua", "repartidor"].includes(S.portal)) { subDsp(); reconciliarDsp(); }
     reconciliarVacDev(); reconciliarPagoFijo();
     if (AG.tab === "dstock" && $("#agua-panel") && !DSP.guardando) renderAguaPanel();
@@ -17527,6 +17551,7 @@ document.addEventListener("click", e => {
     const q = Math.max(0, Math.min(99, (S.carrito[id] || 0) + (a === "mas" ? 1 : -1)));
     if (q) S.carrito[id] = q; else delete S.carrito[id];
     updateCarritoUI();
+    if (b.closest(".wz-todos")) { const t = $("#cpw-p1"); if (t) t.innerHTML = cpwPaso1HTML(); } /* Lista «Todos los productos»: actualiza cantidades y «Continuar con mi pedido» */
   } else if (a === "cli-cat" && cpwOn()) {
     /* En pasos: el ícono de una categoría abre «Elige tus productos» de su tipo (agua o papas). */
     const c = CATALOGO.find(x => x.key === b.dataset.k); cambiarCliTab("nuevo");
@@ -18164,6 +18189,7 @@ document.addEventListener("click", e => {
     const el = $("#catalogo"); if (el) el.scrollIntoView({ block: "start" });
   } else if (a === "quitar-prod" || a === "mostrar-prod") cambiarOculto(id, a === "quitar-prod");
   else if (a === "fav") cambiarFav(id);
+  else if (a === "cpw-todos") { CPW.todos = !CPW.todos; const t = $("#cpw-p1"); if (t) { t.innerHTML = cpwPaso1HTML(); if (CPW.todos) { const l = t.querySelector(".wz-todos-b"); if (l) l.scrollIntoView({ block: "start", behavior: "smooth" }); } } }
   else if (a === "cpw-vista") { try { localStorage.setItem(CPW_VISTA_LS, b.dataset.v === "car" ? "car" : "grid"); } catch (_) {} const t = $("#cpw-p1"); if (t) { t.innerHTML = cpwPaso1HTML(); const c = t.querySelector(".wz-car"); if (c) cpwCarPuntos(c); } }
   else if (a === "cpw-car") { const c = b.closest(".wz-car-w") && b.closest(".wz-car-w").querySelector(".wz-car"); if (c) cpwCarMover(c, Number(b.dataset.d) || 1); }
   else if (a === "compartir") compartirProd(id);
@@ -20953,7 +20979,8 @@ function adtPedido(pid, pan) {
   }
   /* Local agua y Local papas: el detalle del pedido (sin precios) dentro de la misma ventana. */
   /* Desde la pantalla de bloqueo o una notificación del teléfono (sin panel abierto): se abre el panel de notificaciones con la ficha de ese pedido. */
-  if (!pan && (P === "agua" || P === "papas")) { try { adtAbrir("noti"); } catch (_) {} pan = document.getElementById("adt-pan"); }
+  if (P === "agua") { adtCerrar(); adtUltIr("agua", pid); return true; } /* Local agua: tocar un pedido nuevo lleva directo a Últimos pedidos */
+  if (!pan && P === "papas") { try { adtAbrir("noti"); } catch (_) {} pan = document.getElementById("adt-pan"); }
   const i = pan && pan.querySelector(".adt-pan-in"); if (!i) return false;
   const est = { pendiente: "🧾 Pendiente", en_camino: "🛵 En camino", entregado: "✅ Entregado", cancelado: "✖ Cancelado" }[p.estado] || p.estado || "";
   ADT.ficha = pid; pan.dataset.h = "ficha";
@@ -20966,6 +20993,11 @@ function adtPedido(pid, pan) {
     ${p.repartidorNombre ? `<p class="muted-s">Repartidor: ${esc(p.repartidorNombre)}</p>` : ""}</article>
     ${P === "papas" ? `<button type="button" class="btn suave adt-f-ir" data-adt-ult="${esc(p.id)}">Ir a Últimos pedidos</button>` : `<button type="button" class="btn suave adt-f-ir" data-adt-ir="ped">Ir a Pedidos diarios</button>`}`;
   return true;
+}
+/* Abre «Últimos pedidos» del local y resalta ese pedido. */
+function adtUltIr(loc, pid) {
+  adtClic(loc === "agua" ? "agua-tab" : "papas-tab", { t: "ult" });
+  if (pid) setTimeout(() => { const el = document.querySelector(`#${loc === "agua" ? "agua" : "papas"}-panel .pu-card[data-id="${CSS.escape(pid)}"]`); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("ped-recien"); setTimeout(() => el.classList.remove("ped-recien"), 5000); } }, 350);
 }
 function adtIrA(dest) {
   const P = S.portal;
@@ -21006,7 +21038,7 @@ document.addEventListener("click", e => {
   if (t.closest("[data-adt-volver]")) { const i = pan.querySelector(".adt-pan-in"); if (i) { delete pan.dataset.h; i.innerHTML = adtNotiHTML(); ADT.ficha = ""; } return; }
   /* Local papas: «Ir a Últimos pedidos» abre la lista y resalta ese pedido. */
   if (t.closest("[data-adt-reg]")) { adtCerrar(); adtIr("reg"); return; }
-  const iu = t.closest("[data-adt-ult]"); if (iu) { const pid = iu.dataset.adtUlt; adtCerrar(); adtClic("papas-tab", { t: "ult" }); setTimeout(() => { const el = document.querySelector(`#papas-panel .pu-card[data-id="${CSS.escape(pid)}"]`); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("ped-recien"); setTimeout(() => el.classList.remove("ped-recien"), 5000); } }, 350); return; }
+  const iu = t.closest("[data-adt-ult]"); if (iu) { adtCerrar(); adtUltIr("papas", iu.dataset.adtUlt); return; }
   const ir = t.closest("[data-adt-ir]"); if (ir) { const l = ir.dataset.adtIr, pid = ir.dataset.adtPid; if (pid && adtPedido(pid, pan)) return; adtCerrar(); adtIrA(l); return; }
   if (t.closest("[data-adt-inst]")) { adtCerrar(); instMostrar(true); return; }
   if (t.closest("[data-adt-pin]")) { adtCerrar(); pinConfig(); return; }
