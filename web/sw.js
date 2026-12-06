@@ -10,13 +10,15 @@ self.addEventListener("push", e => {
   const op = {
     body: d.cuerpo || "",
     icon: d.icono || "/icono-192.png",
-    badge: d.badge || "/favicon-32.png",
+    badge: d.badge || "/badge-96.png",
     tag: d.tag || undefined,
     renotify: !!d.tag,
     data: { url: d.url || "/", acciones: Object.fromEntries(acciones.map(a => [a.id, a.url])) },
   };
   if (acciones.length) op.actions = acciones.map(a => ({ action: a.id, title: a.titulo }));
-  if (d.vibrar) op.vibrate = d.vibrar;
+  /* Con vibración y sonido el teléfono la muestra como aviso emergente arriba de la pantalla (en el escritorio o dentro de otra app). */
+  op.vibrate = d.vibrar || [200, 100, 200];
+  op.silent = false;
   if (d.fijo) op.requireInteraction = true;
   if (d.cuando) op.timestamp = d.cuando;
   e.waitUntil(self.registration.showNotification(d.titulo || "100% Natural", op));
