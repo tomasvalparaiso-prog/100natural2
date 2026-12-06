@@ -2437,11 +2437,9 @@ body[data-portal="cliente"] #catalogo .cat > .cat-h.cat-h,body[data-portal="cfd"
 .wz-dots li.ok{background:var(--accent)}
 .wz-dots li.act{width:22px;background:var(--accent)}
 .wz-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.wz-todos-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 0;min-height:52px;border-radius:16px;border:1.5px dashed var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:800;font-size:1rem;cursor:pointer}.wz-todos-b[aria-expanded=true]{border-style:solid;border-color:var(--accent,#16a34a)}.wz-todos-fl{color:var(--muted)}
-.wz-todos{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}.wz-tg{padding:10px 14px 6px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--bg,transparent);border-top:1px solid var(--line)}.wz-tg:first-child{border-top:0}
-.wz-tp{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.wz-tp.on{background:rgba(34,197,94,.08)}.wz-tp-t{flex:1;min-width:0;display:grid}.wz-tp-t b{font-size:.95rem}.wz-tp-t small{color:var(--muted);font-size:.8rem}
-.wz-tp.no{opacity:.5}.wz-tp.no .wz-tp-t small{color:#dc2626;font-weight:700}.wz-tp-no{font-size:1.1rem}
-.wz-tp-s{display:flex;align-items:center;gap:6px}.wz-tp-s button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:800;line-height:1}.wz-tp-s button[data-act=mas]{background:#16a34a;border-color:#16a34a;color:#fff}.wz-tp-s button:disabled{opacity:.35}.wz-tp-s output{min-width:22px;text-align:center;font-weight:800}
+.wzt{margin-top:22px}.wzt-h{font-size:1.2rem;font-weight:900;margin:0 0 4px}.wzt-l{display:grid;gap:14px}.wzt-l>.afp-slide{width:100%;flex:none;scale:none;transform:none!important;opacity:1!important}.wzt-cat{margin:10px 2px -4px;font-size:.8rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.wzt-no{filter:grayscale(1);opacity:.55;cursor:not-allowed}.wzt-nd{position:absolute;left:50%;bottom:18px;translate:-50% 0;padding:8px 16px;border-radius:99px;background:rgba(15,23,42,.85);color:#fff;font-weight:800;font-size:.95rem}
+.wzt-sin{display:grid;place-items:center;align-content:center;gap:8px;min-height:180px;padding:24px 16px 60px;border-radius:inherit;background:var(--surface);border:1px solid var(--line);text-align:center}.wzt-sin span{font-size:3.2rem;line-height:1}.wzt-sin b{font-size:1.05rem}.wzt-pr{position:absolute;top:12px;right:12px;padding:4px 10px;border-radius:99px;background:#16a34a;color:#fff;font-weight:800}
 .wz-tile.wz-fav{grid-column:1/-1;min-height:96px;border-color:#e11d48;background:linear-gradient(135deg,#fff1f2,#ffe4e6);color:#881337}.wz-tile.wz-fav .wz-e{font-size:1.9rem}.wz-tile.wz-fav small{color:#9f1239}
 .fav-h{display:inline-grid;place-items:center;width:34px;height:34px;margin:-6px 0 -6px 6px;padding:0;border:0;border-radius:50%;background:transparent;color:#e11d48;cursor:pointer;vertical-align:middle;-webkit-tap-highlight-color:transparent}
 .fav-h svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}.fav-h.on svg{fill:currentColor}
@@ -5033,20 +5031,24 @@ function cpwPaso1HTML() {
   const clon = h => h.replace('<button type="button"', '<button type="button" data-clon tabindex="-1" aria-hidden="true"');
   const tl = car ? tiles.match(/<button type="button" class="wz-tile[\s\S]*?<\/button>/g) || [] : [];
   const sw = `<div class="wz-vista" role="group" aria-label="Ver productos como"><button type="button" data-act="cpw-vista" data-v="grid" aria-pressed="${!car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Cuadrícula</button><button type="button" data-act="cpw-vista" data-v="car" aria-pressed="${car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2.5 7v10M21.5 7v10"/></svg>Carrusel</button></div>`;
-  return `${car ? `<div class="wz-car-w"><button type="button" class="wz-car-fl izq" data-act="cpw-car" data-d="-1" aria-label="Anterior">‹</button><div class="wz-tiles wz-car" role="group" aria-label="Tipo de producto" tabindex="0">${tl.length > 1 ? clon(tl[tl.length - 1]) + tiles + clon(tl[0]) : tiles}</div><button type="button" class="wz-car-fl der" data-act="cpw-car" data-d="1" aria-label="Siguiente">›</button></div><div class="wz-car-pts" aria-hidden="true">${Array.from({ length: nT }, (_, i) => `<span${i === 0 ? ' class="on"' : ""}></span>`).join("")}</div>` : `<div class="wz-tiles" role="group" aria-label="Tipo de producto">${tiles}</div>`}${cpwTodosHTML()}
-    ${lista.length ? `<div class="wz-cont"><span>Tu pedido: <b>${esc(cuentaTxt(lista))}</b></span><button type="button" class="btn primario" data-act="cpw-ir" data-p="3">Continuar con mi pedido ›</button></div>` : ""}${sw}`;
+  return `${car ? `<div class="wz-car-w"><button type="button" class="wz-car-fl izq" data-act="cpw-car" data-d="-1" aria-label="Anterior">‹</button><div class="wz-tiles wz-car" role="group" aria-label="Tipo de producto" tabindex="0">${tl.length > 1 ? clon(tl[tl.length - 1]) + tiles + clon(tl[0]) : tiles}</div><button type="button" class="wz-car-fl der" data-act="cpw-car" data-d="1" aria-label="Siguiente">›</button></div><div class="wz-car-pts" aria-hidden="true">${Array.from({ length: nT }, (_, i) => `<span${i === 0 ? ' class="on"' : ""}></span>`).join("")}</div>` : `<div class="wz-tiles" role="group" aria-label="Tipo de producto">${tiles}</div>`}
+    <div id="cpw-cont">${cpwContHTML()}</div>${sw}${cpwTodosHTML()}`;
 }
-/* «Todos los productos»: lista desplegable con todo el catálogo. Los disponibles se pueden agregar; los que no lo están se ven en gris y no se pueden elegir. */
-CPW.todos = false;
+function cpwContHTML() {
+  const lista = carritoLista();
+  return `${lista.length ? `<div class="wz-cont"><span>Tu pedido: <b>${esc(cuentaTxt(lista))}</b></span><button type="button" class="btn primario" data-act="cpw-ir" data-p="3">Continuar con mi pedido ›</button></div>` : ""}`;
+}
+/* «Todos los productos»: al final de «¿Qué quieres pedir?», todos los productos juntos en una sola lista hacia abajo, con las mismas fotos de siempre.
+   Los disponibles se agregan tocando la foto; los que no están disponibles se ven en gris y no se pueden elegir. */
 function cpwTodosHTML() {
-  const oc = new Set(ocultos()), vp = verPrecios();
-  const btn = `<button type="button" class="wz-todos-b" data-act="cpw-todos" aria-expanded="${CPW.todos}"><span aria-hidden="true">📋</span> Todos los productos <span class="wz-todos-fl" aria-hidden="true">${CPW.todos ? "▴" : "▾"}</span></button>`;
-  if (!CPW.todos) return btn;
-  const grupos = CATALOGO.map(c => { const fil = c.items.map(([id]) => PROD[id]).filter(Boolean).map(p => {
-    const disp = !PROX_IDS.has(p.id) && !oc.has(p.id), q = S.carrito[p.id] || 0, nom = esc(etiqueta(p));
-    return `<li class="wz-tp${disp ? "" : " no"}${q ? " on" : ""}"><div class="wz-tp-t"><b>${nom}</b><small>${disp ? (vp ? clp(precioMio(p.id)) : "Disponible") : "No disponible"}</small></div>${disp ? `<div class="wz-tp-s"><button type="button" data-act="menos" data-id="${p.id}" aria-label="Quitar ${nom}" ${q ? "" : "disabled"}>−</button><output>${q}</output><button type="button" data-act="mas" data-id="${p.id}" aria-label="Agregar ${nom}">+</button></div>` : `<span class="wz-tp-no">🚫</span>`}</li>`; }).join("");
-    return fil ? `<li class="wz-tg">${esc(c.titulo.replace(/<[^>]*>/g, ""))}</li>${fil}` : ""; }).join("");
-  return `${btn}<ul class="wz-todos" aria-label="Todos los productos">${grupos}</ul>`;
+  const vp = verPrecios(), part = cliParticular();
+  const fichas = CATALOGO.map(c => { const fs = c.items.map(([id]) => PROD[id]).filter(Boolean).map(p => {
+    const id = p.id, disp = !PROX_IDS.has(id), q = S.carrito[id] || 0, n = esc(etiqueta(p)), foto = Object.values(AFP_CATS).some(xs => xs.includes(id));
+    const img = foto ? `<div class="afp-img" style="background-image:var(--afp${part && AFP_PART.has(id) ? "P" : ""}-${id})"></div>` : `<div class="wzt-sin"><span aria-hidden="true">${/bebida/i.test(p.nombre) ? "🥤" : (CPW_PROX.find(g => g[5].includes(c.key)) || [, "🛒"])[1]}</span><b>${n}</b></div>`;
+    if (!disp) return `<div class="afi-slide afp-slide wzt-no" aria-label="${n}: no disponible">${img}<span class="wzt-nd">No disponible</span></div>`;
+    return `<button type="button" class="afi-slide afp-slide" data-act="mas" data-id="${id}" aria-label="${n}${vp ? ", " + clp(precioMio(id)) : ""}. Toca para agregar 1 a tu pedido">${img}${foto ? "" : vp ? `<span class="wzt-pr">${clp(precioMio(id))}</span>` : ""}${favBtnHTML(id, true)}<span class="afp-add" aria-hidden="true">＋ Agregar</span><span class="afp-qw" data-afqw="${id}" ${q ? "" : "hidden"}><span class="afp-menos" role="button" tabindex="0" data-act="menos" data-id="${id}" aria-label="Quitar 1 ${n}">−</span><output class="afp-q" data-afq="${id}">${qFotoTxt(id, q, "en tu pedido")}</output></span></button>`; }).join("");
+    return fs ? `<h3 class="wzt-cat">${esc(c.titulo.replace(/<[^>]*>/g, ""))}</h3>${fs}` : ""; }).join("");
+  return `<section class="wzt" aria-label="Todos los productos"><h2 class="wzt-h">🛒 Todos los productos</h2><div class="wzt-l">${fichas}</div></section>`;
 }
 function cpwNav2HTML() {
   if (CPW.grupo === "fav") return ""; /* Mis favoritos: solo la ventanita con «Sacar» y «Siguiente» */
@@ -17551,7 +17553,7 @@ document.addEventListener("click", e => {
     const q = Math.max(0, Math.min(99, (S.carrito[id] || 0) + (a === "mas" ? 1 : -1)));
     if (q) S.carrito[id] = q; else delete S.carrito[id];
     updateCarritoUI();
-    if (b.closest(".wz-todos")) { const t = $("#cpw-p1"); if (t) t.innerHTML = cpwPaso1HTML(); } /* Lista «Todos los productos»: actualiza cantidades y «Continuar con mi pedido» */
+    { const cc = $("#cpw-cont"); if (cc) cc.innerHTML = cpwContHTML(); } /* Paso 1: «Continuar con mi pedido» al agregar desde «Todos los productos» */
   } else if (a === "cli-cat" && cpwOn()) {
     /* En pasos: el ícono de una categoría abre «Elige tus productos» de su tipo (agua o papas). */
     const c = CATALOGO.find(x => x.key === b.dataset.k); cambiarCliTab("nuevo");
@@ -18189,7 +18191,6 @@ document.addEventListener("click", e => {
     const el = $("#catalogo"); if (el) el.scrollIntoView({ block: "start" });
   } else if (a === "quitar-prod" || a === "mostrar-prod") cambiarOculto(id, a === "quitar-prod");
   else if (a === "fav") cambiarFav(id);
-  else if (a === "cpw-todos") { CPW.todos = !CPW.todos; const t = $("#cpw-p1"); if (t) { t.innerHTML = cpwPaso1HTML(); if (CPW.todos) { const l = t.querySelector(".wz-todos-b"); if (l) l.scrollIntoView({ block: "start", behavior: "smooth" }); } } }
   else if (a === "cpw-vista") { try { localStorage.setItem(CPW_VISTA_LS, b.dataset.v === "car" ? "car" : "grid"); } catch (_) {} const t = $("#cpw-p1"); if (t) { t.innerHTML = cpwPaso1HTML(); const c = t.querySelector(".wz-car"); if (c) cpwCarPuntos(c); } }
   else if (a === "cpw-car") { const c = b.closest(".wz-car-w") && b.closest(".wz-car-w").querySelector(".wz-car"); if (c) cpwCarMover(c, Number(b.dataset.d) || 1); }
   else if (a === "compartir") compartirProd(id);
