@@ -22120,7 +22120,7 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
     if (y < 40) { acum = 0; poner(false); return; }
     if (Math.sign(dy) !== Math.sign(acum)) acum = 0;
     acum += dy;
-    if (acum > 24) poner(true); else if (acum < -24) poner(false);
+    if (acum < -24) poner(false); /* La barra inferior queda fija: ya no se esconde al bajar (mantiene su aspecto flotante). */
   }, { passive: true });
   let ty = null;
   addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
