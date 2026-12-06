@@ -10,7 +10,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const q = (new URL(req.url).searchParams.get("q") || "").trim().slice(0, 80);
   if (q.length < 2) return json({ items: [] });
-  const key = Deno.env.get("YT_KEY");
+  /* La clave pegada puede traer espacios o comillas: se limpian. */
+  const key = String(Deno.env.get("YT_KEY") || "").replace(/[\s"'`]/g, "");
   if (!key) return json({ error: "sin_clave", items: [] });
   const k = q.toLowerCase(), c = cache.get(k);
   if (c && Date.now() - c.t < 6 * 3600e3) return json(c.d);
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
   try {
     const r = await fetch(u);
     const j = await r.json();
-    if (!r.ok) return json({ error: j?.error?.errors?.[0]?.reason === "quotaExceeded" ? "cuota" : "youtube", items: [] });
+    if (!r.ok) { const why = String(j?.error?.errors?.[0]?.reason || j?.error?.status || r.status); console.warn("youtube", r.status, why, j?.error?.message); return json({ error: why === "quotaExceeded" ? "cuota" : "youtube", motivo: why, items: [] }); }
     const d = { items: (j.items || []).filter((x: any) => x?.id?.videoId).map((x: any) => ({ id: x.id.videoId, t: deco(x.snippet?.title), c: deco(x.snippet?.channelTitle), img: x.snippet?.thumbnails?.medium?.url || x.snippet?.thumbnails?.default?.url || "" })) };
     cache.set(k, { t: Date.now(), d });
     if (cache.size > 300) cache.delete(cache.keys().next().value!);
