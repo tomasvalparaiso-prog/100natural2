@@ -22090,7 +22090,8 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
 .rad-fav{flex:none;width:40px;height:40px;border:0;background:none;color:#f59e0b;font-size:1.3rem;cursor:pointer;border-radius:50%}
 .rad-msg{padding:24px 16px;text-align:center;color:var(--muted)}
 .rad-auto{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.85rem;opacity:.95}.rad-auto input{width:18px;height:18px;accent-color:#fff}
-.rad-tabs button{font-size:.82rem;padding:0 6px}
+.rad-tabs button{font-size:.82rem;padding:0 6px}.rad-tabs{flex-wrap:wrap}.rad-tabs button{flex:1 1 30%}.yt-ic{width:64px!important;height:42px!important}
+#yt-mini{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:61;width:200px;border-radius:14px;overflow:hidden;background:#111;color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}#yt-mini[hidden]{display:none}.ytm-v{width:200px;height:113px}.ytm-v iframe{display:block}.ytm-b{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 8px}.ytm-t{flex:1;min-width:0;font-size:.72rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ytm-b button{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:.8rem;cursor:pointer}html:has(#rad-pan:not([hidden])) #yt-mini{z-index:1006;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}html:has(#yt-mini:not([hidden])) #rad-pan .rad-box{max-height:calc(100vh - 180px - env(safe-area-inset-top,0px))}
 </style>
 <script>
 /* ===== Radio: escuchar radios en vivo dentro de 100% Natural (todos los usuarios).
@@ -22108,6 +22109,47 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   if (cfg.auto === undefined) cfg.auto = true;
   const R = { tab: "cl", q: "", lista: {}, cargando: false, err: "", actual: cfg.ult, estado: "parado" };
   const audio = new Audio(); audio.preload = "none"; audio.volume = cfg.vol;
+  /* ---------- Artistas (YouTube): buscar un artista y escuchar sus canciones completas mientras se navega ---------- */
+  const MUS_URL = "https://zfbytqxlyuhqgrplgbre.supabase.co/functions/v1/musica";
+  const Y = { q: cfg.yq || "", items: [], cargando: false, err: "", i: -1, cur: null, estado: "parado", player: null, listo: false };
+  R.fuente = "radio";
+  let ytApi = null;
+  const ytCargarApi = () => ytApi || (ytApi = new Promise(res => { if (window.YT && window.YT.Player) return res(); const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { try { prev && prev(); } catch (_) {} res(); }; const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc); }));
+  function ytMini() {
+    let m = document.getElementById("yt-mini"); if (m) return m;
+    m = document.createElement("div"); m.id = "yt-mini"; m.hidden = true;
+    m.innerHTML = `<div class="ytm-v"><div id="yt-frame"></div></div><div class="ytm-b"><span class="ytm-t"></span><button type="button" data-ytm="ant" aria-label="Anterior">⏮</button><button type="button" data-ytm="sig" aria-label="Siguiente">⏭</button><button type="button" data-ytm="x" aria-label="Cerrar">✕</button></div>`;
+    document.body.appendChild(m);
+    m.addEventListener("click", e => { const b = e.target.closest("[data-ytm]"); if (!b) return; const a = b.dataset.ytm; if (a === "x") ytParar(); else if (a === "sig") ytIr(Y.i + 1); else if (a === "ant") ytIr(Y.i - 1); });
+    return m;
+  }
+  async function ytTocar(i) {
+    const v = Y.items[i]; if (!v) return;
+    if (R.estado !== "parado") { audio.pause(); R.estado = "parado"; }
+    R.fuente = "yt"; Y.i = i; Y.cur = v; Y.estado = "cargando";
+    const m = ytMini(); m.hidden = false; m.querySelector(".ytm-t").textContent = v.t;
+    pintar(); pintarBtn();
+    await ytCargarApi();
+    if (!Y.player) {
+      Y.player = new YT.Player("yt-frame", { width: "200", height: "113", videoId: v.id, host: "https://www.youtube-nocookie.com", playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        events: { onReady: e => { Y.listo = true; try { e.target.setVolume(Math.round(audio.volume * 100)); e.target.playVideo(); } catch (_) {} },
+          onStateChange: e => { const st = e.data; if (st === 1) Y.estado = "sonando"; else if (st === 2) Y.estado = "pausa"; else if (st === 3) Y.estado = "cargando"; else if (st === 0) { Y.estado = "parado"; ytIr(Y.i + 1, true); return; } pintar(); pintarBtn(); },
+          onError: () => { toast("Esta canción no se puede reproducir aquí. Pasamos a la siguiente."); ytIr(Y.i + 1, true); } } });
+    } else if (Y.listo) { Y.player.loadVideoById(v.id); }
+    if ("mediaSession" in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: v.t, artist: v.c, artwork: v.img ? [{ src: v.img }] : [] }); } catch (_) {}
+  }
+  function ytIr(i, auto) { if (!Y.items.length) return; if (i >= Y.items.length) { if (auto) { Y.estado = "parado"; pintar(); pintarBtn(); return; } i = 0; } if (i < 0) i = Y.items.length - 1; ytTocar(i); }
+  function ytPausaToggle() { if (!Y.player || !Y.listo) return; if (Y.estado === "sonando") Y.player.pauseVideo(); else Y.player.playVideo(); }
+  function ytParar() { try { Y.player && Y.listo && Y.player.stopVideo(); } catch (_) {} Y.estado = "parado"; const m = document.getElementById("yt-mini"); if (m) m.hidden = true; if (R.fuente === "yt") R.fuente = "radio"; pintar(); pintarBtn(); }
+  async function ytBuscar(q) {
+    Y.cargando = true; Y.err = ""; pintar();
+    try {
+      const r = await fetch(MUS_URL + "?q=" + encodeURIComponent(q)), j = await r.json();
+      if (q !== Y.q.trim()) return;
+      Y.items = j.items || []; Y.err = j.error === "sin_clave" ? "El buscador de artistas aún no está activado (falta la clave de YouTube)." : j.error === "cuota" ? "Se alcanzó el límite de búsquedas de hoy. Vuelve a intentar mañana." : j.error ? "No se pudo buscar ahora. Intenta de nuevo." : "";
+    } catch (_) { Y.err = "No se pudo buscar. Revisa tu conexión."; }
+    Y.cargando = false; pintar();
+  }
 
   const btn = document.createElement("button"); btn.type = "button"; btn.id = "rad-btn"; btn.hidden = true; btn.setAttribute("aria-label", "Radio");
   const pan = document.createElement("div"); pan.id = "rad-pan"; pan.hidden = true;
@@ -22116,8 +22158,8 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   const sesion = () => { const S = window.S; return !!(S && S.ses && S.portal && S.ses[S.portal]); };
   const esCliente = () => { const S = window.S; return !!(S && S.portal === "cliente" && S.ses && S.ses.cliente); };
   function pintarBtn() {
-    btn.hidden = !sesion() && R.estado === "parado";
-    const on = R.estado === "sonando";
+    btn.hidden = !sesion() && R.estado === "parado" && Y.estado === "parado";
+    const on = R.estado === "sonando" || Y.estado === "sonando";
     btn.classList.toggle("on", on);
     btn.innerHTML = on ? `<span class="rad-eq" aria-hidden="true"><i></i><i></i><i></i></span>` : `<span aria-hidden="true">🎵</span>`;
     btn.setAttribute("aria-label", on && R.actual ? `Radio: sonando ${R.actual.name}` : "Radio");
@@ -22152,6 +22194,7 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   /* ---------- Reproducción ---------- */
   function tocar(st) {
     if (!st || !st.url) return;
+    if (R.fuente === "yt") ytParar();
     R.actual = st; cfg.ult = st; cfg.rec = [st, ...cfg.rec.filter(x => x.id !== st.id)].slice(0, 15); guardar();
     R.estado = "cargando"; audio.src = st.url; audio.load();
     audio.play().catch(() => { if (R.actual === st) { R.estado = "parado"; pintar(); pintarBtn(); toast("No se pudo reproducir esta radio. Prueba con otra."); } });
@@ -22173,24 +22216,26 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   }
   function pintar() {
     if (pan.hidden) return;
-    const a = R.actual, xs = listaActual();
-    const foco = document.activeElement && document.activeElement.id === "rad-q" ? document.activeElement.selectionStart : null;
-    const listaH = R.cargando && !xs.length ? `<li class="rad-msg">Cargando radios…</li>` : R.err && !xs.length ? `<li class="rad-msg">${esc(R.err)}</li>`
+    const yt = R.fuente === "yt" && Y.cur, a = yt ? { name: Y.cur.t, logo: Y.cur.img } : R.actual, xs = listaActual(), est = yt ? (Y.estado === "pausa" ? "parado" : Y.estado) : R.estado;
+    const foco = document.activeElement && (document.activeElement.id === "rad-q" || document.activeElement.id === "rad-yq") ? document.activeElement.selectionStart : null;
+    const listaH = R.tab === "yt" ? (Y.cargando && !Y.items.length ? `<li class="rad-msg">Buscando…</li>` : Y.err ? `<li class="rad-msg">${esc(Y.err)}</li>` : !Y.items.length ? `<li class="rad-msg">${Y.q.trim().length < 2 ? "Escribe un artista o una canción (por ejemplo: Los Prisioneros, Mon Laferte, Soda Stereo)." : "No encontramos canciones."}</li>` : Y.items.map((v, i) => `<li class="rad-it${R.fuente === "yt" && Y.i === i ? " act" : ""}"><button type="button" class="rad-sel" data-rad="yt" data-i="${i}"><span class="rad-ic yt-ic" style="background-image:url('${esc(v.img)}')" aria-hidden="true"></span><span class="rad-tx"><b>${esc(v.t)}</b><small>${R.fuente === "yt" && Y.i === i ? (Y.estado === "sonando" ? "🔊 Sonando · " : Y.estado === "cargando" ? "Cargando… · " : "") : ""}${esc(v.c)}</small></span></button></li>`).join(""))
+      : R.cargando && !xs.length ? `<li class="rad-msg">Cargando radios…</li>` : R.err && !xs.length ? `<li class="rad-msg">${esc(R.err)}</li>`
+
       : !xs.length ? `<li class="rad-msg">${R.tab === "fav" ? "Aún no tienes radios guardadas. Toca ☆ en una radio para guardarla aquí." : R.tab === "rec" ? "Aquí aparecerán las radios que escuches." : R.tab === "q" ? (R.q.trim().length < 2 ? "Escribe el nombre de una radio (por ejemplo: Cooperativa, Futuro, Romántica)." : "No encontramos radios con ese nombre.") : "No hay radios para mostrar."}</li>` : xs.map(itemHTML).join("");
     /* Mientras escribe en el buscador solo se cambia la lista, para no cerrar el teclado. */
     const ul = pan.querySelector(".rad-lista");
-    if (foco != null && ul && R.tab === "q") { ul.innerHTML = listaH; return; }
+    if (foco != null && ul && (R.tab === "q" || R.tab === "yt")) { ul.innerHTML = listaH; return; }
     pan.innerHTML = `<div class="rad-box" role="dialog" aria-modal="true" aria-label="Radio">
       <div class="rad-top"><b>🎵 Mi música</b><button type="button" class="rad-x" data-rad="cerrar" aria-label="Cerrar">✕</button></div>
       <div class="rad-now"><span class="rad-logo" ${a && a.logo ? `style="background-image:url('${esc(a.logo)}')"` : ""} aria-hidden="true">${a && a.logo ? "" : "📻"}</span>
-        <span style="min-width:0"><b>${a ? esc(a.name) : "Elige una radio"}</b><small>${R.estado === "sonando" ? "🔴 En vivo" : R.estado === "cargando" ? "Conectando…" : a ? "En pausa" : "Toca una radio de la lista"}</small></span>
-        <button type="button" class="rad-play" data-rad="play" aria-label="${R.estado === "parado" ? "Reproducir" : "Pausar"}" ${a ? "" : "disabled"}>${R.estado === "parado" ? "▶" : R.estado === "cargando" ? "⏳" : "⏸"}</button>
+        <span style="min-width:0"><b>${a ? esc(a.name) : "Elige una radio"}</b><small>${est === "sonando" ? (yt ? "🎤 " + esc(Y.cur.c) : "🔴 En vivo") : est === "cargando" ? "Conectando…" : a ? "En pausa" : "Toca una radio de la lista"}</small></span>
+        <button type="button" class="rad-play" data-rad="play" aria-label="${est === "parado" ? "Reproducir" : "Pausar"}" ${a ? "" : "disabled"}>${est === "parado" ? "▶" : est === "cargando" ? "⏳" : "⏸"}</button>
         <label class="rad-vol"><span aria-hidden="true">🔈</span><input type="range" id="rad-vol" min="0" max="1" step="0.05" value="${audio.volume}" aria-label="Volumen"><span aria-hidden="true">🔊</span></label>
         ${esCliente() ? `<label class="rad-auto"><input type="checkbox" id="rad-auto" ${cfg.auto ? "checked" : ""}> Sonar mi última radio al entrar</label>` : ""}</div>
-      <div class="rad-tabs" role="group" aria-label="Lista de radios"><button type="button" data-rad="tab" data-t="cl" aria-pressed="${R.tab === "cl"}">🇨🇱 Chile</button><button type="button" data-rad="tab" data-t="fav" aria-pressed="${R.tab === "fav"}">★ Mis radios</button><button type="button" data-rad="tab" data-t="rec" aria-pressed="${R.tab === "rec"}">🕘 Recientes</button><button type="button" data-rad="tab" data-t="q" aria-pressed="${R.tab === "q"}">🔎 Buscar</button></div>
-      ${R.tab === "q" ? `<div class="rad-buscar"><input type="search" id="rad-q" placeholder="Nombre de la radio" value="${esc(R.q)}" autocomplete="off"></div>` : ""}
+      <div class="rad-tabs" role="group" aria-label="Lista de radios"><button type="button" data-rad="tab" data-t="cl" aria-pressed="${R.tab === "cl"}">🇨🇱 Chile</button><button type="button" data-rad="tab" data-t="fav" aria-pressed="${R.tab === "fav"}">★ Mis radios</button><button type="button" data-rad="tab" data-t="rec" aria-pressed="${R.tab === "rec"}">🕘 Recientes</button><button type="button" data-rad="tab" data-t="q" aria-pressed="${R.tab === "q"}">🔎 Radios</button><button type="button" data-rad="tab" data-t="yt" aria-pressed="${R.tab === "yt"}">🎤 Artistas</button></div>
+      ${R.tab === "q" ? `<div class="rad-buscar"><input type="search" id="rad-q" placeholder="Nombre de la radio" value="${esc(R.q)}" autocomplete="off"></div>` : ""}${R.tab === "yt" ? `<div class="rad-buscar"><input type="search" id="rad-yq" placeholder="Artista o canción" value="${esc(Y.q)}" autocomplete="off" enterkeyhint="search"></div>` : ""}
       <ul class="rad-lista">${listaH}</ul></div>`;
-    if (foco != null) { const q = document.getElementById("rad-q"); if (q) { q.focus(); try { q.setSelectionRange(foco, foco); } catch (_) {} } }
+    if (foco != null) { const q = document.getElementById(R.tab === "yt" ? "rad-yq" : "rad-q"); if (q) { q.focus(); try { q.setSelectionRange(foco, foco); } catch (_) {} } }
   }
   function abrir() { pan.hidden = false; pintar(); if (R.tab === "cl") cargar("cl", rutaCL); }
   function cerrar() { pan.hidden = true; pintarBtn(); }
@@ -22202,15 +22247,17 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     const b = e.target.closest("[data-rad]"); if (!b) return;
     const a = b.dataset.rad;
     if (a === "cerrar") cerrar();
-    else if (a === "play") { if (R.estado === "parado") tocar(R.actual); else pausar(); }
+    else if (a === "play") { if (R.fuente === "yt") { ytPausaToggle(); return; } if (R.estado === "parado") tocar(R.actual); else pausar(); }
+    else if (a === "yt") { const i = Number(b.dataset.i); if (R.fuente === "yt" && Y.i === i && Y.estado !== "parado") ytPausaToggle(); else ytTocar(i); }
     else if (a === "tocar") { const st = buscarSt(b.dataset.id); if (st) { if (R.actual && R.actual.id === st.id && R.estado !== "parado") pausar(); else tocar(st); } }
     else if (a === "fav") { const st = buscarSt(b.dataset.id); if (!st) return; cfg.favs = esFav(st) ? cfg.favs.filter(x => x.id !== st.id) : [...cfg.favs, st].slice(-40); guardar(); pintar(); }
-    else if (a === "tab") { R.tab = b.dataset.t; pintar(); if (R.tab === "cl") cargar("cl", rutaCL); if (R.tab === "q") { const q = document.getElementById("rad-q"); if (q) q.focus(); } }
+    else if (a === "tab") { R.tab = b.dataset.t; pintar(); if (R.tab === "cl") cargar("cl", rutaCL); if (R.tab === "q" || R.tab === "yt") { const q = document.getElementById(R.tab === "yt" ? "rad-yq" : "rad-q"); if (q) q.focus(); } }
   });
   let qT = null;
   pan.addEventListener("input", e => {
     if (e.target.id === "rad-auto") { cfg.auto = e.target.checked; guardar(); return; }
-    if (e.target.id === "rad-vol") { audio.volume = Number(e.target.value); cfg.vol = audio.volume; guardar(); return; }
+    if (e.target.id === "rad-vol") { audio.volume = Number(e.target.value); cfg.vol = audio.volume; guardar(); try { Y.player && Y.listo && Y.player.setVolume(Math.round(audio.volume * 100)); } catch (_) {} return; }
+    if (e.target.id === "rad-yq") { Y.q = e.target.value; cfg.yq = Y.q; guardar(); clearTimeout(qT); const q = Y.q.trim(); if (q.length < 2) { Y.items = []; Y.err = ""; pintar(); return; } qT = setTimeout(() => ytBuscar(q), 700); return; }
     if (e.target.id === "rad-q") { R.q = e.target.value; clearTimeout(qT); const q = R.q.trim(); if (q.length < 2) { pintar(); return; } qT = setTimeout(() => cargar("q:" + R.q, rutaQ(q)), 450); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pan.hidden) cerrar(); });
