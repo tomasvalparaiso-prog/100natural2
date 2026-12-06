@@ -22577,6 +22577,20 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .comp-n-btn{width:100%;justify-content:center;cursor:pointer}.comp-n-ok{display:flex;gap:12px;align-items:center}.comp-n-ok img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.comp-n-ok>div{display:grid;gap:6px}.comp-n-ok label{cursor:pointer}
 .dist-res-li .s{color:#b45309}.dist-ped{color:#b45309}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
+
+/* Íconos de los botones de inicio: cada ícono va sobre una placa redondeada de su mismo color (suave), con brillo arriba y trazo más firme. Solo en las grillas de inicio (no en la barra inferior). */
+:is(#view#view .tabs.ini.ini, #view .cli-ini-grid, #view .local-switch, #view .pv-main-tabs) > :is(button, [role=tab]) > .rep-ti,
+#view#view .local-switch > .local-btn.local-btn.local-btn > svg{
+  box-sizing:border-box;flex:none!important;display:grid!important;place-items:center;width:46px!important;height:46px!important;margin:0 auto 2px;padding:0;border-radius:15px;
+  background:linear-gradient(160deg,color-mix(in srgb,currentColor 20%,#fff),color-mix(in srgb,currentColor 9%,#fff));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 color-mix(in srgb,currentColor 18%,transparent),0 4px 10px -4px color-mix(in srgb,currentColor 45%,transparent)}
+#view#view .local-switch > .local-btn.local-btn.local-btn > svg{padding:10px!important}
+:is(#view#view .tabs.ini.ini, #view .cli-ini-grid, #view .local-switch, #view .pv-main-tabs) > :is(button, [role=tab]) > .rep-ti svg{width:26px!important;height:26px!important;stroke-width:2.1;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+html.oscuro :is(#view#view .tabs.ini.ini, #view .cli-ini-grid, #view .local-switch, #view .pv-main-tabs) > :is(button, [role=tab]) > .rep-ti,
+html.oscuro #view#view .local-switch > .local-btn.local-btn.local-btn > svg,body.oscuro :is(#view#view .tabs.ini.ini, #view .cli-ini-grid, #view .local-switch, #view .pv-main-tabs) > :is(button, [role=tab]) > .rep-ti,body.oscuro #view#view .local-switch > .local-btn.local-btn.local-btn > svg{
+  background:linear-gradient(160deg,color-mix(in srgb,currentColor 30%,#0f172a),color-mix(in srgb,currentColor 14%,#0f172a));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 10px -4px rgba(0,0,0,.6)}
+:is(#view#view .tabs.ini.ini, #view .cli-ini-grid, #view .local-switch, #view .pv-main-tabs) > :is(button, [role=tab])[aria-selected=true] > .rep-ti,#view .local-switch > .local-btn[aria-pressed=true] > svg{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#view#view .cli-ini-grid .cli-ini-tile.cli-ini-tile > .rep-ti.rep-ti.rep-ti{width:36px!important;height:34px!important;border-radius:11px;margin:0 auto}#view#view .cli-ini-grid .cli-ini-tile.cli-ini-tile > .rep-ti.rep-ti.rep-ti svg{width:22px!important;height:22px!important}#view#view .cli-ini-grid .cli-ini-tile{padding-top:7px;padding-bottom:7px;gap:5px}
 </style>
 <script>
 /* ===== Mensajes del equipo: chats privados y grupos entre Administrador, Repartidores, Producción agua y Producción papas.
