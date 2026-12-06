@@ -8,7 +8,7 @@
   "use strict";
   const VAPID = "BPjVipTVc_u00gLNOqplmpOSDDCYPQUrNO7MCqT5P6jQ9LMmOgGKIGsWtLdEXt-Mt6JzdAnPDjIug1H2qgYDUCw";
   const LS = "pya.push", LS_NO = "pya.push.no", LS_OFF = "pya.avisos.off";
-  const PORTALES = ["admin", "repartidor", "agua", "papas", "cliente"];
+  const PORTALES = ["admin", "repartidor", "agua", "papas", "cliente", "prov"];
   const hayPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -146,6 +146,8 @@ html:has(#msj-pan:not([hidden])) #push-card{display:none}`;
     let n = 0, fuiLista = false;
     const t = setInterval(() => {
       n++;
+      /* Primero se intenta abrir el pedido directamente (su detalle). */
+      try { if (cuenta() && window.pyaAbrirPedido && window.pyaAbrirPedido(id)) { clearInterval(t); return; } } catch (_) {}
       const el = document.querySelector('[data-id="' + CSS.escape(id) + '"]');
       const card = el && (el.closest("article, .ped, .card") || el);
       if (card && card.offsetParent) {

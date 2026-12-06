@@ -3555,6 +3555,14 @@ function lockAbrir(despues) {
     if (typeof despues === "function") despues();
     else { const u = !(S.ses && S.ses[S.portal]) && document.querySelector("#view input:not([type=hidden])"); if (u) u.focus({ preventScroll: true }); } }, 600);
 }
+/* Abierta desde una notificación del teléfono: va directo al contenido, sin pantalla de bloqueo ni animación (salvo que el usuario tenga código de bloqueo). */
+const LOCK_AVISO = /[?&](pedido|msj|promo|comunidad|cupones|combos)=/.test(location.search);
+window.pyaAbrirPedido = id => { try { return !!adtPedido(id, null); } catch (_) { return false; } };
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+  if (!(e.data && e.data.pya === "abrir")) return;
+  if ($("#lock") && !pinTiene()) lockAbrir(); else if ($("#lock")) lockIntentar();
+  const sp = $("#splash"); if (sp) sp.remove();
+});
 /* Al volver a la página después de un rato (teléfono apagado, otra app) se muestra de nuevo. */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { LOCK.oculto = Date.now(); return; }
@@ -3578,7 +3586,7 @@ function renderView() {
   if (k === "pizzas" && !S.ses.pizzas && S.ses.admin && !PZZ.noAuto) { S.ses.pizzas = Object.assign({}, S.ses.admin, { src: "usuarios_admin" }); guardarSesion(); }
   if (k === "pizzas" && S.ses.pizzas) { v.innerHTML = vistaPizzas(); $("#barra").hidden = true; subPizzas(); renderListas(); return; }
   const ses = S.ses[k];
-  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k)) { lockMostrar(); splashMostrar(); } }
+  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(); } }
   if (!ses) v.innerHTML = vistaAuth(k);
   else v.innerHTML = k === "cliente" ? vistaCliente() : k === "repartidor" ? vistaRep() : k === "agua" ? vistaAgua() : k === "papas" ? vistaPapas() : k === "prov" ? vistaProv() : k === "pos" ? vistaPos() : k === "utfsm" ? vistaUtfsm() : vistaAdmin();
   if (k === "pos" && ses) { asegurarAdmin(); renderPos(); }
