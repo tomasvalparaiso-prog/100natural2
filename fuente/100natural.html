@@ -3698,9 +3698,7 @@ function lockAbrir(despues) {
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
   el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
   setTimeout(() => el.classList.add("sale"), 120);
-  /* Al deslizar para entrar al inicio: animación «hola» corta que se abre hacia la página (no cuando se abre una notificación). */
-  const conHola = typeof despues !== "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
-  if (conHola) holaApertura((el.querySelector(".lock-hola") || {}).textContent || ""); else setTimeout(entradaBotones, 380);
+  setTimeout(entradaBotones, 380); /* Tras deslizar: solo la animación de los botones de inicio (el «hola» va solo al abrir la app) */
   setTimeout(() => { el.remove(); document.body.classList.remove("lock-on");
     if (typeof despues === "function") despues();
     else { const u = !(S.ses && S.ses[S.portal]) && document.querySelector("#view input:not([type=hidden])"); if (u) u.focus({ preventScroll: true }); } }, 600);
