@@ -15201,6 +15201,7 @@ function subReg() {
   REG.sub = true;
   S.db.collection(REG_COL).orderBy("en", "desc").limit(1000).onSnapshot(s => {
     REG.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); REG.cargado = true;
+    if (S.portal === "admin") try { adtPintar(); } catch (_) {}
     if (!(document.activeElement && document.activeElement.id === "reg-q")) renderReg();
   }, e => { console.warn("registro", e); REG.cargado = true; renderReg(); });
 }
@@ -20787,6 +20788,9 @@ const adtPort = () => { const p = S.portal; return ADT_PORT[p] && S.ses && S.ses
 const adtVisto = () => { try { return Number(localStorage.getItem(ADT.vistoLS + "." + S.portal)) || 0; } catch (_) { return 0; } };
 const adtFam = p => S.portal === "papas" ? items(p).some(i => PROD[i.id] && PROD[i.id].fam === "papa") : S.portal === "agua" ? items(p).some(i => PROD[i.id] && PROD[i.id].fam === "agua") : true;
 /* Novedades según la página. */
+const EQ_PORT = ["Local agua", "Local papas", "Repartidor", "Proveedor"];
+/* Registros automáticos que no son cambios hechos por la persona (ubicación del repartidor, avisos, inicios de sesión, encuestas). */
+const EQ_OMITIR = new Set(["rep_ubicacion", "avisos_push", "sesiones", "encuestas", "push_subs", "lecturas", "vistos"]);
 function adtNotis() {
   const ps = S.pedidos || [], ahora = Date.now(), h = hoy(), v = adtVisto(), P = S.portal;
   if (P === "prov") return { nuevos: [], pagos: [], pagosSem: [], nuevosSem: [], sinRep: [], deHoy: [], n: 0 }; /* Proveedores: sin avisos de pedidos de clientes */
@@ -20809,8 +20813,11 @@ function adtNotis() {
   const nuevosSem = P === "admin" ? ps.filter(p => p.estado !== "cancelado" && (!p.origen || p.origen === "cliente") && (Number(p.creado) || 0) > ahora - 7 * 864e5).sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 60) : [];
   const deHoy = ps.filter(p => p.fechaEntrega === h && p.estado !== "cancelado" && adtFam(p));
   const sinRep = P === "admin" ? deHoy.filter(p => p.estado === "pendiente" && !p.repartidorId) : [];
-  const n = nuevos.filter(p => (p.creado || 0) > v).length + pagos.filter(p => (p.pagoClienteEn || 0) > v).length;
-  return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, n };
+  /* Administrador: lo que cambian o agregan Local agua, Local papas, Repartidores y Proveedores (del Registro / sistema), últimos 7 días. */
+  let equipo = [];
+  if (P === "admin") { try { subReg(); } catch (_) {} equipo = (REG.docs || []).filter(e => EQ_PORT.includes(e.portal) && !EQ_OMITIR.has(e.coleccion) && e.accion !== "Inicio de sesión" && (Number(e.en) || 0) > ahora - 7 * 864e5).slice(0, 80); }
+  const n = nuevos.filter(p => (p.creado || 0) > v).length + pagos.filter(p => (p.pagoClienteEn || 0) > v).length + equipo.filter(e => (Number(e.en) || 0) > v).length;
+  return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, equipo, n };
 }
 function adtBarHTML() {
   const P = adtPort(), cfg = ADT_PORT[P], nt = adtNotis().n, mb = document.querySelector("#msj-btn .msj-n"), nm = mb ? mb.textContent : "", rb = document.getElementById("rad-btn"), son = rb && rb.classList.contains("on");
@@ -20871,7 +20878,13 @@ function adtNotiHTML() {
     const bloque = (t, n, cuerpo) => `<details class="adt-grp" open><summary><h4>${t} <span>(${n})</span></h4></summary>${cuerpo || `<p class="muted adt-vacio">Sin movimientos en los últimos 7 días.</p>`}</details>`;
     html = bloque(`💳 Pagos${x.pagos.length ? ` · ${x.pagos.length} por confirmar` : ""}`, x.pagosSem.length, porDia(x.pagosSem, p => p.pagoClienteEn || p.creado, filaPago))
       + bloque("🧾 Pedidos nuevos", x.nuevosSem.length, porDia(x.nuevosSem, p => p.creado, filaNuevo))
-      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)));
+      + sec(`🛵 Hoy sin repartidor (${x.sinRep.length})`, x.sinRep.slice(0, 15).map(p => it(p, "🛵", `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ult", false)))
+      + bloque("👥 Cambios del equipo", x.equipo.length, porDia(x.equipo, e => e.en, e => {
+          const ico = e.accion === "Ingreso" ? "➕" : e.accion === "Eliminación" ? "🗑️" : "✏️", verbo = e.accion === "Ingreso" ? "agregó" : e.accion === "Eliminación" ? "eliminó" : "modificó";
+          const esPed = e.coleccion === "pedidos" && e.docId && e.accion !== "Eliminación";
+          const sub = [e.resumen, e.campos ? "cambió: " + e.campos : ""].filter(Boolean).join(" · ");
+          return `<li><button type="button" ${esPed ? `data-adt-ir="ult" data-adt-pid="${esc(e.docId)}"` : `data-adt-reg="1"`} class="${(Number(e.en) || 0) > v ? "nuevo" : ""}"><span class="adt-i" aria-hidden="true">${ico}</span><span><b>${esc(`${e.quien || "Alguien"} (${e.portal}) ${verbo} ${String(e.que || e.coleccion || "").toLowerCase()} · ${hora(Number(e.en) || Date.now())}`)}</b><small>${esc(sub)}</small></span></button></li>`;
+        }));
   } else {
     html = sec(`Pedidos para hoy (${x.deHoy.length})`, x.deHoy.slice(0, 20).map(p => it(p, p.estado === "entregado" ? "✅" : p.estado === "en_camino" ? "🛵" : "🧾", p.estado === "entregado" ? "Entregado" : p.estado === "en_camino" ? "En camino" : `Entrega ${p.hDesde ? p.hDesde + "–" + (p.hHasta || "") : "hoy"}`, "ped", false)))
       + sec("Pedidos nuevos", x.nuevos.map(p => it(p, "🆕", `Nuevo pedido · ${haceMin(p.creado || Date.now())}`, "ped", (p.creado || 0) > v)));
@@ -20943,6 +20956,7 @@ document.addEventListener("click", e => {
   if (t === pan || t.closest("[data-adt-x]")) { adtCerrar(); return; }
   if (t.closest("[data-adt-volver]")) { const i = pan.querySelector(".adt-pan-in"); if (i) { delete pan.dataset.h; i.innerHTML = adtNotiHTML(); ADT.ficha = ""; } return; }
   /* Local papas: «Ir a Últimos pedidos» abre la lista y resalta ese pedido. */
+  if (t.closest("[data-adt-reg]")) { adtCerrar(); adtIr("reg"); return; }
   const iu = t.closest("[data-adt-ult]"); if (iu) { const pid = iu.dataset.adtUlt; adtCerrar(); adtClic("papas-tab", { t: "ult" }); setTimeout(() => { const el = document.querySelector(`#papas-panel .pu-card[data-id="${CSS.escape(pid)}"]`); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("ped-recien"); setTimeout(() => el.classList.remove("ped-recien"), 5000); } }, 350); return; }
   const ir = t.closest("[data-adt-ir]"); if (ir) { const l = ir.dataset.adtIr, pid = ir.dataset.adtPid; if (pid && adtPedido(pid, pan)) return; adtCerrar(); adtIrA(l); return; }
   if (t.closest("[data-adt-inst]")) { adtCerrar(); instMostrar(true); return; }
