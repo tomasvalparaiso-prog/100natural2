@@ -3562,6 +3562,8 @@ const FONDOS = [
   ["noc", "Noche", "radial-gradient(2px 2px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 70% 20%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 70%,#e0f2fe 50%,transparent 51%),radial-gradient(2px 2px at 85% 60%,#fff 50%,transparent 51%),radial-gradient(100% 60% at 50% 100%,#1e3a8a 0,transparent 65%),linear-gradient(180deg,#020617,#0f172a)"],
   ["are", "Arena", "radial-gradient(90% 70% at 0 100%,#fdba74 0,transparent 60%),linear-gradient(170deg,#fef3c7,#fcd34d)"],
 ];
+/* Las mismas fotos reales de paisajes de la imagen al abrir la app (Pexels, uso libre): van primero en la lista. */
+FONDOS.unshift(...PAISAJES.map((id, i) => ["pz" + id, `Paisaje ${i + 1}`, `#0f172a url("${paisajeUrl(id)}") center/cover no-repeat`, `#cbd5e1 url("https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=200&h=360") center/cover no-repeat`]));
 const fondoClave = () => { const P = S.portal, s = S.ses && S.ses[P]; return s ? "pya.fondo:" + P + ":" + (s.id || s.usuario || "") : ""; };
 function fondoLeer() { try { return JSON.parse(localStorage.getItem(fondoClave()) || "null"); } catch (_) { return null; } }
 function fondoGuardar(f) { try { if (f) localStorage.setItem(fondoClave(), JSON.stringify(f)); else localStorage.removeItem(fondoClave()); return true; } catch (_) { toast("No se pudo guardar el fondo (la imagen es muy grande). Prueba con otra."); return false; } }
@@ -3595,7 +3597,7 @@ function fondoElegir() {
       <div class="fon-g">
         <label class="fon-it fon-sub"><input type="file" accept="image/*" hidden><span class="fon-pr fon-mas" aria-hidden="true">＋</span><span>Subir mi foto</span></label>
         ${a && a.t === "img" ? `<button type="button" class="fon-it" data-f="mia" aria-pressed="true"><span class="fon-pr" style="background:url('${a.v}') center/cover"></span><span>Mi foto</span></button>` : ""}
-        ${FONDOS.map(([k, n, css]) => `<button type="button" class="fon-it" data-f="${k}" aria-pressed="${!!(a && a.t === "g" && a.v === k)}"><span class="fon-pr" style="background:${css}"></span><span>${esc(n)}</span></button>`).join("")}
+        ${FONDOS.map(([k, n, css, mini]) => `<button type="button" class="fon-it" data-f="${k}" aria-pressed="${!!(a && a.t === "g" && a.v === k)}"><span class="fon-pr" style='background:${(mini || css).replace(/'/g, "&#39;")}'></span><span>${esc(n)}</span></button>`).join("")}
         <button type="button" class="fon-it" data-f="sin" aria-pressed="${!a}"><span class="fon-pr fon-sin" aria-hidden="true">⊘</span><span>Sin fondo</span></button>
       </div></div>`; };
   pinta(); document.body.appendChild(m);
