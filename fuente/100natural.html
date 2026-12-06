@@ -11039,7 +11039,7 @@ function papasUltimosHTML() {
       <p class="pu-m">📅 Entrega ${esc(fmtFecha(pcDia(p)))}${p.horario ? ` · ${esc(p.horario)}` : ""}${dir ? `<br>📍 ${esc(dir)}` : ""}${p.nota ? `<br>📝 ${esc(p.nota)}` : ""}</p>
     </article>`;
   }
-  return `<p class="lead-sm">Los últimos pedidos con papas, del más reciente al más antiguo (hasta 50). Solo productos, cliente y entrega, sin precios.</p>${html}`;
+  return html;
 }
 function papasPedidosHTML() {
   const f = PP.pcFecha || (PP.pcFecha = hoy());
