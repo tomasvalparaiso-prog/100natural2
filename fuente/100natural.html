@@ -5106,7 +5106,7 @@ function cpwPaso1HTML() {
   const tl = car ? tiles.match(/<button type="button" class="wz-tile[\s\S]*?<\/button>/g) || [] : [];
   const sw = `<div class="wz-vista" role="group" aria-label="Ver productos como"><button type="button" data-act="cpw-vista" data-v="grid" aria-pressed="${!car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Cuadrícula</button><button type="button" data-act="cpw-vista" data-v="car" aria-pressed="${car}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2.5 7v10M21.5 7v10"/></svg>Carrusel</button></div>`;
   return `${car ? `<div class="wz-car-w"><button type="button" class="wz-car-fl izq" data-act="cpw-car" data-d="-1" aria-label="Anterior">‹</button><div class="wz-tiles wz-car" role="group" aria-label="Tipo de producto" tabindex="0">${tl.length > 1 ? clon(tl[tl.length - 1]) + tiles + clon(tl[0]) : tiles}</div><button type="button" class="wz-car-fl der" data-act="cpw-car" data-d="1" aria-label="Siguiente">›</button></div><div class="wz-car-pts" aria-hidden="true">${Array.from({ length: nT }, (_, i) => `<span${i === 0 ? ' class="on"' : ""}></span>`).join("")}</div>` : `<div class="wz-tiles" role="group" aria-label="Tipo de producto">${tiles}</div>`}
-    <div id="cpw-cont">${cpwContHTML()}</div>${sw}${cpwTodosHTML()}`;
+    <div id="cpw-cont">${cpwContHTML()}</div>${sw}`; /* sin la sección «Todos los productos» (pedido del usuario) */
 }
 function cpwContHTML() {
   const lista = carritoLista();
