@@ -3242,9 +3242,8 @@ function splashMostrar() {
   let n = 0; try { n = Number(localStorage.getItem("pya.splashN")) || 0; localStorage.setItem("pya.splashN", String((n + 1) % VS.length)); } catch (_) {}
   const v = VS[n % VS.length];
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
-  /* Paisaje al azar (7 distintos; nunca el mismo dos veces seguidas). */
-  let pz = 1; try { const ult = Number(localStorage.getItem("pya.paisaje")) || 0; do { pz = 1 + Math.floor(Math.random() * 7); } while (pz === ult); localStorage.setItem("pya.paisaje", String(pz)); } catch (_) {}
-  const foto = typeof instEsApp === "function" && instEsApp() ? `<div class="spl-foto" style="background-image:url('/img/paisaje-${pz}.jpg')"></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
+  /* Foto real de un paisaje al azar (Pexels, uso libre). La de esta vez quedó precargada la vez anterior; se precarga la próxima. */
+  const foto = typeof instEsApp === "function" && instEsApp() ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(paisajeSig())}'),url('/img/inicio-1170x2532.jpg')"></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
   let T = 3200;
   if (v === "hola") {
     const h = new Date().getHours(), saludo = h < 5 || h >= 20 ? "buenas noches" : h < 12 ? "buenos días" : "buenas tardes";
@@ -3366,6 +3365,12 @@ function lockSaludo(nom, d) {
   if (h >= 12 && h < 20) return `Buenas tardes${n} 🌤️`;
   if (h >= 20) return `Buenas noches${n} 🌙`;
   return `Buena madrugada${n} 🌌`;
+}
+const PAISAJES = [4599300, 9638234, 2407910, 1366919, 417074, 1323550, 457882, 3408744];
+const paisajeUrl = id => { const w = Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 2))), h = Math.round(w * Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height)); return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`; };
+function paisajeSig() {
+  let i = 0; try { const g = localStorage.getItem("pya.paisajeSig"); i = g != null ? Number(g) : Math.floor(Math.random() * PAISAJES.length); let j; do { j = Math.floor(Math.random() * PAISAJES.length); } while (j === i && PAISAJES.length > 1); localStorage.setItem("pya.paisajeSig", String(j)); setTimeout(() => { const im = new Image(); im.src = paisajeUrl(PAISAJES[j]); }, 6000); } catch (_) {}
+  return PAISAJES[i % PAISAJES.length];
 }
 function lockMostrar() {
   if ($("#lock")) return;
@@ -3649,13 +3654,15 @@ document.addEventListener("click", e => {
   if ((b.textContent || "").trim() !== "Inicio" || b.getBoundingClientRect().top < innerHeight * .55) return;
   const enIni = [...document.querySelectorAll("#view .cli-pags, #view .pagx-on, #view .pagx-uno, #view .cli-ini-grid")].some(g => g.offsetParent !== null);
   if (!enIni) return;
+  /* Ya estás en el inicio: no se vuelve a dibujar la página (eso causaba el salto), solo se va a la primera página. */
+  e.stopPropagation(); e.preventDefault();
   CLIPAG.i = 0; Object.keys(PAGX.i).forEach(k => { PAGX.i[k] = 0; });
   const primera = () => {
     const d = [...document.querySelectorAll("#view .cli-dot[data-k='0'], #view .pagx-dots .cli-dot")].find(x => x.offsetParent !== null);
     if (d && d.getAttribute("aria-current") !== "true") d.click();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  setTimeout(primera, 80); setTimeout(primera, 400);
+  primera();
 }, true);
 /* Al presionar un botón se hunde un poco mientras se mantiene presionado (solo CSS :active). En iPhone hace falta un oyente táctil para que :active funcione. */
 document.addEventListener("touchstart", () => {}, { passive: true });
