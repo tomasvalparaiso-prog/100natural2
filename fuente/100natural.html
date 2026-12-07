@@ -3828,10 +3828,12 @@ function entradaBotones() {
 /* Al volver a la página después de un rato (teléfono apagado, otra app) se muestra de nuevo. */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { LOCK.oculto = Date.now(); return; }
-  if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) lockMostrar();
+  if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) { lockMostrar(); volverFoto(); }
   LOCK.oculto = 0;
 });
-window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) lockMostrar(); });
+window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { lockMostrar(); volverFoto(); } });
+/* Al volver a abrir la app instalada: primero la foto de fondo (con su sonido) y después la pantalla de bloqueo, igual que al abrirla. */
+function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(); } catch (_) {} }
 function renderView() {
   modoPrueba(S.portal === "cfd");
   renderHeader();
