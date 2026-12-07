@@ -694,8 +694,6 @@ body.banner-mini .banner-flot.banner-tap{pointer-events:auto}
 .afi-dots button[aria-current="true"]{width:24px;background:var(--ink)}
 .afp-slide{position:relative}.cat.cat-todos:has(> .afp-car) > .cat-h{display:flex!important}.afp-img[style*="--afp-hcha"]{aspect-ratio:680/963}.afp-img[style*="--afp-dperro"],.afp-img[style*="--afpP-dperro"],.afp-img[style*="--afp-cama"],.afp-img[style*="--afpP-cama"]{aspect-ratio:680/1018}.afiche.vol-nuevo{aspect-ratio:680/1018;max-width:440px}.afp-img[style*="--afpP-hcha"]{aspect-ratio:680/963}.cat:has(> .afp-car) > .cat-h{display:none!important}.afp-car .afi-nav{top:auto;bottom:28%;transform:none;width:38px;height:38px;background:rgb(255 255 255 / .75)}
 .afp-img{width:100%;aspect-ratio:680/1021;background:center/cover no-repeat;border-radius:18px}
-.afp-neto{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:rgb(255 255 255 / .94);color:#1f5a12;font-weight:800;font-size:.85rem;padding:5px 11px;border-radius:99px;box-shadow:0 4px 12px -6px rgb(0 0 0 / .5);white-space:nowrap;pointer-events:none}
-.afp-neto:empty{display:none}
 .afp-add{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#3f7a13;color:#fff;font-weight:800;font-size:1rem;padding:9px 18px;border-radius:99px;box-shadow:0 8px 18px -8px rgb(0 0 0 / .6);white-space:nowrap}
 .afp-qw{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;background:#fff;color:#0F2A32;border-radius:99px;padding:4px 12px 4px 4px;box-shadow:0 4px 12px -6px rgb(0 0 0 / .5)}.afp-qw[hidden]{display:none}.afp-q{font-weight:800;font-size:.9rem}.afp-menos{width:34px;height:34px;border-radius:50%;background:#e2ecef;color:#0F2A32;display:grid;place-items:center;font-size:1.4rem;font-weight:800;line-height:1;cursor:pointer}
 @keyframes afpPop{0%{transform:scale(1)}40%{transform:scale(.96)}100%{transform:scale(1)}}.afp-pop{animation:afpPop .25s ease}
@@ -1524,7 +1522,7 @@ input:not([type="radio"]):focus,select:focus,textarea:focus{outline:2px solid va
 .prods .prod:first-child{border-top:0}
 .medida{grid-area:med;font-family:var(--f-mono);font-weight:600;font-size:.84rem;text-align:center;padding:6px 2px;border-radius:8px;background:var(--fam-soft);color:var(--fam);font-variant-numeric:tabular-nums;white-space:nowrap}
 .prod-txt{grid-area:txt;min-width:0;font-weight:700}
-.precio .ad-nu{display:block;font-size:.72rem;font-weight:600;color:var(--muted);white-space:nowrap}
+#ad-resumen .ad-nu{display:block;font-style:normal;font-weight:700;color:#3f7a13}
 .precio{grid-area:precio;font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .step{grid-area:step;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
 .step button{width:42px;height:42px;border:0;background:none;font-size:1.35rem;line-height:1;font-weight:700;cursor:pointer;border-radius:50%}
@@ -15816,7 +15814,7 @@ function adAfpHTML(key, ids) {
   const vis = new Set(ids), lista = (AFP_CATS[key] || []).filter(id => PROD[id] && vis.has(id)), part = !adLocalSel();
   if (!lista.length) return "";
   return `<div class="afi-car afp-car ad-afp" aria-roledescription="carrusel" aria-label="Toca una foto para agregar 1 al pedido">
-    <div class="afi-track" tabindex="0">${lista.map((id, i) => { const p = PROD[id], q = AD.carrito[id] || 0, n = esc(etiqueta(p)); return `<button type="button" class="afi-slide afp-slide" data-act="ad-mas" data-id="${id}" aria-label="${n}. Toca para agregar 1 al pedido (${i + 1} de ${lista.length})"><div class="afp-img" style="background-image:var(--afp${part && AFP_PART.has(id) ? "P" : ""}-${id})"></div>${adSinPrecio() ? "" : `<span class="afp-neto" data-adnu="${id}">${adNetoTxt(id)}</span>`}<span class="afp-add" aria-hidden="true">＋ Agregar</span><span class="afp-qw" data-adafqw="${id}" ${q ? "" : "hidden"}><span class="afp-menos" role="button" tabindex="0" data-act="ad-menos" data-id="${id}" aria-label="Quitar 1 ${n}">−</span><output class="afp-q" data-adafq="${id}">${qFotoTxt(id, q, "en el pedido")}</output></span></button>`; }).join("")}</div>
+    <div class="afi-track" tabindex="0">${lista.map((id, i) => { const p = PROD[id], q = AD.carrito[id] || 0, n = esc(etiqueta(p)); return `<button type="button" class="afi-slide afp-slide" data-act="ad-mas" data-id="${id}" aria-label="${n}. Toca para agregar 1 al pedido (${i + 1} de ${lista.length})"><div class="afp-img" style="background-image:var(--afp${part && AFP_PART.has(id) ? "P" : ""}-${id})"></div><span class="afp-add" aria-hidden="true">＋ Agregar</span><span class="afp-qw" data-adafqw="${id}" ${q ? "" : "hidden"}><span class="afp-menos" role="button" tabindex="0" data-act="ad-menos" data-id="${id}" aria-label="Quitar 1 ${n}">−</span><output class="afp-q" data-adafq="${id}">${qFotoTxt(id, q, "en el pedido")}</output></span></button>`; }).join("")}</div>
     ${lista.length < 2 ? "" : `<button type="button" class="afi-nav afi-prev" data-act="afi-nav" data-d="-1" aria-label="Producto anterior">‹</button><button type="button" class="afi-nav afi-next" data-act="afi-nav" data-d="1" aria-label="Producto siguiente">›</button>
     <div class="afi-dots" role="group" aria-label="Elegir producto">${lista.map((id, i) => `<button type="button" data-act="afi-dot" data-i="${i}" aria-label="Ir a ${esc(etiqueta(PROD[id]))}" aria-current="${i === 0}"></button>`).join("")}</div>`}
   </div>`;
@@ -15874,13 +15872,12 @@ function adNetoTxt(id) {
   const nu = pr > 0 && u > 0 ? Math.round(pr / 1.19 / (papa ? u : 1)) : 0, bid = /bid[oó]n/i.test(PROD[id].nombre || "");
   return nu ? `Neto ${clp(nu)}${papa ? "/kg" : bid ? "/bidón" : " c/u"}` : "";
 }
-function adPrecioHTML(id) { const t = adNetoTxt(id); return `${clp(adPrecio(id))}${t ? `<small class="ad-nu">${t}</small>` : ""}`; }
 function adProdHTML(p) {
   const lbl = esc(etiqueta(p) + " " + (p.fam === "agua" ? p.cat : p.medida));
   return `<div class="prod" id="ad-row-${p.id}">
     <span class="medida${String(p.medida).length > 6 ? " m-largo" : ""}">${p.medida}</span>
     <div class="prod-txt">${p.nombre}${p.fam === "papa" ? `<small class="ad-kg" id="ad-kg-${p.id}"></small>` : ""}${crearEnRep() ? "" : `<small class="ad-st" id="ad-st-${p.id}"></small>`}</div>
-    ${adSinPrecio() ? "" : `<span class="precio" id="ad-pr-${p.id}">${adPrecioHTML(p.id)}</span>`}
+    ${adSinPrecio() ? "" : `<span class="precio" id="ad-pr-${p.id}">${clp(adPrecio(p.id))}</span>`}
     <div class="step">
       <button type="button" data-act="ad-menos" data-id="${p.id}" aria-label="Quitar ${lbl}">−</button>
       <output id="ad-q-${p.id}" aria-live="polite">0</output>
@@ -15963,7 +15960,7 @@ function adCarritoUI() {
   }
   const res = $("#ad-resumen");
   if (res) res.innerHTML = lista.length
-    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg</small></span></li>` : "")
+    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${!adSinPrecio() && adNetoTxt(x.p.id) ? `<em class="ad-nu">${adNetoTxt(x.p.id)}</em>` : ""}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); return !adSinPrecio() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / 1.19 / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
     : `<li class="vacio">Aún no agregas productos. Toca la foto de cada producto para agregarlo.</li>`;
   adPintarVacios();
   adBarraUI();
@@ -15973,8 +15970,7 @@ function adCarritoUI() {
   if (res && ivaA && !adSinPrecio() && !(AD.local === "agp" && window.SB_AGP)) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
   const t = $("#ad-total");
   if (t) t.textContent = clp(Math.max(0, netoA + cargo));
-  for (const id of ORDEN) { const e = $("#ad-pr-" + id); if (e) e.innerHTML = adPrecioHTML(id); }
-  document.querySelectorAll("[data-adnu]").forEach(e => { e.textContent = adNetoTxt(e.dataset.adnu); });
+  for (const id of ORDEN) { const e = $("#ad-pr-" + id); if (e) e.textContent = clp(adPrecio(id)); }
   borrProgramar();
   return lista;
 }
