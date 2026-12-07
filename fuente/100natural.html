@@ -4875,7 +4875,7 @@ function plocPDF() {
     d.texto(X0, d.y, titulo.toUpperCase(), { size: 9, bold: true, color: G }); d.y += 8;
     const head = () => { d.rect(X0, d.y, X1 - X0, 20, G); cols.forEach(c => d.texto(c.x, d.y + 13.5, c.t, { size: 8, bold: true, color: "#ffffff", align: c.al })); d.y += 20; };
     head();
-    filas.forEach((f, k) => { const h = f.h || 19; if (d.y + h > 790) { d.pagina(); d.y = 50; head(); } if (k % 2) d.rect(X0, d.y, X1 - X0, h, "#f7f8f5"); if (f.sub) { d.rect(X0, d.y, X1 - X0, h, G2); } if (f.tipo) d.rect(238, d.y + 5, 3, h - 10, f.tipo);
+    filas.forEach((f, k) => { const h = f.h || 19; if (d.y + h > 790) { d.pagina(); d.y = 50; head(); } if (k % 2) d.rect(X0, d.y, X1 - X0, h, "#f7f8f5"); if (f.sub) { d.rect(X0, d.y, X1 - X0, h, G2); } if (f.tipo) d.rect(218, d.y + 5, 3, h - 10, f.tipo);
       f.c.forEach((v, i) => { const c = cols[i]; const lines = Array.isArray(v) ? v : [v]; lines.forEach((tx, j) => { const sz = j ? 7.5 : (f.sub ? 9.5 : 9); const colr = j ? GR : (f.col && f.col[i]) || c.color || "#111827"; d.texto(c.x, d.y + 13 + j * 10, c.w ? pdfCorta(tx, sz, !!(c.b || f.sub), c.w) : tx, { size: sz, bold: !!((c.b || f.sub) && !j), align: c.al, color: colr }); }); }); d.y += h; });
     if (pie) { asegura(22); d.rect(X0, d.y, X1 - X0, 1.5, "#111827"); d.y += 1.5; pie.forEach((v, i) => d.texto(cols[i].x, d.y + 14, v, { size: 9.5, bold: true, align: cols[i].al })); d.y += 22; }
     d.y += 16;
@@ -4887,7 +4887,9 @@ function plocPDF() {
     ["Total", fmtN(D.peds.length), (k => k ? fmtL(k) + " kg" : "—")(D.filasG.reduce((t, [, g]) => t + g.kp, 0)), (l => l ? fmtL(l) + " L" : "—")(D.filasG.reduce((t, [, g]) => t + g.la, 0)), clp(D.total), clp(D.pag)]);
   /* Detalle de cada pedido, agrupado por local */
   const kgP = p => items(p).reduce((t, i) => t + (PROD[i.id] ? kgEntrega(i) : 0), 0);
-  const colsDet = [{ t: "Fecha", x: X0 + 8, w: 105 }, { t: "Pedido", x: 160, w: 70 }, { t: "Tipo", x: 245, b: true, w: 125 }, { t: "Cantidad", x: 375, al: "right" }, { t: "Total", x: 465, al: "right", b: true }, { t: "Estado", x: X1 - 8, al: "right" }];
+  /* «Neto»: valor sin IVA (19 %) de cada producto */
+  const neto = m => Math.round((Number(m) || 0) / 1.19);
+  const colsDet = [{ t: "Fecha", x: X0 + 8, w: 100 }, { t: "Pedido", x: 150, w: 60 }, { t: "Tipo", x: 225, b: true, w: 100 }, { t: "Cantidad", x: 360, al: "right" }, { t: "Neto", x: 414, al: "right", color: GR }, { t: "Total", x: 472, al: "right", b: true }, { t: "Estado", x: X1 - 8, al: "right" }];
   for (const r of D.porLoc) {
     const ps = D.peds.filter(p => p.clienteId === r.l.id).sort((x, y) => String(x.fechaEntrega).localeCompare(String(y.fechaEntrega))); if (!ps.length) continue;
     const det = []; let kpT = 0, laT = 0;
@@ -4902,12 +4904,12 @@ function plocPDF() {
       const orden = ["AGUA", "DISPENSADOR", "PAPAS", "HELADOS"].filter(k => grupos.has(k));
       const partes = orden.map(k => { const x = grupos.get(k); return [k, k === "PAPAS" ? `${fmtL(x.kg)} kg` : k === "AGUA" ? `${fmtL(x.kg)} L` : `${fmtN(x.un)} un.`, x.m, PLOC_COL[k], x.det.join(" · ")]; });
       if (!partes.length) partes.push(["—", "", plocM(p), GR, ""]);
-      partes.forEach(([tipo, cant, monto, ct, det2], j) => det.push({ h: det2 ? 29 : 19, c: [j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id), det2 ? [tipo, det2] : tipo, cant, clp(Math.round(monto)), est], col: [null, null, ct, null, null, ce], tipo: ct }));
+      partes.forEach(([tipo, cant, monto, ct, det2], j) => det.push({ h: det2 ? 29 : 19, c: [j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id), det2 ? [tipo, det2] : tipo, cant, clp(neto(monto)), clp(Math.round(monto)), est], col: [null, null, ct, null, GR, null, ce], tipo: ct }));
     }
     const cant = [laT ? `${fmtL(laT)} L` : "", kpT ? `${fmtL(kpT)} kg` : ""].filter(Boolean).join(" · ");
-    tabla(`${r.l.nombre} · ${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${r.pe ? "debe " + clp(r.pe) : "al día"}`, colsDet, det, ["Total", "", "", cant, clp(r.t), r.pe ? `debe ${clp(r.pe)}` : "al día"]);
+    tabla(`${r.l.nombre} · ${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${r.pe ? "debe " + clp(r.pe) : "al día"}`, colsDet, det, ["Total", "", "", cant, clp(neto(r.t)), clp(r.t), r.pe ? `debe ${clp(r.pe)}` : "al día"]);
   }
-  asegura(30); d.linea(X0, d.y, X1, d.y, "#d1d5db"); d.texto(X0, d.y + 14, "No incluye pedidos cancelados. Cada pedido cuenta en su fecha de entrega.", { size: 8, color: GR });
+  asegura(30); d.linea(X0, d.y, X1, d.y, "#d1d5db"); d.texto(X0, d.y + 14, "No incluye pedidos cancelados. Cada pedido cuenta en su fecha de entrega. Neto = valor sin IVA (19 %).", { size: 8, color: GR });
   const slug2 = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const nombre = `pagos-${plocEsPar() ? "particulares" : "locales"}${PLOC.fam ? (PLOC.fam === "papa" ? "-papas" : "-agua") : ""}-${slug2(D.porLoc.length === 1 ? D.porLoc[0].l.nombre : "varios")}-${slug2(per)}.pdf`;
   const txt = `100% Natural · Estado de cuenta\n${per}\n${nomb}\nTotal: ${clp(D.total)} (${fmtN(D.peds.length)} pedidos)\nPagado: ${clp(D.pag)}\nPor pagar: ${clp(D.pend)}`;
@@ -4953,16 +4955,16 @@ async function plocExcel() {
       if (ks.length) r4.push(fila("Total del período", "", tot));
       X.utils.book_append_sheet(wb, hoja(r4, [28, 28, 10, 12, 12, 14, 14, 14], [[3, kgf, 1], [4, kgf, 1], [5, $f, 1], [6, $f, 1], [7, $f, 1]]), "Por semana"); }
     /* Detalle: una fila por producto de cada pedido */
-    const r3 = [[par ? "Cliente" : "Local", "Fecha de entrega", "Pedido", "Producto", "Cantidad", "Kilos / Litros", "Precio unitario", "Subtotal", "Total del pedido", "Estado", "Forma de pago"]];
+    const r3 = [[par ? "Cliente" : "Local", "Fecha de entrega", "Pedido", "Producto", "Cantidad", "Kilos / Litros", "Precio unitario", "Subtotal", "Valor neto (sin IVA)", "Total del pedido", "Estado", "Forma de pago"]];
     const ps = D.peds.slice().sort((x, y) => String(x.clienteNombre || "").localeCompare(String(y.clienteNombre || ""), "es") || String(x.fechaEntrega).localeCompare(String(y.fechaEntrega)));
     for (const p of ps) {
       const its = items(p).filter(i => PROD[i.id] && (!PLOC.fam || (famDe(i) === "papa") === (PLOC.fam === "papa")));
       const loc = (D.porLoc.find(r => r.l.id === p.clienteId) || {}).l;
       (its.length ? its : [null]).forEach((i, j) => r3.push([j ? "" : (loc ? loc.nombre : p.clienteNombre || ""), j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id),
-        i ? `${i.nombre || etiqueta(PROD[i.id]) || i.id}${i.detalle ? " (" + i.detalle + ")" : ""}` : "—", i ? Number(i.cant) || 0 : "", i ? Math.round(kgEntrega(i) * 10) / 10 || "" : "", i ? Number(i.precio) || 0 : "", i ? (Number(i.precio) || 0) * (Number(i.cant) || 0) : "",
+        i ? `${i.nombre || etiqueta(PROD[i.id]) || i.id}${i.detalle ? " (" + i.detalle + ")" : ""}` : "—", i ? Number(i.cant) || 0 : "", i ? Math.round(kgEntrega(i) * 10) / 10 || "" : "", i ? Number(i.precio) || 0 : "", i ? (Number(i.precio) || 0) * (Number(i.cant) || 0) : "", i ? Math.round((Number(i.precio) || 0) * (Number(i.cant) || 0) / 1.19) : "",
         j ? "" : plocM(p), j ? "" : (pagado(p) ? "Pagado" : "Pendiente"), j ? "" : (p.pago || "")]));
     }
-    X.utils.book_append_sheet(wb, hoja(r3, [26, 16, 10, 34, 10, 13, 15, 13, 15, 11, 14], [[5, kgf, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1]]), "Detalle");
+    X.utils.book_append_sheet(wb, hoja(r3, [26, 16, 10, 34, 10, 13, 15, 13, 18, 15, 11, 14], [[5, kgf, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1], [9, $f, 1]]), "Detalle");
     const bytes = X.write(wb, { bookType: "xlsx", type: "array" });
     const slug2 = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const nombre = `pagos-${par ? "particulares" : "locales"}${PLOC.fam ? (PLOC.fam === "papa" ? "-papas" : "-agua") : ""}-${slug2(D.porLoc.length === 1 ? D.porLoc[0].l.nombre : "varios")}-${slug2(per)}.xlsx`;
