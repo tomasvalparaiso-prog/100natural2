@@ -15790,7 +15790,8 @@ function adCliNTxt() { if (!String(AD.cliQ || "").trim()) return ""; const n = a
 const adCliente = () => AD.clientes.find(x => x.id === AD.clienteId) || null;
 const adLocalSel = () => adTipo() === "Local comercial";
 /* Sin montos en dinero: clientes local comercial y pedidos creados desde Repartidores. */
-const adSinPrecio = () => adLocalSel() || crearEnRep();
+/* Precios ocultos con locales comerciales, salvo en Administrador (ahí se ven siempre). */
+const adSinPrecio = () => crearEnRep() || (adLocalSel() && S.portal !== "admin");
 const adPrecio = id => { const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : precioCli(id, {}, false, AD.nuevo ? AD.tipoNuevo : "Particular"); };
 AD.ocultos = []; AD.editProds = false;
 function subAdOcultos() {
