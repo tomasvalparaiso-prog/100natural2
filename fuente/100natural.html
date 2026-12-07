@@ -4880,7 +4880,7 @@ function plocPDF() {
     d.texto(X0, d.y, titulo.toUpperCase(), { size: 9, bold: true, color: G }); d.y += 8;
     const head = () => { d.rect(X0, d.y, X1 - X0, 20, G); cols.forEach(c => d.texto(c.x, d.y + 13.5, c.t, { size: 8, bold: true, color: "#ffffff", align: c.al })); d.y += 20; };
     head();
-    filas.forEach((f, k) => { const h = f.h || 19; if (d.y + h > 790) { d.pagina(); d.y = 50; head(); } if (k % 2) d.rect(X0, d.y, X1 - X0, h, "#f7f8f5"); if (f.sub) { d.rect(X0, d.y, X1 - X0, h, G2); } if (f.tipo) d.rect(218, d.y + 5, 3, h - 10, f.tipo);
+    filas.forEach((f, k) => { const h = f.h || 19; if (d.y + h > 790) { d.pagina(); d.y = 50; head(); } if (k % 2) d.rect(X0, d.y, X1 - X0, h, "#f7f8f5"); if (f.sub) { d.rect(X0, d.y, X1 - X0, h, G2); } if (f.tipo) d.rect(183, d.y + 5, 3, h - 10, f.tipo);
       f.c.forEach((v, i) => { const c = cols[i]; const lines = Array.isArray(v) ? v : [v]; lines.forEach((tx, j) => { const sz = j ? 7.5 : (f.sub ? 9.5 : 9); const colr = j ? GR : (f.col && f.col[i]) || c.color || "#111827"; d.texto(c.x, d.y + 13 + j * 10, c.w ? pdfCorta(tx, sz, !!(c.b || f.sub), c.w) : tx, { size: sz, bold: !!((c.b || f.sub) && !j), align: c.al, color: colr }); }); }); d.y += h; });
     if (pie) { asegura(22); d.rect(X0, d.y, X1 - X0, 1.5, "#111827"); d.y += 1.5; pie.forEach((v, i) => d.texto(cols[i].x, d.y + 14, v, { size: 9.5, bold: true, align: cols[i].al })); d.y += 22; }
     d.y += 16;
@@ -4894,10 +4894,12 @@ function plocPDF() {
   const kgP = p => items(p).reduce((t, i) => t + (PROD[i.id] ? kgEntrega(i) : 0), 0);
   /* «Neto»: valor sin IVA (19 %) de cada producto */
   const neto = m => Math.round((Number(m) || 0) / 1.19);
-  const colsDet = [{ t: "Fecha", x: X0 + 8, w: 100 }, { t: "Pedido", x: 150, w: 60 }, { t: "Tipo", x: 225, b: true, w: 100 }, { t: "Cantidad", x: 360, al: "right" }, { t: "Neto", x: 414, al: "right", color: GR }, { t: "Total", x: 472, al: "right", b: true }, { t: "Estado", x: X1 - 8, al: "right" }];
+  /* «Neto unit.»: papas = neto por kilo; agua = neto por bidón de 20 L */
+  const netoU = (tipo, m, q) => !(q > 0) ? "" : tipo === "PAPAS" ? clp(Math.round(neto(m) / q)) + "/kg" : tipo === "AGUA" ? clp(Math.round(neto(m) / (q / 20))) + "/bidón" : "";
+  const colsDet = [{ t: "Fecha", x: X0 + 8, w: 82 }, { t: "Pedido", x: 132, w: 46 }, { t: "Tipo", x: 190, b: true, w: 88 }, { t: "Cantidad", x: 326, al: "right" }, { t: "Neto unit.", x: 386, al: "right", color: G }, { t: "Neto", x: 436, al: "right", color: GR }, { t: "Total", x: 488, al: "right", b: true }, { t: "Estado", x: X1 - 8, al: "right" }];
   for (const r of D.porLoc) {
     const ps = D.peds.filter(p => p.clienteId === r.l.id).sort((x, y) => String(x.fechaEntrega).localeCompare(String(y.fechaEntrega))); if (!ps.length) continue;
-    const det = []; let kpT = 0, laT = 0;
+    const det = []; let kpT = 0, laT = 0, mpT = 0, maT = 0;
     for (const p of ps) {
       const its = items(p).filter(i => PROD[i.id]), est = pagado(p) ? "Pagado" : "Pendiente", ce = pagado(p) ? G : NAR, f = 1;
       const grupos = new Map();
@@ -4905,16 +4907,17 @@ function plocPDF() {
       const sumG = [...grupos.values()].reduce((t, x) => t + x.m, 0), resto = Math.round((Number(p.total) || 0) - sumG);
       if (resto && grupos.size) { const k = grupos.has("AGUA") ? "AGUA" : [...grupos.keys()][0]; grupos.get(k).m += resto; }
       if (PLOC.fam) for (const k of [...grupos.keys()]) if ((k === "PAPAS") !== (PLOC.fam === "papa")) grupos.delete(k);
-      kpT += grupos.has("PAPAS") ? grupos.get("PAPAS").kg : 0; laT += grupos.has("AGUA") ? grupos.get("AGUA").kg : 0;
+      kpT += grupos.has("PAPAS") ? grupos.get("PAPAS").kg : 0; laT += grupos.has("AGUA") ? grupos.get("AGUA").kg : 0; mpT += grupos.has("PAPAS") ? grupos.get("PAPAS").m : 0; maT += grupos.has("AGUA") ? grupos.get("AGUA").m : 0;
       const orden = ["AGUA", "DISPENSADOR", "PAPAS", "HELADOS"].filter(k => grupos.has(k));
       const partes = orden.map(k => { const x = grupos.get(k); return [k, k === "PAPAS" ? `${fmtL(x.kg)} kg` : k === "AGUA" ? `${fmtL(x.kg)} L` : `${fmtN(x.un)} un.`, x.m, PLOC_COL[k], x.det.join(" · ")]; });
       if (!partes.length) partes.push(["—", "", plocM(p), GR, ""]);
-      partes.forEach(([tipo, cant, monto, ct, det2], j) => det.push({ h: det2 ? 29 : 19, c: [j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id), det2 ? [tipo, det2] : tipo, cant, clp(neto(monto)), clp(Math.round(monto)), est], col: [null, null, ct, null, GR, null, ce], tipo: ct }));
+      partes.forEach(([tipo, cant, monto, ct, det2], j) => det.push({ h: det2 ? 29 : 19, c: [j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id), det2 ? [tipo, det2] : tipo, cant, netoU(tipo, monto, (grupos.get(tipo) || {}).kg), clp(neto(monto)), clp(Math.round(monto)), est], col: [null, null, ct, null, G, GR, null, ce], tipo: ct }));
     }
     const cant = [laT ? `${fmtL(laT)} L` : "", kpT ? `${fmtL(kpT)} kg` : ""].filter(Boolean).join(" · ");
-    tabla(`${r.l.nombre} · ${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${r.pe ? "debe " + clp(r.pe) : "al día"}`, colsDet, det, ["Total", "", "", cant, clp(neto(r.t)), clp(r.t), r.pe ? `debe ${clp(r.pe)}` : "al día"]);
+    const nuT = [laT ? netoU("AGUA", maT, laT) : "", kpT ? netoU("PAPAS", mpT, kpT) : ""].filter(Boolean);
+    tabla(`${r.l.nombre} · ${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${r.pe ? "debe " + clp(r.pe) : "al día"}`, colsDet, det, ["Total", "", "", cant, nuT.length === 1 ? nuT[0] : "", clp(neto(r.t)), clp(r.t), r.pe ? "Pendiente" : "Al día"]);
   }
-  asegura(30); d.linea(X0, d.y, X1, d.y, "#d1d5db"); d.texto(X0, d.y + 14, "No incluye pedidos cancelados. Cada pedido cuenta en su fecha de entrega. Neto = valor sin IVA (19 %).", { size: 8, color: GR });
+  asegura(30); d.linea(X0, d.y, X1, d.y, "#d1d5db"); d.texto(X0, d.y + 14, "No incluye pedidos cancelados. Cada pedido cuenta en su fecha de entrega. Neto = valor sin IVA (19 %). Neto unit.: papas por kilo, agua por bidón de 20 L.", { size: 8, color: GR });
   const slug2 = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const nombre = `pagos-${plocEsPar() ? "particulares" : "locales"}${PLOC.fam ? (PLOC.fam === "papa" ? "-papas" : "-agua") : ""}-${slug2(D.porLoc.length === 1 ? D.porLoc[0].l.nombre : "varios")}-${slug2(per)}.pdf`;
   const txt = `100% Natural · Estado de cuenta\n${per}\n${nomb}\nTotal: ${clp(D.total)} (${fmtN(D.peds.length)} pedidos)\nPagado: ${clp(D.pag)}\nPor pagar: ${clp(D.pend)}`;
