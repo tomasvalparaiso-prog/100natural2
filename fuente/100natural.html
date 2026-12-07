@@ -938,6 +938,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pago-partes .pp-f em{font-style:normal;font-weight:800;color:#16a34a;font-size:.75rem}
 .pago-partes .pp-f small,.pago-partes .pp-n{color:#64748b;font-size:.75rem}
 .rp-sel button.on{outline:2px solid #16a34a;background:#f0fdf4}
+.rev-box{margin:10px 0 0;padding:9px 12px;border-radius:12px;font-size:.88rem;line-height:1.35;display:flex;flex-direction:column;gap:3px}
+.rev-box.rev-pend{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12}.rev-box.rev-ok{background:#f0fdf4;border:1px solid #86efac;color:#14532d}
+.rev-box p{margin:0;font-style:italic}.rev-box small{opacity:.85}
+.rev-form{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;display:flex;flex-direction:column;gap:8px}
+.rev-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.rev-items li{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rev-items small{display:block;color:#64748b}.rev-items label{display:flex;align-items:center;gap:6px;font-size:.82rem;white-space:nowrap}
+.rev-q,.rev-aq{flex:none!important;width:64px!important;max-width:64px;box-sizing:border-box;min-height:36px;padding:4px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font:inherit;font-weight:800;text-align:center}
+.rev-m,.rev-resp{width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit}
+.rev-t{width:100%;border-collapse:collapse;margin:6px 0;font-size:.85rem}.rev-t th{text-align:left;font-size:.72rem;color:#64748b;padding:3px 4px}.rev-t td{padding:4px;border-top:1px solid #e2e8f0}.rev-t td small{display:block;color:#64748b}
+.rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
@@ -3009,6 +3019,7 @@ function renderAll() {
   if (!esCliP()) { cerrarPromoModal(); const mm = $("#msg-modal"); if (mm) mm.remove(); } else { setTimeout(revisarMsgRep, 200); setTimeout(revisarPromo, 300); }
 }
 function pintarPorAprobar() {
+  try { pintarRevisiones(); } catch (_) {}
   const el = $("#ad-aprobar");
   if (!el) return;
   if (!(S.portal === "admin" && S.ses.admin)) { el.innerHTML = ""; return; }
@@ -7257,6 +7268,61 @@ function pedPuntosHTML(p) {
   if (!gan && !usados) return "";
   return `<div class="ped-pts"><span aria-hidden="true">🏅</span><span>${gan ? `Acumulaste <b>${fmtN(gan)} puntos</b> con este pedido` : ""}${gan && usados ? " · " : ""}${usados ? `Usaste ${fmtN(usados)} puntos (−${clp(usados)})` : ""}</span></div>`;
 }
+/* Revisión pedido: el cliente avisa una diferencia entre lo que pidió y lo que recibió; el administrador la revisa y ajusta cantidades. */
+const REV = { abierta: "", ocupado: false };
+function revCliHTML(p) {
+  if (S.portal !== "cliente" || !p || !p.id) return "";
+  const rv = p.revision;
+  if (rv && rv.estado === "pendiente") return `<div class="rev-box rev-pend"><b>🔎 Revisión solicitada</b><small>El administrador está revisando tu pedido. Te avisaremos el resultado aquí.</small>${rv.motivo ? `<p>«${esc(rv.motivo)}»</p>` : ""}</div>`;
+  if (rv && rv.estado === "cerrada") return `<div class="rev-box rev-ok"><b>${rv.ajustado ? "✅ Pedido revisado y ajustado" : "✅ Pedido revisado"}</b>${rv.respuesta ? `<p>${esc(rv.respuesta)}</p>` : ""}${rv.ajustado && verPrecios() && rv.totalAntes != null ? `<small>Total anterior ${clp(rv.totalAntes)} → nuevo total ${clp(p.total)}</small>` : ""}</div>`;
+  if (p.estado !== "entregado") return "";
+  if (REV.abierta !== p.id) return `<div class="acciones"><button type="button" class="btn chico rev-btn" data-act="rev-abrir" data-id="${esc(p.id)}">🔎 Revisión pedido</button></div>`;
+  return `<div class="rev-form" id="rev-f-${esc(p.id)}"><b>🔎 Revisión pedido</b><small>Indica cuánto recibiste de cada producto y qué diferencia encontraste.</small>
+    <ul class="rev-items">${items(p).map((i, k) => `<li><span>${esc(i.nombre || "")} <small>${esc(i.detalle || "")} · pediste ${fmtN(Number(i.cant) || 0)}</small></span><label>Recibí <input type="number" inputmode="numeric" min="0" step="1" class="rev-q" data-i="${k}" value="${Number(i.cant) || 0}" aria-label="Cantidad recibida de ${esc(i.nombre || "")}"></label></li>`).join("")}</ul>
+    <textarea class="rev-m" rows="2" maxlength="400" placeholder="Ej.: llegó una bolsa menos, un bidón venía dañado…" aria-label="Describe la diferencia"></textarea>
+    <div class="acciones"><button type="button" class="btn chico" data-act="rev-cancelar">Cancelar</button><button type="button" class="btn chico primario" data-act="rev-enviar" data-id="${esc(p.id)}">${REV.ocupado ? "Enviando…" : "Enviar revisión"}</button></div></div>`;
+}
+async function revEnviar(id, btn) {
+  const p = (S.pedidos || []).find(x => x.id === id), f = document.getElementById("rev-f-" + id); if (!p || !f || !S.db || REV.ocupado) return;
+  const recibido = {}; let dif = false;
+  f.querySelectorAll(".rev-q").forEach(e => { const k = Number(e.dataset.i), q = Math.max(0, Math.round(Number(e.value) || 0)); recibido[k] = q; if (q !== (Number((items(p)[k] || {}).cant) || 0)) dif = true; });
+  const motivo = String((f.querySelector(".rev-m") || {}).value || "").trim().slice(0, 400);
+  if (!dif && !motivo) { toast("Cambia la cantidad recibida o describe la diferencia."); return; }
+  const c = S.ses.cliente || {}, rv = { estado: "pendiente", motivo, recibido, en: Date.now(), por: c.nombre || p.clienteNombre || "" };
+  REV.ocupado = true; ocupar(btn, true, "Enviando…");
+  try { await conReintento(() => S.db.doc("pedidos/" + id).update({ revision: rv })); p.revision = rv; REV.abierta = ""; toast("Enviamos tu revisión. El administrador revisará el pedido."); }
+  catch (e) { toast(msgError(e)); }
+  REV.ocupado = false; renderListas();
+}
+/* Administrador › Inicio: revisiones pendientes con cantidades pedidas, recibidas según el cliente y las que quedan en el pedido. */
+function pintarRevisiones() {
+  const el = $("#ad-revision"); if (!el) return;
+  if (!(S.portal === "admin" && S.ses.admin)) { el.innerHTML = ""; return; }
+  const lista = (S.pedidos || []).filter(p => p.revision && p.revision.estado === "pendiente").sort((a, b) => (a.revision.en || 0) - (b.revision.en || 0));
+  if (!lista.length) { el.innerHTML = ""; return; }
+  if (el.contains(document.activeElement)) return; /* no repintar mientras escribe */
+  el.innerHTML = `<section class="aprobar rev-adm"><div class="aprobar-h"><span aria-hidden="true">🔎</span><b>${lista.length === 1 ? "1 revisión de pedido" : `${lista.length} revisiones de pedido`}</b><small>El cliente encontró una diferencia con lo que recibió.</small></div>
+    ${lista.map(p => { const rv = p.revision, rc = rv.recibido || {}; return `<article class="aprobar-p rev-p" id="rev-a-${esc(p.id)}">
+      <div class="ap-info"><b>${esc(p.clienteNombre || "Cliente")} · Pedido #${esc(codigo(p.id))}</b><span>${esc(cap(fmtFecha(p.fechaEntrega)))} · ${esc(p.repartidorNombre || "sin repartidor")} · ${clp(Number(p.total) || 0)}</span>
+      ${rv.motivo ? `<p class="rev-mot">«${esc(rv.motivo)}»</p>` : ""}
+      <table class="rev-t"><thead><tr><th>Producto</th><th>Pedido</th><th>Recibió</th><th>Dejar en</th></tr></thead><tbody>${items(p).map((i, k) => { const q = Number(i.cant) || 0, r2 = rc[k] != null ? Number(rc[k]) : q; return `<tr${r2 !== q ? ` class="dif"` : ""}><td>${esc(i.nombre || "")}<small>${esc(i.detalle || "")}</small></td><td>${fmtN(q)}</td><td>${fmtN(r2)}</td><td><input type="number" inputmode="numeric" min="0" step="1" class="rev-aq" data-i="${k}" value="${r2}" aria-label="Cantidad final de ${esc(i.nombre || "")}"></td></tr>`; }).join("")}</tbody></table>
+      <input type="text" class="rev-resp" maxlength="300" placeholder="Respuesta para el cliente (opcional)" aria-label="Respuesta para el cliente"></div>
+      <div class="rev-acc"><button type="button" class="btn chico" data-act="rev-cerrar" data-id="${esc(p.id)}">Sin cambios</button><button type="button" class="btn chico primario" data-act="rev-ajustar" data-id="${esc(p.id)}">Ajustar cantidades</button></div>
+    </article>`; }).join("")}</section>`;
+}
+setInterval(() => { if (S.portal !== "admin") return; const el = $("#ad-revision"); if (el && !el.innerHTML && (S.pedidos || []).some(p => p.revision && p.revision.estado === "pendiente")) pintarRevisiones(); }, 2000);
+async function revCerrarAdm(id, ajustar, btn) {
+  const p = (S.pedidos || []).find(x => x.id === id), art = document.getElementById("rev-a-" + id); if (!p || !art || !S.db) return;
+  const resp = String((art.querySelector(".rev-resp") || {}).value || "").trim().slice(0, 300), its = items(p).map(i => Object.assign({}, i));
+  let delta = 0, cambio = false;
+  if (ajustar) art.querySelectorAll(".rev-aq").forEach(e => { const k = Number(e.dataset.i), it = its[k]; if (!it) return; const q = Math.max(0, Math.round(Number(e.value) || 0)), q0 = Number(it.cant) || 0; if (q !== q0) { cambio = true; delta += (q - q0) * (Number(it.precio) || 0); it.cantAntes = q0; it.cant = q; } });
+  const rv = Object.assign({}, p.revision, { estado: "cerrada", ajustado: cambio, respuesta: resp, cerradaEn: Date.now(), cerradaPor: (S.ses.admin && S.ses.admin.nombre) || "Administrador", totalAntes: Number(p.total) || 0 });
+  const up = { revision: rv }; if (cambio) { up.items = its.filter(i => Number(i.cant) > 0 || i.cantAntes != null); up.total = Math.max(0, Math.round((Number(p.total) || 0) + delta)); }
+  ocupar(btn, true, "Guardando…");
+  try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); toast(cambio ? `Pedido ajustado. Nuevo total ${clp(up.total)}.` : "Revisión cerrada sin cambios."); }
+  catch (e) { toast(msgError(e)); if (btn.isConnected) ocupar(btn, false); return; }
+  pintarRevisiones(); renderListas();
+}
 function pedidoClienteHTML(p) {
   let pie = "";
   /* Un pedido confirmado ya no se puede editar ni cancelar desde la página de clientes. */
@@ -7278,6 +7344,7 @@ function pedidoClienteHTML(p) {
     ${items(p).some(i => PROD[i.id] && Number(i.cant) > 0) ? `<div class="acciones ped-rep-cli"><button type="button" class="btn chico rep-ped-btn" data-act="repetir-pedido-cli" data-id="${esc(p.id)}">🔁 Repetir pedido</button></div>` : ""}
     ${p.estado === "en_camino" ? `<div class="acciones"><button type="button" class="btn chico trk-btn" data-act="trk-ver" data-id="${esc(p.id)}">📍 Ver dónde va mi pedido</button></div>` : ""}
     ${p.estado === "entregado" ? `<div class="cal-box" id="cal-${esc(p.id)}">${califHTML(p)}</div>` : ""}
+    ${revCliHTML(p)}
     ${pagoPedidoCliHTML(p)}
   </article>`;
 }
@@ -12935,7 +13002,7 @@ const adBtn = ([k, l]) => AD_PORT[k] ? adPortBtn(k, l) : k === "salir" ? `<butto
 function vistaAdmin() {
   if (AD.local === "ins") AD.local = "inv"; /* La pestaña Ingreso de stock fue eliminada. */
   return `<div class="ad-top"><button type="button" class="btn suave chico ad-pt-tog" data-act="ad-portales" aria-pressed="${!AD.ocultarPortales}">${AD.ocultarPortales ? "▾ Mostrar páginas" : "▴ Ocultar páginas"}</button></div>
-    <div id="ad-aprobar"></div><div id="nv-alertas"></div>
+    <div id="ad-aprobar"></div><div id="ad-revision"></div><div id="nv-alertas"></div>
     <nav class="ad-barra" aria-label="Administración"><button type="button" role="tab" class="local-btn bar-inicio" data-act="ad-local" data-l="inicio" aria-selected="${AD.local === "inicio"}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Inicio</button>${AD_BARRA.map(adBtn).join("")}<button type="button" class="local-btn l-salir" data-act="salir" data-k="admin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Salir</button></nav>
     <div class="local-switch ${AD_CERR() ? "ls-uno" : ""}" role="tablist" aria-label="Local">
       ${AD_CERR() ? `<button type="button" class="local-btn ls-volver nav-volver" data-act="nav-volver"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Volver</button>` : ""}
@@ -18399,6 +18466,11 @@ document.addEventListener("click", e => {
   else if (a === "enviar") enviarPedido(b);
   else if (a === "editar-pedido") { S.repCli = null; editarPedido(id); }
   else if (a === "repetir-pedido-cli") repetirPedidoCli(id);
+  else if (a === "rev-abrir") { REV.abierta = id; renderListas(); }
+  else if (a === "rev-cancelar") { REV.abierta = ""; renderListas(); }
+  else if (a === "rev-enviar") revEnviar(id, b);
+  else if (a === "rev-cerrar") revCerrarAdm(id, false, b);
+  else if (a === "rev-ajustar") revCerrarAdm(id, true, b);
   else if (a === "cancelar-repetir") { S.repCli = null; S.carrito = {}; S.dev = {}; S.devTocado = {}; S.cliTab = "mis"; renderView(); window.scrollTo(0, 0); }
   else if (a === "cancelar-edicion") { S.editPedido = null; S.carrito = {}; CPW.paso = 1; CPW.grupo = ""; renderView(); window.scrollTo(0, 0); }
   else if (a === "cancelar") { S.confirmar = id; renderListas(); }
