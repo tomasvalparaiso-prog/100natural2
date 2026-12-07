@@ -931,6 +931,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sacar-l .sacar-extra{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;color:var(--muted);padding:6px 4px;border-top:1px dashed var(--line)}.sacar-l .sacar-extra b{color:var(--ink);white-space:nowrap}
 .aprobar-p .ap-pago{display:block;margin-top:6px;padding:5px 9px;border-radius:10px;font-size:.82rem;font-weight:700;line-height:1.3;white-space:normal}.aprobar-p .ap-pago.ap-c-ok{background:#22c55e;color:#fff}.aprobar-p .ap-pago.ap-c-mal{background:#ef4444;color:#fff}.aprobar-p .ap-pago.ap-c-am{background:#f59e0b;color:#fff}.aprobar-p[class*="ap-col-"]{padding:10px 10px 10px 12px;border-radius:12px;margin-top:8px;color:#0f172a}.aprobar-p[class*="ap-col-"] span,.aprobar-p[class*="ap-col-"] small{color:#334155}.aprobar-p[class*="ap-col-"] .ap-pago{color:#fff}.aprobar-p.ap-col-ok{border-left:6px solid #22c55e;background:#f0fdf4}.aprobar-p.ap-col-mal{border-left:6px solid #ef4444;background:#fef2f2}.aprobar-p.ap-col-am{border-left:6px solid #f59e0b;background:#fffbeb}
 .prio-cli{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#78350f;cursor:pointer}.prio-cli input{width:22px;height:22px;margin-top:2px;accent-color:#d97706;flex:none}.prio-cli span{display:grid;gap:2px}.prio-cli small{font-weight:500;opacity:.9}
+.pago-partes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;font-size:.84rem;line-height:1.3}
+.pago-partes .pp-t{width:100%;font-weight:800;color:#475569;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+.pago-partes .pp-f{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:#fff;border:1px solid #e2e8f0;color:#334155}
+.pago-partes .pp-f.final{border-color:#16a34a;background:#f0fdf4;color:#14532d}
+.pago-partes .pp-f em{font-style:normal;font-weight:800;color:#16a34a;font-size:.75rem}
+.pago-partes .pp-f small,.pago-partes .pp-n{color:#64748b;font-size:.75rem}
+.rp-sel button.on{outline:2px solid #16a34a;background:#f0fdf4}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
@@ -6296,7 +6303,7 @@ async function enviarPedido(btn) {
       ...(() => { const p = puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total)); return p ? { puntosUsados: p, descuentoPuntos: p } : {}; })(),
       estado: "pendiente", repartidorId: "", repartidorNombre: "",
       ...(($("#e-prio") || {}).checked ? { prioridad: true, prioridadPor: cli.nombre + " (cliente)", prioridadEn: Date.now(), prioridadCliente: true } : {}),
-      creado: Date.now(), tomado: 0, entregado: 0, origen: "cliente",
+      creado: Date.now(), tomado: 0, entregado: 0, origen: "cliente", pagoClienteTipo: pago,
       ...(compN ? { comprobante: true, pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: cli.nombre } : {})
     };
     const promoPid = promoDelPedido(lista); if (promoPid) doc.promoId = promoPid;
@@ -7294,7 +7301,21 @@ function llegaCliAlerta(lista) {
   S.llegaIni = true;
 }
 const propLineaHTML = p => Number(p && p.propina) > 0 ? `<div class="prop-lin"><span aria-hidden="true">💛</span><span>Propina: <b>${clp(p.propina)}</b> <small>(incluida en el total)</small></span></div>` : "";
+/* Forma de pago que marcó cada parte: cliente (al hacer el pedido), repartidor (al confirmar) y administrador (última palabra). */
+const pagoTipoCli = p => p.pagoClienteTipo || (p.origen === "cliente" ? (p.pagoCambioEn ? p.pagoAntes : p.pago) || "" : "");
+const pagoTipoRep = p => p.pagoRepTipo || (!p.pagoAdmTipo && p.pagoCambioEn && p.pagoCambioRep && p.pagoCambioRep !== "Administrador" ? p.pago || "" : "");
+const pagoTipoAdm = p => p.pagoAdmTipo || (!p.pagoAdmTipo && p.pagoCambioEn && p.pagoCambioRep === "Administrador" ? p.pago || "" : "");
 function repPagoTipoHTML(p) {
+  if (!p) return "";
+  const c = pagoTipoCli(p), r = pagoTipoRep(p), a = pagoTipoAdm(p);
+  if (!r && !a && !p.pagoRep && !(c && p.pago && c !== p.pago)) return c && S.portal !== "cliente" ? `<div class="pago-partes"><span class="pp-t">Forma de pago</span><span class="pp-f final"><i aria-hidden="true">👤</i>Cliente: <b>${pagoIco(c)} ${esc(c)}</b></span><small class="pp-n">Falta que el repartidor confirme</small></div>` : "";
+  const fin = a ? "a" : r ? "r" : "c";
+  const fila = (k, ic, quien, t, extra) => t ? `<span class="pp-f${fin === k ? " final" : ""}"><i aria-hidden="true">${ic}</i>${quien}: <b>${pagoIco(t)} ${esc(t)}</b>${extra || ""}${fin === k ? ` <em>✓ final</em>` : ""}</span>` : "";
+  const rq = p.pagoCambioRep && p.pagoCambioRep !== "Administrador" ? p.pagoCambioRep : p.pagoRepPor, re = p.pagoRepTipoEn || (p.pagoCambioRep !== "Administrador" ? p.pagoCambioEn : 0);
+  return `<div class="pago-partes"><span class="pp-t">Forma de pago</span>${fila("c", "👤", "Cliente", c)}${fila("r", "🛵", "Repartidor", r || (p.pagoRep && !p.pagoCambioEn ? "Efectivo" : ""), rq || re ? ` <small>${rq ? esc(nomOk(rq)) : ""}${re ? ` · ${esc(fmtDia(re))} ${esc(fmtHora(re))}` : ""}</small>` : "")}${fila("a", "🛠️", "Administrador", a, p.pagoAdmTipoPor ? ` <small>${esc(nomOk(p.pagoAdmTipoPor))}</small>` : "")}</div>`;
+}
+const pagoIco = t => /efectivo/i.test(t) ? "💵" : /transfer/i.test(t) ? "🏦" : "💳";
+function repPagoTipoHTMLViejo(p) {
   if (!p || (!p.pagoCambioEn && !p.pagoRep)) return "";
   const tipo = p.pagoCambioEn ? String(p.pago || "") : "Efectivo", ef = /efectivo/i.test(tipo), tr = /transfer/i.test(tipo);
   const quien = p.pagoCambioEn ? p.pagoCambioRep : p.pagoRepPor, en = p.pagoCambioEn || p.pagoRepEn;
@@ -9421,24 +9442,31 @@ async function enviarMsgRep(id, texto, btn) {
    Se confirma con un segundo toque y después queda fija (el administrador sí puede seguir cambiándola). */
 const RPC = { id: "", v: "" };
 const repPagoAdm = () => S.portal === "admin" && !!S.ses.admin;
-const repPagoEditable = p => (S.portal === "repartidor" || repPagoAdm()) && p.estado !== "cancelado" && !p.pagoCliente && !p.pagoAdmin && !p.pagoRep && (repPagoAdm() || !p.pagoCambioEn);
+const repPagoEditable = p => p.estado !== "cancelado" && (repPagoAdm() || (S.portal === "repartidor" && !p.pagoRepTipo && !p.pagoAdmTipo && !p.pagoCambioEn && !p.pagoRep));
 const repPagoSelHTML = p => {
-  if (p.pagoCambioEn && !repPagoEditable(p) && S.portal === "repartidor") return `<p class="rp-fijo">🔒 <b>${esc(p.pago || "")}</b></p>`;
-  if (p.pagoCambioEn && !repPagoEditable(p)) return `<p class="rp-fijo">🔒 Forma de pago confirmada: <b>${esc(p.pago || "")}</b>${p.pagoAntes && p.pagoAntes !== p.pago ? ` (antes ${esc(p.pagoAntes)})` : ""}${p.pagoCambioRep ? ` · por ${esc(p.pagoCambioRep)}` : ""}</p>`;
+  if (!repPagoEditable(p) && S.portal === "repartidor" && (p.pagoRepTipo || p.pagoAdmTipo || p.pagoCambioEn)) return `<p class="rp-fijo">🔒 <b>${esc(p.pago || "")}</b>${p.pagoAdmTipo ? " · definido por el administrador" : ""}</p>`;
+  if (!repPagoEditable(p) && p.pagoCambioEn) return `<p class="rp-fijo">🔒 Forma de pago confirmada: <b>${esc(p.pago || "")}</b>${p.pagoAntes && p.pagoAntes !== p.pago ? ` (antes ${esc(p.pagoAntes)})` : ""}${p.pagoCambioRep ? ` · por ${esc(p.pagoCambioRep)}` : ""}</p>`;
   if (!repPagoEditable(p)) return "";
   if (RPC.id === p.id) return `<div class="rp-conf"><p>${repPagoAdm() ? `¿Confirmar el pago en <b>${esc(RPC.v)}</b>?` : `<b>${esc(RPC.v)}</b>?`}</p><div class="rp-sel"><button type="button" data-act="rep-pago-no" data-id="${esc(p.id)}">Cancelar</button><button type="button" class="rp-si" data-act="rep-pago-si" data-id="${esc(p.id)}">Sí, confirmar</button></div></div>`;
-  return `${repPagoAdm() ? `<p class="rp-nota">Forma de pago:</p>` : ""}<div class="rp-sel" role="group" aria-label="Marcar forma de pago">${[["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" data-act="rep-pago" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="false">${e} ${v}</button>`).join("")}</div>`;
+  const cliT = S.portal === "repartidor" ? pagoTipoCli(p) : "", admT = repPagoAdm() ? pagoTipoAdm(p) : "";
+  return `${repPagoAdm() ? `<p class="rp-nota">${admT ? "Cambiar forma de pago (administrador):" : "Confirmar forma de pago (administrador, última palabra):"}</p>` : cliT ? `<p class="rp-nota">El cliente marcó <b>${esc(cliT)}</b>. Confirma cómo te pagó:</p>` : ""}<div class="rp-sel" role="group" aria-label="Marcar forma de pago">${[["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" data-act="rep-pago" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="${admT === v}"${admT === v ? ' class="on"' : ""}>${e} ${v}</button>`).join("")}</div>`;
 };
 /* Para marcar un pedido como entregado debe estar marcada la forma de pago (efectivo o transferencia),
    salvo que el pago ya esté confirmado o el cliente tenga una forma de pago fija. */
-const pagoListo = p => !!(p && (p.pagoCambioEn || p.pagoCliente || p.pagoAdmin || p.pagoRep || pagoFijoDe(p.clienteId)));
+const pagoListo = p => !!(p && (p.pagoRepTipo || p.pagoAdmTipo || p.pagoCambioEn || p.pagoRep || (p.pagoAdmin && !p.pagoAuto) || pagoFijoDe(p.clienteId)));
+/* Repinta las listas y, en Administrador, la vista abierta (Últimos pedidos, Buscar, ficha). */
+function rpcRender() { renderListas(); if (S.portal === "admin") { try { repRefrescar(); } catch (_) {} } }
 async function cambiarPagoRep(id, v, btn) {
-  const p = (S.pedidos || []).find(x => x.id === id); if (!S.db || !p || !v) { RPC.id = ""; renderListas(); return; }
-  if (!repPagoEditable(p)) { RPC.id = ""; toast("La forma de pago de este pedido ya está confirmada."); renderListas(); return; }
+  const p = (S.pedidos || []).find(x => x.id === id); if (!S.db || !p || !v) { RPC.id = ""; rpcRender(); return; }
+  if (!repPagoEditable(p)) { RPC.id = ""; toast("La forma de pago de este pedido ya está confirmada."); rpcRender(); return; }
   const quien = S.portal === "repartidor" ? ((repUsuario() || {}).nombre || "Repartidor") : "Administrador";
-  const up = { pago: v, pagoCambioRep: quien, pagoCambioEn: Date.now(), pagoAntes: p.pago || "" };
+  const ahora = Date.now(), up = S.portal === "repartidor"
+    ? { pago: v, pagoCambioRep: quien, pagoCambioEn: ahora, pagoAntes: p.pago || "", pagoRepTipo: v, pagoRepTipoEn: ahora }
+    : Object.assign({ pago: v, pagoAdmTipo: v, pagoAdmTipoEn: ahora, pagoAdmTipoPor: (S.ses.admin && S.ses.admin.nombre) || "Administrador" },
+        !p.pagoClienteTipo && p.origen === "cliente" ? { pagoClienteTipo: pagoTipoCli(p) } : {},
+        !p.pagoRepTipo && pagoTipoRep(p) ? { pagoRepTipo: pagoTipoRep(p) } : {}, !p.pagoAntes ? { pagoAntes: p.pago || "" } : {});
   ocupar(btn, true, "Guardando…");
-  try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); RPC.id = ""; toast(`Forma de pago confirmada: ${v}.`); renderListas(); }
+  try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); RPC.id = ""; toast(`Forma de pago confirmada: ${v}.`); rpcRender(); }
   catch (e) { toast(msgError(e)); if (btn.isConnected) ocupar(btn, false); }
 }
 async function confirmarCobroRep(id, btn) {
@@ -16265,7 +16293,7 @@ function pedAdmCardHTML(p, o) {
       ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
-      ${pagoEstadoHTML(p)}${repPagoTipoHTML(p)}${propLineaHTML(p)}
+      ${pagoEstadoHTML(p)}${repPagoTipoHTML(p)}${repPagoAdm() ? repPagoSelHTML(p) : ""}${propLineaHTML(p)}
       ${enRep ? (p.pago ? `<p class="meta"><b>Pago:</b> ${esc(p.pago)}</p>` : "") : `<div class="ped-f"><span class="tot">Total <b>${clp(totalPed(p, sub))}</b>${p.pago ? ` <small>· ${esc(p.pago)}</small>` : ""}</span></div>${ivaLineHTML(p, itSub(its))}${pedPuntosAdHTML(p)}`}
       ${p.comprobante ? `<div class="comp-adm">${compLinkHTML(p)}</div>` : ""}
       ${p.calificacion && p.calificacion.e ? `<p class="cal-adm">${"★".repeat(p.calificacion.e)}${"☆".repeat(5 - p.calificacion.e)} <small>Calificación del cliente${p.calificacion.c ? `: «${esc(p.calificacion.c)}»` : ""}</small></p>` : ""}
@@ -17870,8 +17898,8 @@ document.addEventListener("click", e => {
   else if (a === "aviso-ver") verAvisoPedido();
   else if (a === "enviar-rep") enviarARep(b.dataset.id, b);
   else if (a === "rep-cobro") confirmarCobroRep(id, b);
-  else if (a === "rep-pago") { RPC.id = id; RPC.v = b.dataset.v; renderListas(); }
-  else if (a === "rep-pago-no") { RPC.id = ""; renderListas(); }
+  else if (a === "rep-pago") { RPC.id = id; RPC.v = b.dataset.v; rpcRender(); }
+  else if (a === "rep-pago-no") { RPC.id = ""; rpcRender(); }
   else if (a === "rep-pago-si") cambiarPagoRep(id, RPC.v, b);
   else if (a === "aviso-cerrar") limpiarAviso();
   else if (a === "avisos-activar") activarAvisos();
