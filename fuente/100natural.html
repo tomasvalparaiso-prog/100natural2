@@ -4924,17 +4924,7 @@ async function plocExcel() {
     const per = cap(etiquetaPeriodo(PLOC.per, D.a, D.b)), $f = '"$"#,##0', kgf = '#,##0.0';
     const hoja = (filas, anchos, fmt) => { const ws = X.utils.aoa_to_sheet(filas); ws["!cols"] = anchos.map(w => ({ wch: w })); if (fmt) for (const [col, z, desde, hasta] of fmt) for (let r = desde; r < (hasta || filas.length); r++) { const c = ws[X.utils.encode_cell({ r, c: col })]; if (c && typeof c.v === "number") c.z = z; } return ws; };
     const wb = X.utils.book_new();
-    /* Resumen */
-    const r1 = [["100% Natural · Estado de cuenta"], [(par ? "Pagos de clientes particulares" : "Pagos de locales") + (PLOC.fam === "papa" ? " · solo papas" : PLOC.fam === "agua" ? " · solo agua" : "")], ["Período", per], ["Emitido", new Date().toLocaleDateString("es-CL")], [],
-      ["Total del período", D.total], ["Pagado", D.pag], ["Por pagar", D.pend], ...(D.merma > 0 ? [["Merma descontada", -D.merma]] : []), [],
-      [par ? "Cliente" : "Local", "Pedidos", "Total", "Pagado", "Por pagar"], ...D.porLoc.map(r => [r.l.nombre, r.n, r.t, r.pg, r.pe]), ["Total", D.peds.length, D.total, D.pag, D.pend]];
-    const ini = r1.findIndex(f => f[1] === "Pedidos");
-    X.utils.book_append_sheet(wb, hoja(r1, [34, 12, 14, 14, 14], [[1, $f, 5, ini], [2, $f, ini + 1], [3, $f, ini + 1], [4, $f, ini + 1]]), "Resumen");
-    /* Por día o por mes */
-    if (D.filasG.length) {
-      const r2 = [[PLOC.per === "anio" ? "Mes" : "Día", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Pagado"], ...D.filasG.map(([k, g]) => [D.glab(k), g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, g.pg])];
-      X.utils.book_append_sheet(wb, hoja(r2, [22, 10, 12, 12, 14, 14], [[2, kgf, 1], [3, kgf, 1], [4, $f, 1], [5, $f, 1]]), PLOC.per === "anio" ? "Por mes" : "Por día");
-    }
+    /* Solo la hoja «Por semana» (pedido del administrador) */
     /* Por semana (lunes a domingo), organizada por local dentro de cada semana */
     { const sem = new Map(), DS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], nomL = new Map(D.porLoc.map(r => [r.l.id, r.l.nombre]));
       const nuevo = () => ({ n: 0, kp: 0, la: 0, t: 0, pg: 0 }), sumar = (g, p) => { g.n++; const m = plocM(p); g.t += m; if (pagado(p)) g.pg += m; for (const i of items(p)) { if (!PROD[i.id]) continue; const gr = plocGrupo(i.id); if (gr === "PAPAS" && PLOC.fam !== "agua") g.kp += kgEntrega(i); else if (gr === "AGUA" && PLOC.fam !== "papa") g.la += kgEntrega(i); } };
@@ -4944,8 +4934,8 @@ async function plocExcel() {
         const lk = p.clienteId || "—", g = s.locs.get(lk) || nuevo(); sumar(g, p); s.locs.set(lk, g); sem.set(k, s);
       }
       const lbl = k => { const a = parse(k), b = new Date(a); b.setDate(a.getDate() + 6); const f = x => `${DS[x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; return `${f(a)} – ${f(b)}/${b.getFullYear()}`; };
-      const fila = (a, b, g) => [a, b, g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, g.pg, Math.max(0, g.t - g.pg)];
-      const ks = [...sem.keys()].sort(), r4 = [["Semana (lunes a domingo)", par ? "Cliente" : "Local", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Pagado", "Por pagar"]], tot = nuevo();
+      const fila = (a, b, g) => [a, b, g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, Math.round(g.t / 1.19), g.pg, Math.max(0, g.t - g.pg)];
+      const ks = [...sem.keys()].sort(), r4 = [["Semana (lunes a domingo)", par ? "Cliente" : "Local", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Precio neto (sin IVA)", "Pagado", "Por pagar"]], tot = nuevo();
       for (const k of ks) {
         const s = sem.get(k), locs = [...s.locs.entries()].sort((x, y) => String(nomL.get(x[0]) || "").localeCompare(String(nomL.get(y[0]) || ""), "es"));
         locs.forEach(([lid, g], i) => r4.push(fila(i ? "" : lbl(k), nomL.get(lid) || "—", g)));
@@ -4953,18 +4943,7 @@ async function plocExcel() {
         for (const x of ["n", "kp", "la", "t", "pg"]) tot[x] += s.tot[x];
       }
       if (ks.length) r4.push(fila("Total del período", "", tot));
-      X.utils.book_append_sheet(wb, hoja(r4, [28, 28, 10, 12, 12, 14, 14, 14], [[3, kgf, 1], [4, kgf, 1], [5, $f, 1], [6, $f, 1], [7, $f, 1]]), "Por semana"); }
-    /* Detalle: una fila por producto de cada pedido */
-    const r3 = [[par ? "Cliente" : "Local", "Fecha de entrega", "Pedido", "Producto", "Cantidad", "Kilos / Litros", "Precio unitario", "Subtotal", "Valor neto (sin IVA)", "Total del pedido", "Estado", "Forma de pago"]];
-    const ps = D.peds.slice().sort((x, y) => String(x.clienteNombre || "").localeCompare(String(y.clienteNombre || ""), "es") || String(x.fechaEntrega).localeCompare(String(y.fechaEntrega)));
-    for (const p of ps) {
-      const its = items(p).filter(i => PROD[i.id] && (!PLOC.fam || (famDe(i) === "papa") === (PLOC.fam === "papa")));
-      const loc = (D.porLoc.find(r => r.l.id === p.clienteId) || {}).l;
-      (its.length ? its : [null]).forEach((i, j) => r3.push([j ? "" : (loc ? loc.nombre : p.clienteNombre || ""), j ? "" : fmtFecha(p.fechaEntrega), j ? "" : "#" + codigo(p.id),
-        i ? `${i.nombre || etiqueta(PROD[i.id]) || i.id}${i.detalle ? " (" + i.detalle + ")" : ""}` : "—", i ? Number(i.cant) || 0 : "", i ? Math.round(kgEntrega(i) * 10) / 10 || "" : "", i ? Number(i.precio) || 0 : "", i ? (Number(i.precio) || 0) * (Number(i.cant) || 0) : "", i ? Math.round((Number(i.precio) || 0) * (Number(i.cant) || 0) / 1.19) : "",
-        j ? "" : plocM(p), j ? "" : (pagado(p) ? "Pagado" : "Pendiente"), j ? "" : (p.pago || "")]));
-    }
-    X.utils.book_append_sheet(wb, hoja(r3, [26, 16, 10, 34, 10, 13, 15, 13, 18, 15, 11, 14], [[5, kgf, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1], [9, $f, 1]]), "Detalle");
+      X.utils.book_append_sheet(wb, hoja(r4, [28, 28, 10, 12, 12, 14, 20, 14, 14], [[3, kgf, 1], [4, kgf, 1], [5, $f, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1]]), "Por semana"); }
     const bytes = X.write(wb, { bookType: "xlsx", type: "array" });
     const slug2 = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const nombre = `pagos-${par ? "particulares" : "locales"}${PLOC.fam ? (PLOC.fam === "papa" ? "-papas" : "-agua") : ""}-${slug2(D.porLoc.length === 1 ? D.porLoc[0].l.nombre : "varios")}-${slug2(per)}.xlsx`;
