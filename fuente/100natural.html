@@ -2904,7 +2904,9 @@ const S = {
   portal: (() => {
     const h = location.hash.slice(1); let u = "";
     try { u = localStorage.getItem("pya.ultPortal") || ""; } catch (_) {}
-    const p = PORTALES.includes(h) ? h : PORTALES.includes(u) ? u : "cliente";
+    /* Por defecto se entra a Clientes; solo se vuelve a otra página si ahí hay una sesión iniciada (el equipo no tiene que buscarla cada vez). */
+    const conSes = !!(guardado && guardado[u] && guardado[u].id);
+    const p = PORTALES.includes(h) ? h : PORTALES.includes(u) && conSes ? u : "cliente";
     try { localStorage.setItem("pya.ultPortal", p); } catch (_) {}
     if (!PORTALES.includes(h) && p !== "cliente") try { history.replaceState(null, "", "#" + p); } catch (_) {}
     return p;
@@ -3158,7 +3160,7 @@ function renderHeader() {
   /* Cliente con sesión (sin administrador): no se muestra la barra de botones de arriba; la página parte directo en las categorías. */
   const soloCli = (!!S.ses.admin && !!AD.ocultarPortales) || S.portal === "cfd" || solo && (S.portal === "cliente" || S.portal === "pizzas" || S.portal === "pos" || S.portal === "utfsm" || S.portal === "repartidor" || S.portal === "agua" || S.portal === "papas" || S.portal === "prov" || S.portal === "prueba");
   /* Clientes: la barra de botones de las páginas no se muestra; al tocar el logo de arriba aparecen (y se esconden al tocarlo de nuevo). */
-  const ocultarBarra = S.verPortales ? false : S.ses.admin ? !!AD.ocultarPortales : soloCli || S.portal === "cliente";
+  const ocultarBarra = S.verPortales ? false : S.ses.admin ? !!AD.ocultarPortales : true; /* las páginas (perfiles) quedan escondidas hasta tocar el logo */
   if (S.verPortales) { for (const p of PORTALES) $("#tab-" + p).hidden = false; $("#portales").classList.remove("solo", "cfd-solo"); }
   $("#portales").hidden = ocultarBarra; document.body.classList.toggle("sin-portales", ocultarBarra);
   for (const b of document.querySelectorAll("#banner, .banner-flot")) { b.classList.add("banner-tap"); b.setAttribute("title", S.verPortales ? "Ocultar páginas" : "Ver todas las páginas"); }
@@ -3925,7 +3927,7 @@ function formRegistro(k, adm) {
       ${cli ? `<fieldset class="campo full"><legend>Tipo de cliente</legend>
         <div class="seg">
           <label><input type="radio" name="tipo" id="${pre}-r-tipo-local" value="Local comercial"><span>Local comercial</span></label>
-          <label><input type="radio" name="tipo" id="${pre}-r-tipo-final" value="Particular"><span>Particular</span></label>
+          <label><input type="radio" name="tipo" id="${pre}-r-tipo-final" value="Particular" checked><span>Particular</span></label>
         </div>
       </fieldset>
       ${adm ? "" : `<p class="tipo-aviso" role="note" hidden>🧾 Si necesitas factura o boleta debes seleccionar <b>Local comercial</b>.</p>`}` : ""}
