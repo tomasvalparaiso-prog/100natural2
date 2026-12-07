@@ -965,6 +965,7 @@ body[data-portal="admin"] .pagx-dots.pagx-dots.pagx-dots.cli-dots{position:stick
 .splash.spv-hojas.sale,.splash.spv-sol.sale{opacity:0;pointer-events:none}
 #prot{position:fixed;inset:0;z-index:200003;background:#000;overflow:hidden;cursor:pointer;animation:protIn .5s ease both;touch-action:none}#prot.sale{opacity:0;transition:opacity .45s}@keyframes protIn{from{opacity:0}}.prot-c,.prot-f{position:absolute;inset:0}.prot-f{background:#000 center/cover no-repeat;opacity:0;filter:blur(24px) saturate(1.2);transition:opacity 1.8s ease,filter 1.8s ease;animation:splMov 11s linear both;will-change:opacity,filter}.prot-f.on{opacity:1;filter:none}.prot-f.on.sale{opacity:0;filter:blur(24px) saturate(1.2)}.prot-av{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));translate:-50% 0;white-space:nowrap;padding:10px 18px;border-radius:99px;background:rgba(15,23,42,.55);color:#fff;font-weight:700;font-size:.95rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:protAv 4s ease forwards;pointer-events:none}@keyframes protAv{0%,70%{opacity:1}to{opacity:0}}
 .spl-son{white-space:nowrap;position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom,0px));translate:-50% 0;padding:12px 20px;border:0;border-radius:99px;background:rgba(15,23,42,.62);color:#fff;font:inherit;font-weight:800;font-size:1rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.3);animation:splSonP 1.6s ease-in-out infinite}@keyframes splSonP{50%{scale:1.06}}
+.splash.solo-foto>:not(.spl-foto){visibility:hidden!important}.splash.solo-foto.sale{transition-delay:0s}
 .splash.con-foto>:not(.spl-foto),.splash.con-foto>:not(.spl-foto) *{animation-play-state:paused!important}.spv-hojas .spl-foto,.spv-sol .spl-foto{position:absolute;inset:0;z-index:5;background:#fff center/cover no-repeat;animation:splFoto .6s 10s ease forwards,splMov 11s linear both;pointer-events:none}
 .sph-luz{position:absolute;width:150vmax;aspect-ratio:1;background:conic-gradient(from 0deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0) 25%,rgba(255,255,255,.4) 50%,rgba(255,255,255,0) 75%);animation:sphGira 9s linear infinite;opacity:.6}
 .sph-corona{position:relative;width:min(62vw,240px);aspect-ratio:1;display:grid;place-items:center}
@@ -3301,7 +3302,7 @@ function natMov() {
   const d = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [-1, 0], [1, 0]][Math.floor(Math.random() * 7)], acerca = Math.random() < 0.7;
   return `--m0:${acerca ? 1.04 : 1.16};--m1:${acerca ? 1.16 : 1.04};--mx0:${-d[0] * (acerca ? 1.5 : 2.5)}%;--my0:${-d[1] * (acerca ? 1.5 : 2.5)}%;--mx1:${d[0] * (acerca ? 2.5 : 1.5)}%;--my1:${d[1] * (acerca ? 2.5 : 1.5)}%`; /* el desplazamiento nunca supera el margen que da el acercamiento (sin bordes blancos) */
 }
-function splashMostrar() {
+function splashMostrar(soloFoto) {
   if ($("#splash")) return;
   const VS = ["hola"]; /* Solo la animación «Hola» (antes rotaban 5) */
   let n = 0; try { n = Number(localStorage.getItem("pya.splashN")) || 0; localStorage.setItem("pya.splashN", String((n + 1) % VS.length)); } catch (_) {}
@@ -3355,6 +3356,7 @@ function splashMostrar() {
   }
   /* Con foto: el paisaje se queda 3 s y recién después parte la animación de bienvenida */
   if (foto) { el.classList.add("con-foto"); T += 10000; setTimeout(() => el.classList.remove("con-foto"), 10000); } /* la foto se queda 10 s y recién después parte la animación */
+  if (foto && soloFoto) { el.classList.add("solo-foto"); T = 10000; } /* sin la animación «hola»: al terminar la foto se cierra */
   document.body.appendChild(el);
   const cerrar = () => { if (el.classList.contains("sale")) return; el.classList.add("sale"); setTimeout(() => el.remove(), 800); };
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) T = 700;
@@ -3833,7 +3835,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { lockMostrar(); volverFoto(); } });
 /* Al volver a abrir la app instalada: primero la foto de fondo (con su sonido) y después la pantalla de bloqueo, igual que al abrirla. */
-function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(); } catch (_) {} }
+function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(true); } catch (_) {} } /* al volver sin cerrar la app: solo la foto con sonido, sin «hola» */
 function renderView() {
   modoPrueba(S.portal === "cfd");
   renderHeader();
