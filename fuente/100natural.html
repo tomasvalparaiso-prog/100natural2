@@ -22706,6 +22706,18 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .comp-n-btn{width:100%;justify-content:center;cursor:pointer}.comp-n-ok{display:flex;gap:12px;align-items:center}.comp-n-ok img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.comp-n-ok>div{display:grid;gap:6px}.comp-n-ok label{cursor:pointer}
 .dist-res-li .s{color:#b45309}.dist-ped{color:#b45309}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
+
+/* Páginas como perfiles (estilo «¿Quién está viendo?»): al tocar el logo, cada página es un círculo de color con su ícono y el nombre debajo. */
+#portales.portales.portales{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 6px;padding:20px 8px 16px!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+#portales.portales.portales::before{content:"¿Quién entra?";grid-column:1/-1;order:-1;text-align:center;font-family:var(--f-display);font-weight:800;font-size:1.2rem;color:var(--ink);margin-bottom:2px}
+#portales.portales.portales > button:not([hidden]){display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:0!important;height:auto!important;padding:4px 2px!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important;font-weight:700!important;font-size:.84rem!important;line-height:1.15;text-align:center;border-radius:14px}
+#portales.portales.portales > button .pt-i{flex:none;width:70px;height:70px;border-radius:50%;display:grid!important;place-items:center;color:#fff!important;background:linear-gradient(145deg,color-mix(in srgb,var(--pc,#64748b) 78%,#fff),var(--pc,#64748b));box-shadow:0 8px 18px -8px var(--pc,#64748b),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .2s cubic-bezier(.3,1.4,.5,1),outline-color .2s;outline:3px solid transparent;outline-offset:3px;margin:0!important}
+#portales.portales.portales > button .pt-i svg{width:32px!important;height:32px!important;stroke:#fff}
+#portales.portales.portales > button[aria-selected="true"]{color:var(--ink)!important;font-weight:800!important}
+#portales.portales.portales > button[aria-selected="true"] .pt-i{outline-color:var(--pc,#64748b)}
+#portales.portales.portales > button:active .pt-i{transform:scale(.92)}
+#portales.portales.portales > #tab-pos,#portales.portales.portales > #tab-cfd{display:none!important}
+#portales #tab-cliente{--pc:#0ea5e9}#portales #tab-papas{--pc:#d97706}#portales #tab-agua{--pc:#2563eb}#portales #tab-repartidor{--pc:#0d9488}#portales #tab-prov{--pc:#db2777}#portales #tab-admin{--pc:#ea580c}#portales #tab-pizzas{--pc:#dc2626}#portales #tab-pos{--pc:#7c3aed}#portales #tab-utfsm{--pc:#4f46e5}#portales #tab-prueba{--pc:#64748b}#portales #tab-cfd{--pc:#16a34a}#portales #tab-salir{--pc:#94a3b8}#portales #tab-pzusr{--pc:#475569}
 </style>
 <script>
 /* ===== Mensajes del equipo: chats privados y grupos entre Administrador, Repartidores, Producción agua y Producción papas.
