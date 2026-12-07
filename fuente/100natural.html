@@ -15869,7 +15869,8 @@ document.addEventListener("change", e => { if (e.target && e.target.name === "ad
 /* Precio del producto y, debajo, su neto (sin IVA 19 %): papas por kilo, agua por bidón de 20 L. */
 function adNetoTxt(id) {
   const pr = adPrecio(id), u = kgEntrega({ id, cant: 1 }), papa = PROD[id] && PROD[id].fam === "papa";
-  const nu = pr > 0 && u > 0 ? Math.round(pr / 1.19 / (papa ? u : 1)) : 0, bid = /bid[oó]n/i.test(PROD[id].nombre || "");
+  const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null, f = c && c.sinIva ? 1 : 1.19;
+  const nu = pr > 0 && u > 0 ? Math.round(pr / f / (papa ? u : 1)) : 0, bid = /bid[oó]n/i.test(PROD[id].nombre || "");
   return nu ? `Neto ${clp(nu)}${papa ? "/kg" : bid ? "/bidón" : " c/u"}` : "";
 }
 function adProdHTML(p) {
@@ -15960,7 +15961,7 @@ function adCarritoUI() {
   }
   const res = $("#ad-resumen");
   if (res) res.innerHTML = lista.length
-    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${!adSinPrecio() && adNetoTxt(x.p.id) ? `<em class="ad-nu">${adNetoTxt(x.p.id)}</em>` : ""}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); return !adSinPrecio() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / 1.19 / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
+    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${!crearEnRep() && adNetoTxt(x.p.id) ? `<em class="ad-nu">${adNetoTxt(x.p.id)}</em>` : ""}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return !crearEnRep() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / (c && c.sinIva ? 1 : 1.19) / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
     : `<li class="vacio">Aún no agregas productos. Toca la foto de cada producto para agregarlo.</li>`;
   adPintarVacios();
   adBarraUI();
