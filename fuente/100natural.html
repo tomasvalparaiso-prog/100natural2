@@ -3322,8 +3322,7 @@ function splashMostrar(soloFoto) {
   if (v === "hola") {
     const h = new Date().getHours(), saludo = h < 5 || h >= 20 ? "Buenas noches" : h < 12 ? "Buenos días" : "Buenas tardes";
     el.innerHTML = `${foto}<div class="spl-halo"></div>
-      <span class="spl-logo" role="img" aria-label="100% Natural"></span>
-      <svg class="spl-hola spl-hola2" viewBox="0 0 660 400" role="img" aria-label="${esc(saludo)}"><defs><linearGradient id="splH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset=".45" stop-color="#22c55e"/><stop offset=".75" stop-color="#0ea5e9"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><text x="50%" y="42%" text-anchor="middle">${esc(saludo.split(" ")[0])}</text><text class="l2" x="50%" y="88%" text-anchor="middle">${esc(saludo.split(" ").slice(1).join(" "))}</text></svg>`;
+      <svg class="spl-hola spl-hola2" viewBox="0 0 590 370" role="img" aria-label="${esc(saludo)}"><defs><linearGradient id="splH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset=".45" stop-color="#22c55e"/><stop offset=".75" stop-color="#0ea5e9"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><text x="50%" y="44%" text-anchor="middle">${esc(saludo.split(" ")[0])}</text><text class="l2" x="50%" y="92%" text-anchor="middle">${esc(saludo.split(" ").slice(1).join(" "))}</text></svg>`;
     T = 4700;
   } else if (v === "logo") {
     const burbujas = Array.from({ length: 12 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--s:${6 + (i * 7) % 16}px;--d:${2.2 + (i % 5) * 0.5}s;--r:${(i * 0.17) % 1.6}s"></i>`).join("");
