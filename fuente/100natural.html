@@ -183,6 +183,7 @@ body.pos-xl .tabs.rep-tabs [data-act="pos-tab"]{font-size:1.05rem}body.pos-xl .t
 .td-acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:4px}
 .td-btn{display:grid;place-items:center;min-height:60px;border-radius:14px;font-weight:800;font-size:1.05rem;text-decoration:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
 .td-nav{background:#1f6feb;color:#fff;border-color:#1f6feb;font-size:1.2rem}
+.td-ent.td-sinpago{filter:grayscale(.85);opacity:.75}
 .td-ent{min-height:84px;border:0;border-radius:18px;background:var(--ok);color:#fff;font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer;margin-top:4px}
 .td-ent.conf{background:#c2410c}.td-ent:disabled{opacity:.7}
 .td-saltar{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;padding:8px;cursor:pointer}
@@ -9150,7 +9151,7 @@ function tdHTML(act, me) {
         <div class="td-acc">
           <a class="td-btn td-nav" href="${esc(nav)}" target="_blank" rel="noopener">🧭 Navegar</a>
         </div>
-        <button type="button" class="td-ent ${TD.conf === p.id ? "conf" : ""}" data-act="td-ent" data-id="${esc(p.id)}" ${TD.ocupado ? "disabled" : ""}>${TD.ocupado ? "Guardando…" : TD.conf === p.id ? "Toca otra vez para confirmar ✓" : "✓ Entregado · siguiente parada"}</button>
+        <button type="button" class="td-ent ${TD.conf === p.id ? "conf" : ""}${pagoListo(p) ? "" : " td-sinpago"}" data-act="td-ent" data-id="${esc(p.id)}" ${TD.ocupado ? "disabled" : ""}>${TD.ocupado ? "Guardando…" : !pagoListo(p) ? "💳 Marca la forma de pago para entregar" : TD.conf === p.id ? "Toca otra vez para confirmar ✓" : "✓ Entregado · siguiente parada"}</button>
         ${r.pend.length > 1 ? `<button type="button" class="td-saltar" data-act="td-saltar" data-id="${esc(p.id)}">Dejar esta parada para el final</button>` : ""}
       </article>
       ${r.pend.length > 1 ? `<details class="td-sig"><summary>Próximas paradas (${fmtN(r.pend.length - 1)})</summary><ol start="${n + 1}">${r.pend.slice(1).map(x => `<li><b>${esc(x.clienteNombre || "Cliente")}</b><span>${esc(x.direccion || "")} · ${esc(nomComuna(x.comuna))}${x.horario ? ` · ${esc(x.horario)}` : ""}</span></li>`).join("")}</ol></details>` : ""}
@@ -9235,6 +9236,13 @@ async function tdSoltar() {
   toast(`${fmtN(n)} ${n === 1 ? "pedido volvió" : "pedidos volvieron"} a Por tomar.`); renderListas();
 }
 async function tdEntregar(id, btn) {
+  /* Modo ruta: igual que en las comandas, no se entrega sin marcar antes la forma de pago. */
+  if (!pagoListo((S.pedidos || []).find(x => x.id === id))) {
+    TD.conf = ""; toast("Primero marca la forma de pago: efectivo o transferencia.");
+    const sel = document.querySelector(`[data-act="rep-pago"][data-id="${CSS.escape(id)}"]`), g = sel && sel.closest(".rp-sel");
+    if (g) { g.scrollIntoView({ block: "center", behavior: "smooth" }); g.classList.remove("rp-alerta"); void g.offsetWidth; g.classList.add("rp-alerta"); }
+    return;
+  }
   if (TD.conf !== id) { TD.conf = id; renderListas(); setTimeout(() => { if (TD.conf === id) { TD.conf = ""; renderListas(); } }, 5000); return; }
   const ru = tdRU(); if (!ru || !S.db) return;
   TD.ocupado = true; TD.conf = ""; renderListas();
