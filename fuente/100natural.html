@@ -4927,23 +4927,25 @@ async function plocExcel() {
     /* Solo la hoja «Por semana» (pedido del administrador) */
     /* Por semana (lunes a domingo), organizada por local dentro de cada semana */
     { const sem = new Map(), DS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], nomL = new Map(D.porLoc.map(r => [r.l.id, r.l.nombre]));
-      const nuevo = () => ({ n: 0, kp: 0, la: 0, t: 0, pg: 0 }), sumar = (g, p) => { g.n++; const m = plocM(p); g.t += m; if (pagado(p)) g.pg += m; for (const i of items(p)) { if (!PROD[i.id]) continue; const gr = plocGrupo(i.id); if (gr === "PAPAS" && PLOC.fam !== "agua") g.kp += kgEntrega(i); else if (gr === "AGUA" && PLOC.fam !== "papa") g.la += kgEntrega(i); } };
+      const nuevo = () => ({ n: 0, kp: 0, la: 0, t: 0, pg: 0, tp: 0, ta: 0 }), sumar = (g, p) => { g.n++; const m = plocM(p); g.t += m; if (pagado(p)) g.pg += m; for (const i of items(p)) { if (!PROD[i.id]) continue; const gr = plocGrupo(i.id), v = (Number(i.precio) || 0) * (Number(i.cant) || 0); if (gr === "PAPAS" && PLOC.fam !== "agua") { g.kp += kgEntrega(i); g.tp += v; } else if (gr === "AGUA" && PLOC.fam !== "papa") { g.la += kgEntrega(i); g.ta += v; } } };
       for (const p of D.peds) {
         const dt = parse(p.fechaEntrega), lun = new Date(dt); lun.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); const k = ymd(lun);
         const s = sem.get(k) || { tot: nuevo(), locs: new Map() }; sumar(s.tot, p);
         const lk = p.clienteId || "—", g = s.locs.get(lk) || nuevo(); sumar(g, p); s.locs.set(lk, g); sem.set(k, s);
       }
       const lbl = k => { const a = parse(k), b = new Date(a); b.setDate(a.getDate() + 6); const f = x => `${DS[x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}`; return `${f(a)} – ${f(b)}/${b.getFullYear()}`; };
-      const fila = (a, b, g) => [a, b, g.n, Math.round(g.kp * 10) / 10, Math.round(g.la * 10) / 10, g.t, Math.round(g.t / 1.19), g.pg, Math.max(0, g.t - g.pg)];
-      const ks = [...sem.keys()].sort(), r4 = [["Semana (lunes a domingo)", par ? "Cliente" : "Local", "Pedidos", "Papas (kg)", "Agua (L)", "Total", "Precio neto (sin IVA)", "Pagado", "Por pagar"]], tot = nuevo();
+      /* Precio neto (sin IVA 19 %): papas por kilo; agua por bidón de 20 litros */
+      const nKg = g => g.kp > 0 ? Math.round(g.tp / g.kp / 1.19) : "", nBid = g => g.la > 0 ? Math.round(g.ta / (g.la / 20) / 1.19) : "";
+      const fila = (a, b, g) => [a, b, g.n, Math.round(g.kp * 10) / 10, nKg(g), Math.round(g.la * 10) / 10, nBid(g), g.t, g.pg, Math.max(0, g.t - g.pg)];
+      const ks = [...sem.keys()].sort(), r4 = [["Semana (lunes a domingo)", par ? "Cliente" : "Local", "Pedidos", "Papas (kg)", "Neto por kg papas", "Agua (L)", "Neto por bidón 20 L", "Total", "Pagado", "Por pagar"]], tot = nuevo();
       for (const k of ks) {
         const s = sem.get(k), locs = [...s.locs.entries()].sort((x, y) => String(nomL.get(x[0]) || "").localeCompare(String(nomL.get(y[0]) || ""), "es"));
         locs.forEach(([lid, g], i) => r4.push(fila(i ? "" : lbl(k), nomL.get(lid) || "—", g)));
         r4.push(fila("", `Total semana`, s.tot), []);
-        for (const x of ["n", "kp", "la", "t", "pg"]) tot[x] += s.tot[x];
+        for (const x of ["n", "kp", "la", "t", "pg", "tp", "ta"]) tot[x] += s.tot[x];
       }
       if (ks.length) r4.push(fila("Total del período", "", tot));
-      X.utils.book_append_sheet(wb, hoja(r4, [28, 28, 10, 12, 12, 14, 20, 14, 14], [[3, kgf, 1], [4, kgf, 1], [5, $f, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1]]), "Por semana"); }
+      X.utils.book_append_sheet(wb, hoja(r4, [28, 28, 10, 12, 18, 12, 20, 14, 14, 14], [[3, kgf, 1], [4, $f, 1], [5, kgf, 1], [6, $f, 1], [7, $f, 1], [8, $f, 1], [9, $f, 1]]), "Por semana"); }
     const bytes = X.write(wb, { bookType: "xlsx", type: "array" });
     const slug2 = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const nombre = `pagos-${par ? "particulares" : "locales"}${PLOC.fam ? (PLOC.fam === "papa" ? "-papas" : "-agua") : ""}-${slug2(D.porLoc.length === 1 ? D.porLoc[0].l.nombre : "varios")}-${slug2(per)}.xlsx`;
