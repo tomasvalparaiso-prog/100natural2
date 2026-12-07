@@ -71,7 +71,7 @@ async function paraMensaje(d: Record<string, any>, subs: Sub[]): Promise<[Sub[],
 }
 
 // Pedido nuevo: aviso detallado (productos, dirección, cuándo, nota) con botones «Ver pedido» y «Cómo llegar».
-// Le llega al administrador (con el total y el tipo de pago) y a los repartidores (sin precios ni forma de pago).
+// Le llega solo al administrador (con el total y el tipo de pago). Los repartidores lo ven dentro de la app.
 const hoyCL = (dias = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date(Date.now() + dias * 864e5));
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 function cuandoTxt(f: string, horario: string) {
@@ -112,8 +112,7 @@ function paraPedido(id: string, d: Record<string, any>, subs: Sub[]): [Sub[], Av
   const txt = (xs: string[]) => { const t = xs.filter(Boolean).join("\n"); return t.length > 400 ? t.slice(0, 399) + "…" : t; };
   return [
     [admins, base(txt([...lineas, pago ? `💰 ${pago}` : "", ...fin]))],
-    // Repartidores: el mismo aviso pero sin el total ni el tipo de pago.
-    [subs.filter((s) => s.portal === "repartidor"), base(txt([...lineas, ...fin]))],
+    // Repartidores: ya no reciben aviso en el teléfono por pedido nuevo; lo ven solo dentro de la app.
   ];
 }
 

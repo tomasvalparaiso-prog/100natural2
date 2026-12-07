@@ -7729,7 +7729,8 @@ function avisarPedidos(nuevas) {
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
   /* Con avisos push activos el servidor ya envía la notificación: no repetirla aquí. */
   let conPush = false; try { conPush = !!localStorage.getItem("pya.push"); } catch (_) {}
-  if (notifSistema() === "granted" && !avisosOff() && !conPush) {
+  /* Repartidores: el pedido nuevo se avisa solo dentro de la app (sin notificación del teléfono). */
+  if (notifSistema() === "granted" && !avisosOff() && !conPush && S.portal !== "repartidor") {
     for (const p of lista.slice(0, 3)) {
       try { new Notification(["repartidor", "agua", "papas"].includes(S.portal) ? "⚡ Pedido prioritario · 100% Natural" : "Nuevo pedido · 100% Natural", { body: `${p.clienteNombre || "Cliente"} · ${p.comuna || ""} · ${fmtFecha(p.fechaEntrega)} ${p.horario || ""}`, tag: "pedido-" + p.id }); } catch (_) {}
     }
