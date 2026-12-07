@@ -1523,6 +1523,11 @@ input:not([type="radio"]):focus,select:focus,textarea:focus{outline:2px solid va
 .medida{grid-area:med;font-family:var(--f-mono);font-weight:600;font-size:.84rem;text-align:center;padding:6px 2px;border-radius:8px;background:var(--fam-soft);color:var(--fam);font-variant-numeric:tabular-nums;white-space:nowrap}
 .prod-txt{grid-area:txt;min-width:0;font-weight:700}
 #ad-resumen .ad-nu{display:block;font-style:normal;font-weight:700;color:#3f7a13}
+#ad-resumen .ad-nu-ed{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-top:4px}
+#ad-resumen .ad-nu-in{width:84px;min-height:32px;padding:3px 8px;border:1.5px solid #9cc27a;border-radius:8px;font:inherit;font-weight:800;color:#1f5a12;background:#f3f9ee;text-align:right}
+#ad-resumen .ad-nu-ed.editado .ad-nu-in{border-color:#c2410c;background:#fff4ec;color:#c2410c}
+#ad-resumen .ad-nu-lapiz{opacity:.6;margin-left:4px}
+#ad-resumen .ad-nu-x{border:0;background:none;color:#6b7280;font:inherit;font-size:.78rem;font-weight:700;text-decoration:underline;padding:4px;cursor:pointer}
 .precio{grid-area:precio;font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .step{grid-area:step;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
 .step button{width:42px;height:42px;border:0;background:none;font-size:1.35rem;line-height:1;font-weight:700;cursor:pointer;border-radius:50%}
@@ -12659,7 +12664,7 @@ function papasPrvHTML() {
 }
 
 /* ---------- Administrador ---------- */
-const AD = { cper: "mes", cref: hoy(), cpago: "pend", local: "ult", seccion: "clientes", tab: "crear", carrito: {}, clienteId: "", nuevo: false, tipoNuevo: "Particular", per: "dia", ref: hoy(), clientes: [], cargadoC: false, subs: false, busca: "", fCli: "" };
+const AD = { netoEd: {}, cper: "mes", cref: hoy(), cpago: "pend", local: "ult", seccion: "clientes", tab: "crear", carrito: {}, clienteId: "", nuevo: false, tipoNuevo: "Particular", per: "dia", ref: hoy(), clientes: [], cargadoC: false, subs: false, busca: "", fCli: "" };
 const TABS_ADMIN = [["crear", "Crear pedido"], ["total", "Total pedidos"], ["pagos", "Confirmar pagos"], ["clientes", "Lista clientes"]];
 /* En la pestaña "Agregar pedidos" de Repartidores (y Administrador › Repartidores) se crean pedidos de agua. */
 const crearEnRep = () => S.repTab === "agregar" && (S.portal === "repartidor" || (S.portal === "admin" && AD.local === "rep"));
@@ -15792,7 +15797,11 @@ const adLocalSel = () => adTipo() === "Local comercial";
 /* Sin montos en dinero: clientes local comercial y pedidos creados desde Repartidores. */
 /* Precios ocultos con locales comerciales, salvo en Administrador (ahí se ven siempre). */
 const adSinPrecio = () => crearEnRep() || (adLocalSel() && S.portal !== "admin");
-const adPrecio = id => { const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : precioCli(id, {}, false, AD.nuevo ? AD.tipoNuevo : "Particular"); };
+/* Precio con neto editado en «Entrega y confirmación» (papas: neto por kg; agua: neto por unidad). Se suma el IVA salvo clientes con precios netos. */
+const adFacIva = () => { const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return c && c.sinIva ? 1 : 1.19; };
+const adPrecioEd = (id, f) => { const n = Number((AD.netoEd || {})[id]) || 0; return n > 0 && PROD[id] ? Math.round(n * f * (PROD[id].fam === "papa" ? kgEntrega({ id, cant: 1 }) : 1)) : 0; };
+const adPrecio = id => adPrecioEd(id, adFacIva()) || adPrecio0(id);
+const adPrecio0 = id => { const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : precioCli(id, {}, false, AD.nuevo ? AD.tipoNuevo : "Particular"); };
 AD.ocultos = []; AD.editProds = false;
 function subAdOcultos() {
   if (AD.ocSub || !S.db) return; AD.ocSub = true;
@@ -15868,12 +15877,25 @@ function adPagoHTML() {
 }
 document.addEventListener("change", e => { if (e.target && e.target.name === "ad-pago" && e.target.type === "radio") AD.pagoSel = e.target.value; });
 /* Precio del producto y, debajo, su neto (sin IVA 19 %): papas por kilo, agua por bidón de 20 L. */
-function adNetoTxt(id) {
+function adNetoVal(id) {
+  const ed = Number((AD.netoEd || {})[id]) || 0; if (ed > 0) return ed;
   const pr = adPrecio(id), u = kgEntrega({ id, cant: 1 }), papa = PROD[id] && PROD[id].fam === "papa";
-  const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null, f = c && c.sinIva ? 1 : 1.19;
-  const nu = pr > 0 && u > 0 ? Math.round(pr / f / (papa ? u : 1)) : 0, bid = /bid[oó]n/i.test(PROD[id].nombre || "");
-  return nu ? `Neto ${clp(nu)}${papa ? "/kg" : bid ? "/bidón" : " c/u"}` : "";
+  return pr > 0 && u > 0 ? Math.round(pr / adFacIva() / (papa ? u : 1)) : 0;
 }
+const adNetoUni = id => PROD[id].fam === "papa" ? "/kg" : /bid[oó]n/i.test(PROD[id].nombre || "") ? "/bidón" : " c/u";
+function adNetoTxt(id) { const nu = adNetoVal(id); return nu ? `Neto ${clp(nu)}${adNetoUni(id)}` : ""; }
+/* Neto editable en el resumen: un campo con el valor neto por kg / por bidón. */
+function adNetoEdHTML(id) {
+  const nu = adNetoVal(id); if (!nu) return "";
+  const ed = Number((AD.netoEd || {})[id]) > 0, nm = esc(etiqueta(PROD[id]));
+  return `<span class="ad-nu ad-nu-ed${ed ? " editado" : ""}">Neto $<input type="number" inputmode="numeric" min="1" step="1" class="ad-nu-in" data-nuid="${id}" value="${nu}" aria-label="Valor neto${adNetoUni(id)} de ${nm}">${adNetoUni(id)}${ed ? ` <button type="button" class="ad-nu-x" data-act="ad-nu-reset" data-id="${id}" aria-label="Volver al neto original de ${nm}">↺ original</button>` : ` <span class="ad-nu-lapiz" aria-hidden="true">✎</span>`}</span>`;
+}
+document.addEventListener("change", e => {
+  const t = e.target; if (!t || !t.classList || !t.classList.contains("ad-nu-in")) return;
+  const id = t.dataset.nuid, v = Math.round(Number(String(t.value).replace(",", ".")) || 0);
+  AD.netoEd = AD.netoEd || {}; if (v > 0) AD.netoEd[id] = v; else delete AD.netoEd[id];
+  adCarritoUI();
+});
 function adProdHTML(p) {
   const lbl = esc(etiqueta(p) + " " + (p.fam === "agua" ? p.cat : p.medida));
   return `<div class="prod" id="ad-row-${p.id}">
@@ -15962,7 +15984,7 @@ function adCarritoUI() {
   }
   const res = $("#ad-resumen");
   if (res) res.innerHTML = lista.length
-    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${!crearEnRep() && adNetoTxt(x.p.id) ? `<em class="ad-nu">${adNetoTxt(x.p.id)}</em>` : ""}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); const c = !AD.nuevo && AD.clienteId ? (AD.clientes || []).find(x => x.id === AD.clienteId) : null; return !crearEnRep() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / (c && c.sinIva ? 1 : 1.19) / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
+    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${crearEnRep() ? "" : adNetoEdHTML(x.p.id)}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); return !crearEnRep() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / adFacIva() / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
     : `<li class="vacio">Aún no agregas productos. Toca la foto de cada producto para agregarlo.</li>`;
   adPintarVacios();
   adBarraUI();
@@ -16051,7 +16073,7 @@ async function crearPedidoAdmin(btn) {
     const mios = await conReintento(() => S.db.collection("pedidos").where("clienteId", "==", cli.id).get());
     const num = mios.docs.reduce((m, d) => Math.max(m, Number((d.data() || {}).numCliente) || 0), 0) + 1;
     const prA = cli.precios || {}, sinA = !!cli.sinIva;
-    const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: precioCli(x.p.id, prA, sinA, cli.tipo || ""), cant: x.q }));
+    const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: adPrecioEd(x.p.id, sinA ? 1 : 1.19) || precioCli(x.p.id, prA, sinA, cli.tipo || ""), cant: x.q }));
     const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await conReintento(() => S.db.collection("pedidos").doc(id).set(AD.ultimoDoc = {
       clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: (cli.tipo === "Local comercial" && val("ad-quien")) ? `${val("ad-quien")} · ingresado por ${adm.nombre}` : `${adm.nombre} (${esRep ? "repartidor" : "administrador"})`, telefono: cli.telefono, direccion: cli.direccion, depto: cli.depto || "", comuna: cli.comuna,
@@ -16062,7 +16084,7 @@ async function crearPedidoAdmin(btn) {
     }));
     if (adwOn()) borrQuitarActual();
     for (const x of lista) delete AD.carrito[x.p.id];
-    AD.clienteId = ""; AD.nuevo = false; AD.dev = {}; AD.devTocado = {};
+    AD.clienteId = ""; AD.nuevo = false; AD.dev = {}; AD.devTocado = {}; AD.netoEd = {};
     if (AD.ultimoDoc && !(S.pedidos || []).some(x => x.id === id)) S.pedidos.unshift(Object.assign({ id }, AD.ultimoDoc));
     if (AD.local === "agp" && !crearEnRep()) { AD.agpFicha = id; renderAdminPanel(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else if (!crearEnRep() && AD.local !== "agp" && adwOn()) { ADW.paso = 5; ADW.fin = { num, nombre: cli.nombre, aviso: avisoCorte(fecha0, fecha), id, fecha }; renderAdminPanel(); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -18296,6 +18318,7 @@ document.addEventListener("click", e => {
     adCarritoUI();
   } else if (a === "ad-quitar") { const p = PROD[id]; delete AD.carrito[id]; adCarritoUI(); if (p) toast(`Sacaste ${etiqueta(p)} del pedido.`);
   } else if (a === "ad-crear") crearPedidoAdmin(b);
+  else if (a === "ad-nu-reset") { if (AD.netoEd) delete AD.netoEd[b.dataset.id]; adCarritoUI(); }
   else if (a === "ad-cli-guardar") adGuardarCliente(b);
   else if (a === "ad-per") { AD.per = b.dataset.g; renderAdminPanel(); }
   else if (a === "ad-mover") { AD.ref = moverPeriodo(AD.per, AD.ref, Number(b.dataset.d)); renderAdminPanel(); }
