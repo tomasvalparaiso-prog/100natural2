@@ -6065,7 +6065,7 @@ function updateCarritoUI() {
   const descC = (S.editPedido ? 0 : cuponDescuento(netoC)) + dx.total;
   const descP = verPrecios() ? puntosDescuento(Math.max(0, netoC + cargo - descC)) : 0;
   const prop = lista.length ? propinaMonto() : 0;
-  const total = Math.max(0, netoC + cargo + rDist - descC - descP) + (lista.length ? desp : 0) + prop;
+  const total0 = Math.max(0, netoC + cargo + rDist - descC - descP) + (lista.length ? desp : 0) + prop, descCr = lista.length ? creditoDesc(total0) : 0, total = total0 - descCr;
   const res = $("#resumen"), ivaLin = !!ivaC && esLocal() && S.portal === "cliente";
   if (res) res.innerHTML = lista.length
     ? lista.map(x => { const t = precioMio(x.p.id) * x.q, iv = ivaLin ? ivaIncDe(t) : 0;
@@ -6086,6 +6086,7 @@ function updateCarritoUI() {
   if (res && S.cupon && verPrecios() && !S.editPedido && lista.length) res.insertAdjacentHTML("beforeend", descC - dx.total ? `<li class="cup-res-li"><span class="q"></span><span class="n">Cupón ${esc(S.cupon.codigo)}</span><span class="s">−${clp(descC - dx.total)}</span></li>` : `<li class="cup-res-li"><span class="q"></span><span class="n">Cupón ${esc(S.cupon.codigo)}<small>Se aplica con una compra mínima de ${clp(S.cupon.minimo)}</small></span><span class="s">$0</span></li>`);
   if (res && verPrecios() && lista.length) for (const l of dx.lineas) res.insertAdjacentHTML("beforeend", `<li class="cup-res-li"><span class="q"></span><span class="n">${esc(l.t)}</span><span class="s">−${clp(l.m)}</span></li>`);
   if (res && descP && lista.length) res.insertAdjacentHTML("beforeend", `<li class="cup-res-li"><span class="q"></span><span class="n">🏅 Puntos usados<small>${fmtN(descP)} puntos</small></span><span class="s">−${clp(descP)}</span></li>`);
+  if (res && descCr) res.insertAdjacentHTML("beforeend", `<li class="cup-res-li"><span class="q"></span><span class="n">💰 Crédito a favor<small>por una transferencia anterior de más${creditoSaldo() > descCr ? ` · te quedan ${clp(creditoSaldo() - descCr)}` : ""}</small></span><span class="s">−${clp(descCr)}</span></li>`);
   if (res && prop && verPrecios()) res.insertAdjacentHTML("beforeend", `<li class="dist-res-li prop-res-li"><span class="q"></span><span class="n">💛 Propina<small>para 100% Natural</small></span><span class="s">+${clp(prop)}</span></li>`);
   if (res && kgPapas) res.insertAdjacentHTML("beforeend", `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtN(kgPapas)} kg</small></span></li>`);
   const t = $("#total"); if (t) t.textContent = clp(total);
@@ -6306,6 +6307,7 @@ async function enviarPedido(btn) {
       creado: Date.now(), tomado: 0, entregado: 0, origen: "cliente", pagoClienteTipo: pago,
       ...(compN ? { comprobante: true, pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: cli.nombre } : {})
     };
+    { const cu = creditoDesc(doc.total); if (cu) { doc.total -= cu; doc.creditoUsado = cu; } }
     const promoPid = promoDelPedido(lista); if (promoPid) doc.promoId = promoPid;
     await conReintento(() => S.db.collection("pedidos").doc(id).set(doc));
     if (premJg.length) { try { const ids = premJg.map(g => g.id); const r = await jgRpc("juego_canjear", { ids, pedido: id }); if (r === null) for (const x of ids) await S.db.doc("juegos/" + x).update({ estado: "canjeado", pedido: id }); } catch (_) {} JG.est = null; }
@@ -7808,6 +7810,8 @@ function avisoPagoHTML(p) {
   else if (tr) { c = "pend"; t = "⏳ Transferencia · no pagado aún (sin comprobante)"; }
   else if (ef) { c = "ef"; t = "💵 No pagado · se paga en efectivo al momento de la entrega"; }
   else { c = "pend"; t = `💳 No pagado · ${esc(pg || "forma de pago por definir")}`; }
+  if (p.pagoAdmin && Number(p.excesoPago) > 0) t += ` · 💰 transfirió ${clp(p.excesoPago)} de más${Number(p.excesoCredito) > 0 ? ", quedó como crédito del cliente" : ", verificando para dejarlo como crédito…"}`;
+  if (Number(p.creditoUsado) > 0) t = (t || "") + ` · 💰 usó ${clp(p.creditoUsado)} de crédito a favor`;
   return `<span class="ap-pago ap-pago-${c} ap-c-${avisoPagoColor(p)}">${t}</span>`;
 }
 function pintarAvisoPedido() {
@@ -19806,7 +19810,19 @@ function subPuntos() {
     pintarPuntosBox(); pintarPuntosPag(); contarPuntos(); try { updateCarritoUI(); } catch (_) {} if (S.cliTab === "perf") renderPerfilCli(); try { renderListas(); } catch (_) {}
   }, () => { PTS.cargado = true; });
 }
-setInterval(() => { if (S.portal === "cliente" && S.ses.cliente) { subPuntos(); contarPuntos(); } }, 3000);
+setInterval(() => { if (S.portal === "cliente" && S.ses.cliente) { subPuntos(); contarPuntos(); subCredito(); } }, 3000);
+/* Crédito a favor: lo que el cliente transfirió de más queda en «credito_mov» (lo crea la base de datos cuando el administrador
+   verifica el comprobante) y se descuenta solo en su próxima compra. */
+const CRE = { lista: [], subs: "", cargado: false };
+function subCredito() {
+  const cli = S.ses.cliente; if (!cli || !S.db || CRE.subs === cli.id) return;
+  CRE.subs = cli.id;
+  S.db.collection("credito_mov").where("clienteId", "==", cli.id).onSnapshot(sn => {
+    CRE.lista = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); CRE.cargado = true; try { updateCarritoUI(); } catch (_) {}
+  }, () => { CRE.cargado = true; });
+}
+const creditoSaldo = () => Math.max(0, Math.floor(CRE.lista.reduce((t, m) => t + (Number(m.monto) || 0), 0)));
+const creditoDesc = totalAntes => S.portal === "cliente" && S.ses.cliente && CRE.subs === S.ses.cliente.id && !S.editPedido && verPrecios() ? Math.max(0, Math.min(creditoSaldo(), Math.floor(Number(totalAntes) || 0))) : 0;
 /* Solo los clientes Particulares acumulan y usan puntos (los Locales comerciales no). */
 const ptsAplica = () => { const c = S.ses.cliente; return !!c && c.tipo !== "Local comercial"; };
 /* 100 puntos por cada $1.000 del total pagado del pedido (la base de datos aplica la misma regla). */
@@ -21314,6 +21330,9 @@ async function ocrLeerMonto(data, esperado) {
     if (igual || (esperado >= 1000 && new RegExp("(^|[^\\d.,])\\$?(" + fmtE.replace(/\./g, "[.,]?") + ")(?![\\d]|[.,]\\d{3})").test(plano))) return { ok: true, monto: esperado };
   }
   const mejor = todos.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
+  /* Transferencia de más (hasta el doble del total, para no confundir otros números): cuenta como pagado y el resto es crédito. */
+  const mas = todos.filter(x => x.n > esperado && x.n <= esperado * 2).sort((a, b) => b.peso - a.peso || a.n - b.n)[0];
+  if (mas && mejor && mas.n === mejor.n) return { ok: true, monto: mas.n, exceso: mas.n - esperado };
   return { ok: false, monto: mejor ? mejor.n : null };
 }
 async function ocrVerificar(id) {
@@ -21325,9 +21344,11 @@ async function ocrVerificar(id) {
     if (!c.data) throw new Error("sin imagen");
     const esperado = Math.round(Number(c.lote && c.total ? c.total : p.total) || 0);
     const lm = await ocrLeerMonto(c.data, esperado);
-    const v = { ok: lm.ok, monto: lm.monto, esperado, lote: !!c.lote, en: Date.now() };
+    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: !!c.lote, en: Date.now() }, lm.exceso ? { exceso: lm.exceso } : {});
     p.compVerif = v;
-    try { await conReintento(() => S.db.doc("pedidos/" + id).update({ compVerif: v })); } catch (_) {}
+    /* El administrador confirma la transferencia de más: la base de datos la deja como crédito del cliente. */
+    const ex = lm.exceso && !c.lote ? { excesoPago: lm.exceso, excesoCredito: lm.exceso } : {};
+    try { await conReintento(() => S.db.doc("pedidos/" + id).update(Object.assign({ compVerif: v }, ex))); Object.assign(p, ex); } catch (_) {}
     if (c.lote && Array.isArray(c.pedidos)) for (const o of S.pedidos) if (o.id !== id && c.pedidos.includes(o.id) && !o.compVerif) { o.compVerif = v; S.db.doc("pedidos/" + o.id).update({ compVerif: v }).catch(() => {}); }
   } catch (e) { toast(/cargar el lector/.test(e.message) ? e.message + ". Revisa la conexión." : "No se pudo leer el comprobante."); }
   finally { delete OCR.en[id]; refrescarComp(); }
@@ -21339,19 +21360,26 @@ async function compAutoPago(ids, data, esperado) {
   esperado = Math.round(Number(esperado) || 0); if (!esperado) return;
   try {
     const lm = await ocrLeerMonto(data, esperado), igual = lm.ok;
-    const v = { ok: lm.ok, monto: lm.monto, esperado, lote: ids.length > 1, en: Date.now(), auto: true };
-    const datos = Object.assign({ compVerif: v }, igual ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true } : {});
+    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: ids.length > 1, en: Date.now(), auto: true }, lm.exceso ? { exceso: lm.exceso } : {});
+    const datos = Object.assign({ compVerif: v }, igual ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true } : {}, lm.exceso && ids.length === 1 ? { excesoPago: lm.exceso } : {});
     for (const id of ids) { try { await conReintento(() => S.db.doc("pedidos/" + id).update(datos)); const p = (S.pedidos || []).find(x => x.id === id); if (p) Object.assign(p, datos); } catch (_) {} }
-    toast(igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
+    toast(lm.exceso ? `✅ Pago confirmado. Transferiste ${clp(lm.exceso)} de más: quedará como crédito para tu próxima compra.` : igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
     try { renderListas(); } catch (_) {}
   } catch (_) { /* si no se puede leer, el administrador lo revisa como siempre */ }
 }
+const CRX = {};
+setInterval(() => {
+  if (S.portal !== "admin" || !S.ses.admin || !S.db) return;
+  const p = (S.pedidos || []).find(x => Number(x.excesoPago) > 0 && !(Number(x.excesoCredito) > 0) && x.comprobante && !CRX[x.id] && !OCR.en[x.id]);
+  if (p) { CRX[p.id] = true; ocrVerificar(p.id); }
+}, 8000);
 function compVerifHTML(p) {
   if (S.portal !== "admin" || !p.comprobante) return "";
   if (OCR.en[p.id]) return `<span class="cv-chip cv-car">🔎 Leyendo el monto del comprobante…</span>`;
   const v = p.compVerif;
   if (!v) return `<button type="button" class="link cv-btn" data-act="comp-verif" data-id="${esc(p.id)}">🔎 Comprobar monto</button>`;
   const re = `<button type="button" class="link cv-re" data-act="comp-verif" data-id="${esc(p.id)}" aria-label="Volver a comprobar el monto">↻</button>`;
+  if (v.ok && v.exceso) return `<span class="cv-chip cv-ok">✅ Transfirió ${clp(v.monto)} (${clp(v.exceso)} de más${p.excesoCredito ? " → crédito para su próxima compra" : ""})</span>${re}`;
   if (v.ok) return `<span class="cv-chip cv-ok">✅ El comprobante coincide: ${clp(v.esperado)}${v.lote ? " (pago de varios pedidos)" : ""}</span>${re}`;
   if (v.monto) return `<span class="cv-chip cv-mal">⚠️ El comprobante dice ${clp(v.monto)} y ${v.lote ? "el pago" : "el pedido"} es ${clp(v.esperado)}</span>${re}`;
   return `<span class="cv-chip cv-nd">❔ No se pudo leer el monto del comprobante</span>${re}`;
