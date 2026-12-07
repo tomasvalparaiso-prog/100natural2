@@ -17519,7 +17519,7 @@ document.addEventListener("click", e => {
   if (/hoy$/.test(a) && a !== "ver-todos") { const pr = hoyPer(a, b); if (pr) { if (a === "pps-hoy") { if (pr[0]() === "todo") pr[1]("semana"); } else pr[1]("dia"); } }
   if (a === "portal") {
     S.verPortales = false;
-    S.portal = b.dataset.p; S.confirmar = null; if (S.portal === "pos") POS.loc = "papas"; if (S.portal === "admin" || (S.portal === "cliente" && S.ses.admin)) AD.ocultarPortales = true;
+    S.portal = b.dataset.p; S.confirmar = null; if (S.portal === "pos") POS.loc = "papas"; AD.ocultarPortales = true; /* al elegir un perfil, los demás se esconden en todas las páginas */
     if (S.portal === "cliente" || S.portal === "cfd") { S.cliTab = S.portal === "cliente" ? "inicio" : "nuevo"; S.misSub = "pend"; }
     else if (S.portal === "repartidor") S.repTab = "tdisp";
     else if (S.portal === "agua") { AG.tab = "agregar"; AG.pdpFecha = hoy(); AG.pdpEst = false; }
