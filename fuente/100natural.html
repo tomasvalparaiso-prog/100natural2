@@ -3321,9 +3321,14 @@ function splashMostrar(soloFoto) {
   let T = 3200;
   if (v === "hola") {
     const h = new Date().getHours(), saludo = h < 5 || h >= 20 ? "Buenas noches" : h < 12 ? "Buenos días" : "Buenas tardes";
+    /* Mensaje de bienvenida que va variando en cada apertura (en orden): el saludo según la hora y frases positivas. */
+    const noche = h < 5 || h >= 20;
+    const MSJS = [saludo.split(" "), noche ? ["Mañana", "será un", "gran día"] : ["Hoy puede", "ser un", "gran día"], ["Qué bueno", "verte"], noche ? ["Descansa", "bien"] : ["Disfruta", "tu día"], ["Respira", "profundo"], ["Sonríe,", "todo", "fluye"]];
+    let nM = 0; try { nM = Number(localStorage.getItem("pya.holaN")) || 0; localStorage.setItem("pya.holaN", String((nM + 1) % MSJS.length)); } catch (_) {}
+    const lin = MSJS[nM % MSJS.length], anchoV = Math.max(590, Math.max(...lin.map(x => x.length)) * 92 + 40), altoV = lin.length * 185;
     el.innerHTML = `${foto}<div class="spl-halo"></div>
-      <svg class="spl-hola spl-hola2" viewBox="0 0 590 370" role="img" aria-label="${esc(saludo)}"><defs><linearGradient id="splH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset=".45" stop-color="#22c55e"/><stop offset=".75" stop-color="#0ea5e9"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><text x="50%" y="44%" text-anchor="middle">${esc(saludo.split(" ")[0])}</text><text class="l2" x="50%" y="92%" text-anchor="middle">${esc(saludo.split(" ").slice(1).join(" "))}</text></svg>`;
-    T = 4700;
+      <svg class="spl-hola spl-hola2" viewBox="0 0 ${anchoV} ${altoV}" role="img" aria-label="${esc(lin.join(" "))}"><defs><linearGradient id="splH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#16a34a"/><stop offset=".45" stop-color="#22c55e"/><stop offset=".75" stop-color="#0ea5e9"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>${lin.map((t, k) => `<text${k ? ` class="l2" style="animation-delay:${0.2 + k * 0.7}s,${1.6 + k * 0.7}s"` : ""} x="50%" y="${Math.round(150 + k * 185)}" text-anchor="middle">${esc(t)}</text>`).join("")}</svg>`;
+    T = 4700 + Math.max(0, lin.length - 2) * 700;
   } else if (v === "logo") {
     const burbujas = Array.from({ length: 12 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--s:${6 + (i * 7) % 16}px;--d:${2.2 + (i % 5) * 0.5}s;--r:${(i * 0.17) % 1.6}s"></i>`).join("");
     el.innerHTML = `${foto}<div class="spl-aur"></div><div class="spl-rayos"></div><div class="spl-burb">${burbujas}</div>
