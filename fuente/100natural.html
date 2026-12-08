@@ -3493,16 +3493,23 @@ function lockSaludo(nom, d) {
   if (h >= 20) return `Buenas noches${n} 🌙`;
   return `Buena madrugada${n} 🌌`;
 }
-const PAISAJES_N = [4599300, 9638234, 2407910, 1366919, 417074, 1323550, 457882, 3408744, 34530756, 12211789, 26597035];
-/* Aves, pajaritos y naturaleza (Pexels, uso libre): se suman a los paisajes de la imagen al abrir la app y a los fondos de escritorio. */
-const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696, 37657334, 39088794, 6972905, 16017269, 27858278];
-/* Flores, bosques y animales silvestres (Pexels, uso libre). */
-const FLORES = [3524055, 6447351, 37645095, 37510372, 38666279, 10899357, 30409745, 38666281, 37645093, 14580227];
-const BOSQUES = [29023157, 27425834, 8273191, 29222696, 13246601, 28349097, 1423600, 31979792, 3473659, 217114];
-const ANIMALES = [36649917, 16572843, 7203254, 7193043, 14014384, 32605569, 27616773, 17428663, 37164843, 34875635];
-const FOTO_GRUPOS = [["Paisaje", PAISAJES_N], ["Aves", AVES], ["Flores", FLORES], ["Bosque", BOSQUES], ["Animales", ANIMALES]];
+/* 50 fotos (Pexels, uso libre) en 9 grupos. Al abrir la app no se repite ninguna hasta haber mostrado las 50. */
+const PAISAJES_N = [4599300, 2407910, 417074, 457882, 3408744, 34530756];
+const MONTANAS = [9638234, 1366919, 1323550, 1756953, 2542009, 8051170];
+const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696];
+const PERRITOS = [2803294, 2803295, 7512244, 36916633, 26607799, 1254140];
+const GATITOS = [45201, 104827, 1543793, 2061057, 1741205, 2558605];
+const ANIMALES = [36649917, 16572843, 7203254, 7193043, 14014384, 32605569];
+const ISLAS = [3379736, 9394645, 9215864, 3319712, 7499418, 1456294];
+const CIUDADES = [5142323, 2197889, 11104926, 1753260, 6431295, 13911273];
+const FLORES = [3524055, 6447351];
+/* Fotos antiguas de Pexels cuyo archivo no se llama «pexels-photo-<id>». */
+const FOTO_ARCH = { 45201: "kitty-cat-kitten-pet-45201", 104827: "cat-pet-animal-domestic-104827" };
+const fotoArch = id => FOTO_ARCH[id] || "pexels-photo-" + id;
+Object.assign(NAT_SON, Object.fromEntries([...MONTANAS.map(id => [id, "montana"]), ...PERRITOS.map(id => [id, "jardin"]), ...GATITOS.map(id => [id, "jardin"]), ...ISLAS.map(id => [id, "olas"]), [5142323, "noche"], [11104926, "noche"], [13911273, "noche"], [2197889, "lago"], [1753260, "jardin"], [6431295, "jardin"]]));
+const FOTO_GRUPOS = [["Paisaje", PAISAJES_N], ["Montaña", MONTANAS], ["Aves", AVES], ["Perrito", PERRITOS], ["Gatito", GATITOS], ["Animales", ANIMALES], ["Isla", ISLAS], ["Ciudad", CIUDADES], ["Flores", FLORES]];
 const PAISAJES = FOTO_GRUPOS.flatMap(g => g[1]);
-const paisajeUrl = id => { const w = Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 2))), h = Math.round(w * Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height)); return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`; };
+const paisajeUrl = id => { const w = Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 2))), h = Math.round(w * Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height)); return `https://images.pexels.com/photos/${id}/${fotoArch(id)}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=${w}&h=${h}`; };
 /* Foto de inicio sin repetir: una fila barajada guardada en el teléfono; recién cuando salieron todas se baraja de nuevo (sin repetir la última). Se precarga la siguiente. */
 function paisajeSig() {
   let cola = [], ult = 0;
@@ -3689,7 +3696,7 @@ const FONDOS = [
   ["are", "Arena", "radial-gradient(90% 70% at 0 100%,#fdba74 0,transparent 60%),linear-gradient(170deg,#fef3c7,#fcd34d)"],
 ];
 /* Las mismas fotos reales de paisajes de la imagen al abrir la app (Pexels, uso libre): van primero en la lista. */
-FONDOS.unshift(...FOTO_GRUPOS.flatMap(([nom, ids]) => ids.map((id, i) => ["pz" + id, `${nom} ${i + 1}`, `#0f172a url("${paisajeUrl(id)}") center/cover no-repeat`, `#cbd5e1 url("https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=200&h=360") center/cover no-repeat`])));
+FONDOS.unshift(...FOTO_GRUPOS.flatMap(([nom, ids]) => ids.map((id, i) => ["pz" + id, `${nom} ${i + 1}`, `#0f172a url("${paisajeUrl(id)}") center/cover no-repeat`, `#cbd5e1 url("https://images.pexels.com/photos/${id}/${fotoArch(id)}.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=200&h=360") center/cover no-repeat`])));
 const fondoClave = () => { const P = S.portal, s = S.ses && S.ses[P]; return s ? "pya.fondo:" + P + ":" + (s.id || s.usuario || "") : ""; };
 function fondoLeer() { try { return JSON.parse(localStorage.getItem(fondoClave()) || "null"); } catch (_) { return null; } }
 function fondoGuardar(f) { try { if (f) localStorage.setItem(fondoClave(), JSON.stringify(f)); else localStorage.removeItem(fondoClave()); return true; } catch (_) { toast("No se pudo guardar el fondo (la imagen es muy grande). Prueba con otra."); return false; } }
