@@ -10655,19 +10655,21 @@ const AG_STOCK_DESDE = "2026-10-01";
 function aguaMov() {
   const z = () => ({ purificada: pickAgua({}), alcalina: pickAgua({}) }), prod = z(), ent = z(), pen = z();
   for (const d of AG.prodAll || []) { if (String(d.fecha || "") < AG_STOCK_DESDE) continue; for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) prod[t][p.id] += Number((d[t] || {})[p.id]) || 0; }
+  /* Ajustes manuales de Administrador › Inventario general (± Ajustar), desde la misma fecha. */
+  const aj = z(); for (const [k, v] of Object.entries(ajAgua([AG_STOCK_DESDE, "9999-12-31"]))) { const [t, b] = k.split("|"); if (aj[t] && b in aj[t]) aj[t][b] += v; }
   for (const p of [...(S.pedidos || []), ...ventasComoPed(null)]) {
     if (p.estado === "cancelado" || String(p.fechaEntrega || "") < AG_STOCK_DESDE) continue;
     const dst = p.estado === "entregado" ? ent : pen;
     for (const i of items(p)) { const m = AGUA_MAP[i.id]; if (m && dst[m[0]] && m[1] in dst[m[0]]) dst[m[0]][m[1]] += Number(i.cant) || 0; }
   }
-  return { prod, ent, pen };
+  return { prod, ent, pen, aj };
 }
 /* Inventario producción de agua por tipo y producto: ingresado (Ingresar producción + ajustes) − consumo (ventas y pedidos no cancelados). null si aún carga. */
 function aguaDispMap() {
   subAguaProdAll();
   if (!AG.prodAll || !S.cargado) return null;
   const mv = aguaMov(), o = { purificada: pickAgua({}), alcalina: pickAgua({}) };
-  for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) o[t][p.id] = mv.prod[t][p.id] - mv.ent[t][p.id] - mv.pen[t][p.id];
+  for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) o[t][p.id] = mv.prod[t][p.id] + mv.aj[t][p.id] - mv.ent[t][p.id] - mv.pen[t][p.id];
   return o;
 }
 const agDispTxt = (dm, id) => { if (!dm) return "…"; const v = dm[AG.tipo][id] || 0; return `<span class="${v < 0 ? "neg-t" : ""}">${fmtS(v)}</span>`; };
@@ -10961,16 +10963,17 @@ function aguaProdDiaHTML() {
 function stockDispAguaHTML() {
   subAguaProdAll();
   if (!AG.prodAll || !S.cargado) return `<section class="card agd-card"><h3 class="h2">Stock disponible</h3><p class="muted">Cargando producción y pedidos…</p></section>`;
-  const { prod, ent, pen } = aguaMov();
+  const { prod, ent, pen, aj } = aguaMov();
   let totU = 0, totL = 0;
   let totI = 0, totC = 0;
-  const fila = (t, p) => { const pr = prod[t][p.id], co = ent[t][p.id] + pen[t][p.id], disp = pr - co; totU += disp; totL += disp * p.litros; totI += pr; totC += co; return (pr || co) ? `<tr><td>${esc(p.nombre)}</td><td class="r">${fmtN(pr)}</td><td class="r">${co ? "−" + fmtN(co) : "0"}</td><td class="r"><b class="${disp < 0 ? "neg-t" : ""}">${fmtS(disp)}</b></td></tr>` : ""; };
-  const tabla = t => { const rows = AGUA_PRODS.map(p => fila(t, p)).join(""); return rows ? `<h4 class="agd-t c-${t === "purificada" ? "pur" : "alc"}">Agua ${t}</h4><div class="tbl-wrap"><table class="tbl agd-tbl"><thead><tr><th>Producto</th><th class="r">Ingresado</th><th class="r">Consumo</th><th class="r">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""; };
+  let totA = 0;
+  const fila = (t, p) => { const pr = prod[t][p.id], a = aj[t][p.id], co = ent[t][p.id] + pen[t][p.id], disp = pr + a - co; totU += disp; totL += disp * p.litros; totI += pr; totC += co; totA += a; return (pr || co || a) ? `<tr><td>${esc(p.nombre)}</td><td class="r">${fmtN(pr)}</td><td class="r">${a ? (a > 0 ? "+" : "") + fmtS(a) : "0"}</td><td class="r">${co ? "−" + fmtN(co) : "0"}</td><td class="r"><b class="${disp < 0 ? "neg-t" : ""}">${fmtS(disp)}</b></td></tr>` : ""; };
+  const tabla = t => { const rows = AGUA_PRODS.map(p => fila(t, p)).join(""); return rows ? `<h4 class="agd-t c-${t === "purificada" ? "pur" : "alc"}">Agua ${t}</h4><div class="tbl-wrap"><table class="tbl agd-tbl"><thead><tr><th>Producto</th><th class="r">Ingresado</th><th class="r">Ajustes</th><th class="r">Consumo</th><th class="r">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""; };
   const html = tabla("purificada") + tabla("alcalina");
   return `<section class="card agd-card"><h3 class="h2">Stock disponible</h3>
-    <p class="muted-s"><b>Ingresado</b>: lo ingresado en <b>Producción diaria</b>. <b>Consumo</b>: todos los pedidos de agua, incluidos los del punto de venta (los cancelados no se cuentan). <b>Disponible</b> = Ingresado − Consumo. Se cuenta desde el 1 de octubre de 2026.</p>
+    <p class="muted-s"><b>Ingresado</b>: lo ingresado en <b>Producción diaria</b>. <b>Consumo</b>: todos los pedidos de agua, incluidos los del punto de venta (los cancelados no se cuentan). <b>Ajustes</b>: lo sumado o quitado con ± Ajustar en Administrador › Inventario general. <b>Disponible</b> = Ingresado + Ajustes − Consumo. Se cuenta desde el 1 de octubre de 2026.</p>
     <p class="big-num agd-tot"><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b><span>unidades disponibles · ${fmtS(totL)} litros</span></p>
-    <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div><div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div></div>
+    <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div>${totA ? `<div><small>Ajustes</small><b>${totA > 0 ? "+" : ""}${fmtS(totA)}</b></div>` : ""}<div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div></div>
     ${html || `<p class="muted">Aún no hay producción ni pedidos de agua.</p>`}</section>`;
 }
 function aguaStockHTML() {
