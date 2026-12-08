@@ -950,6 +950,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.ins-clase{margin:14px 0 6px;font-size:.88rem;font-weight:800;color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
@@ -965,7 +966,8 @@ body[data-portal="repartidor"] .creado-en{display:none}
 .seg-per.ult-ap{grid-template-columns:repeat(5,minmax(0,1fr));max-width:700px;margin:4px 0 8px}.seg-per.ult-ap button{font-size:.88rem;padding:0 2px}.seg-per.ult-ap button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.ult-ap-nav{display:flex;align-items:center;gap:8px;margin:0 0 10px;max-width:700px}.ult-ap-nav .rango-lbl{flex:1;text-align:center;margin:0;font-weight:700}.ult-ap-nav .rango-lbl small{color:var(--muted);font-weight:600}
 /* App instalada a pantalla completa: al bajar por la página, el banner flotante sube hasta el borde de arriba y llena la franja de la cámara frontal (la imagen se agranda un poco para cubrirla). */
 body.banner-mini .banner-flot{margin-top:0;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background-position:center bottom}
-.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-hola{margin-top:6px;font-size:1rem;font-weight:500;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-notis{width:min(92vw,430px);margin-top:auto;display:flex;flex-direction:column;gap:8px;max-height:50vh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 2px 18px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);touch-action:pan-y;scrollbar-width:none}.lock-noti{flex:none}.lock-track,.lock-knob{touch-action:none}.lock-mas-t{flex:none}.lock-notis::-webkit-scrollbar{display:none}.lock-nh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 2px;font-size:.95rem;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.35)}.lock-nh small{font-weight:500;opacity:.8;font-size:.78rem}.lock-noti{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:#111827;padding:11px 13px;border:0;border-radius:22px;background:rgba(250,250,250,.74);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 6px 22px rgba(0,0,0,.16);animation:lockIn .55s cubic-bezier(.2,.8,.2,1) both;cursor:pointer;transition:transform .15s}.lock-noti:active{transform:scale(.97)}.lock-noti[data-lock-k]{touch-action:pan-y;overflow:hidden}.lock-swhint{display:block;text-align:center;font-size:.72rem;opacity:.7;margin-top:2px}.lock-noti:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}.lock-noti.mk{color:#fff;background:rgba(255,255,255,.2);cursor:default}.lock-noti.mk .lock-nt small{color:rgba(255,255,255,.75)}.lock-noti>div{flex:1;min-width:0}.lock-nt{display:flex;justify-content:space-between;gap:8px;margin:0 0 1px;font-size:.92rem;line-height:1.25}.lock-nt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lock-nt small{flex:none;color:#6b7280;font-size:.75rem;font-weight:500}.lock-nb{display:block;font-size:.88rem;line-height:1.3;opacity:.86;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lock-app{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#22c55e,#0e7490);font-size:1.25rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.lock-app.az{background:linear-gradient(135deg,#38bdf8,#2563eb)}.lock-app.ro{background:linear-gradient(135deg,#fb7185,#dc2626)}.lock-app.am{background:linear-gradient(135deg,#fde047,#f59e0b)}.lock-app.mo{background:linear-gradient(135deg,#c084fc,#7c3aed)}.lock-mas{position:relative;margin:-2px auto 6px;width:92%;height:12px;border-radius:0 0 18px 18px;background:rgba(250,250,250,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.lock-mas::after{content:"";position:absolute;left:4%;right:4%;top:100%;height:8px;border-radius:0 0 14px 14px;background:rgba(250,250,250,.28)}.lock-mas-t{align-self:center;font-size:.8rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.28);margin-top:6px}.seg-per.mp-fil{grid-template-columns:repeat(2,1fr);margin:4px 0 10px}.mp-fil-n{margin:0 0 8px;font-size:.85rem}.ent-btn.ent-casc{animation:entBtn .55s var(--ent,0ms) cubic-bezier(.2,1.35,.4,1) both!important}.ent-btn.ent-giro{animation:entGiro .7s var(--ent,0ms) cubic-bezier(.2,.9,.3,1.15) both!important;backface-visibility:hidden}.ent-btn.ent-lados{animation:entLados .65s var(--ent,0ms) cubic-bezier(.2,1,.3,1.1) both!important}.ent-btn.ent-centro{animation:entCentro .6s var(--ent,0ms) cubic-bezier(.2,1.3,.4,1) both!important}.ent-fija{scroll-snap-type:none!important}.ent-btn.ent-lados6{animation:entLados6 .55s var(--ent,0ms) cubic-bezier(.2,1,.3,1.05) both!important;will-change:transform,opacity}@keyframes entLados6{from{opacity:0;transform:translateX(var(--tx,0))}to{opacity:1;transform:none}}.ent-btn.ent-abrir{animation:entAbrir .75s var(--ent,0ms) cubic-bezier(.2,.9,.25,1.08) both!important;will-change:transform,opacity}@keyframes entAbrir{from{transform:translate(var(--tx,0),var(--ty,0)) scale(.2);opacity:0}45%{opacity:1}to{transform:none;opacity:1}}
+.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-tipo{margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);font-size:.82rem;font-weight:700;letter-spacing:.02em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:0 1px 6px rgba(0,0,0,.3)}
+.lock-hola{margin-top:6px;font-size:1rem;font-weight:500;opacity:.92;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-notis{width:min(92vw,430px);margin-top:auto;display:flex;flex-direction:column;gap:8px;max-height:50vh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 2px 18px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);touch-action:pan-y;scrollbar-width:none}.lock-noti{flex:none}.lock-track,.lock-knob{touch-action:none}.lock-mas-t{flex:none}.lock-notis::-webkit-scrollbar{display:none}.lock-nh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 2px;font-size:.95rem;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.35)}.lock-nh small{font-weight:500;opacity:.8;font-size:.78rem}.lock-noti{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:#111827;padding:11px 13px;border:0;border-radius:22px;background:rgba(250,250,250,.74);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 6px 22px rgba(0,0,0,.16);animation:lockIn .55s cubic-bezier(.2,.8,.2,1) both;cursor:pointer;transition:transform .15s}.lock-noti:active{transform:scale(.97)}.lock-noti[data-lock-k]{touch-action:pan-y;overflow:hidden}.lock-swhint{display:block;text-align:center;font-size:.72rem;opacity:.7;margin-top:2px}.lock-noti:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}.lock-noti.mk{color:#fff;background:rgba(255,255,255,.2);cursor:default}.lock-noti.mk .lock-nt small{color:rgba(255,255,255,.75)}.lock-noti>div{flex:1;min-width:0}.lock-nt{display:flex;justify-content:space-between;gap:8px;margin:0 0 1px;font-size:.92rem;line-height:1.25}.lock-nt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lock-nt small{flex:none;color:#6b7280;font-size:.75rem;font-weight:500}.lock-nb{display:block;font-size:.88rem;line-height:1.3;opacity:.86;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lock-app{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#22c55e,#0e7490);font-size:1.25rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.lock-app.az{background:linear-gradient(135deg,#38bdf8,#2563eb)}.lock-app.ro{background:linear-gradient(135deg,#fb7185,#dc2626)}.lock-app.am{background:linear-gradient(135deg,#fde047,#f59e0b)}.lock-app.mo{background:linear-gradient(135deg,#c084fc,#7c3aed)}.lock-mas{position:relative;margin:-2px auto 6px;width:92%;height:12px;border-radius:0 0 18px 18px;background:rgba(250,250,250,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.lock-mas::after{content:"";position:absolute;left:4%;right:4%;top:100%;height:8px;border-radius:0 0 14px 14px;background:rgba(250,250,250,.28)}.lock-mas-t{align-self:center;font-size:.8rem;font-weight:600;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.28);margin-top:6px}.seg-per.mp-fil{grid-template-columns:repeat(2,1fr);margin:4px 0 10px}.mp-fil-n{margin:0 0 8px;font-size:.85rem}.ent-btn.ent-casc{animation:entBtn .55s var(--ent,0ms) cubic-bezier(.2,1.35,.4,1) both!important}.ent-btn.ent-giro{animation:entGiro .7s var(--ent,0ms) cubic-bezier(.2,.9,.3,1.15) both!important;backface-visibility:hidden}.ent-btn.ent-lados{animation:entLados .65s var(--ent,0ms) cubic-bezier(.2,1,.3,1.1) both!important}.ent-btn.ent-centro{animation:entCentro .6s var(--ent,0ms) cubic-bezier(.2,1.3,.4,1) both!important}.ent-fija{scroll-snap-type:none!important}.ent-btn.ent-lados6{animation:entLados6 .55s var(--ent,0ms) cubic-bezier(.2,1,.3,1.05) both!important;will-change:transform,opacity}@keyframes entLados6{from{opacity:0;transform:translateX(var(--tx,0))}to{opacity:1;transform:none}}.ent-btn.ent-abrir{animation:entAbrir .75s var(--ent,0ms) cubic-bezier(.2,.9,.25,1.08) both!important;will-change:transform,opacity}@keyframes entAbrir{from{transform:translate(var(--tx,0),var(--ty,0)) scale(.2);opacity:0}45%{opacity:1}to{transform:none;opacity:1}}
 .ent-btn.ent-caida{animation:entCaida .7s var(--ent,0ms) cubic-bezier(.3,1.5,.5,1) both!important}@keyframes entGiro{0%{opacity:0;transform:perspective(600px) rotateY(-100deg) scale(.85)}50%{opacity:1}100%{opacity:1;transform:none}}@keyframes entLados{0%{opacity:0;transform:translateX(var(--dx,0)) rotate(calc(var(--dx,0) / 40vw * 8deg))}100%{opacity:1;transform:none}}@keyframes entCentro{0%{opacity:0;transform:scale(.2);filter:blur(6px)}70%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}@keyframes entCaida{0%{opacity:0;transform:translateY(-70vh) rotate(-6deg)}40%{opacity:1}100%{opacity:1;transform:none}}@keyframes entBtn{0%{opacity:0;transform:translateY(22px) scale(.7)}60%{opacity:1}100%{opacity:1;transform:none}}.pu-card{padding:12px 14px;margin:0 0 10px}.pu-card.pu-prio{box-shadow:inset 4px 0 0 #f59e0b}.pu-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.pu-h b{font-size:1rem}.pu-est{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}.pu-est.ok{background:#dcfce7;color:#166534}.pu-est.ruta{background:#dbeafe;color:#1e40af}.pu-est.pend{background:#fef3c7;color:#92400e}.pu-m{margin:4px 0 0;font-size:.82rem;color:var(--muted)}.pu-its{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:2px;font-size:.92rem}/* Botones de la página de inicio un poco más arriba (todas las páginas). */
 #view #panel-ini.cli-ini-grid{margin-top:-14px!important}#view .local-switch.pagx-on.pagx-on.pagx-on{margin-top:-16px!important}#view .tabs.ini.ini,#view .pv-main-tabs.pv-main-tabs.pagx-on,#view .pv-main-tabs.pv-main-tabs.pagx-uno{margin-top:-6px!important}
 :is(button,a.btn,[role=button],[role=tab],.cli-ini-tile,.local-btn,.rep-tab):not(:disabled){transition:scale .18s cubic-bezier(.3,1.4,.5,1),translate .18s cubic-bezier(.3,1.4,.5,1),box-shadow .18s ease,filter .18s ease}
@@ -3345,7 +3347,10 @@ function splashMostrar(soloFoto, demo) {
   const v = demo ? demo.v : VS[n % VS.length];
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
   /* Foto real de un paisaje al azar (Pexels, uso libre). La de esta vez quedó precargada la vez anterior; se precarga la próxima. */
-  const fotoId = !demo && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0;
+  /* La foto de bienvenida se muestra como máximo una vez cada 10 minutos. */
+  let fotoReciente = false; if (!demo) try { fotoReciente = Date.now() - (Number(localStorage.getItem("pya.fotoEn")) || 0) < 10 * 60e3; } catch (_) {}
+  const fotoId = !demo && !fotoReciente && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0;
+  if (fotoId) try { localStorage.setItem("pya.fotoEn", String(Date.now())); } catch (_) {}
   if (!demo && soloFoto && !fotoId) return; /* sin foto (abierta en el navegador) no hay pantalla de bienvenida */
   const foto = fotoId ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(fotoId)}');${natMov()}"><button type="button" class="spl-son" hidden>🔊 Toca para escuchar</button></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
   let T = 3200;
@@ -3520,6 +3525,13 @@ function paisajeSig() {
   const sig = cola[0]; if (sig) setTimeout(() => { const im = new Image(); im.src = paisajeUrl(sig); }, 6000);
   return id;
 }
+/* Tipo de usuario en la pantalla de bloqueo (cliente: según su tipo, Local comercial o Particular). */
+function lockTipoHTML(P, ses) {
+  const T = { admin: ["🛠️", "Administrador"], repartidor: ["🛵", "Repartidor"], papas: ["🥔", "Local papas"], agua: ["💧", "Local agua"], prov: ["📦", "Proveedor"] };
+  let t = T[P];
+  if (P === "cliente") { const tipo = String((ses && ses.tipo) || "").toLowerCase(); t = /local/.test(tipo) ? ["🏪", "Local comercial"] : ["🏠", "Particular"]; }
+  return t ? `<div class="lock-tipo"><span aria-hidden="true">${t[0]}</span>${esc(t[1])}</div>` : "";
+}
 function lockMostrar() {
   if ($("#lock")) return;
   LOCK_FI = lockFraseNueva();
@@ -3527,7 +3539,7 @@ function lockMostrar() {
   const el = document.createElement("div"); el.id = "lock"; el.className = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pantalla de inicio de 100% Natural");
   el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div><div class="lock-aur" aria-hidden="true"></div>
     <div class="lock-top" aria-hidden="true"><span>100% Natural</span><span>${LOCK_SVG.senal}${LOCK_SVG.wifi}<span class="lock-bat" hidden><span></span><i><b></b></i></span></span></div>
-    <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div><div class="lock-hola">${lockSaludo(ses && nom ? cap(nom) : "")}</div></div>
+    <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div><div class="lock-hola">${lockSaludo(ses && nom ? cap(nom) : "")}</div>${lockTipoHTML(P, ses)}</div>
     ${lockFraseHTML()}
     <div class="lock-notis" aria-live="polite"></div>
     <div class="lock-pie">
@@ -3843,6 +3855,7 @@ function bloqBoton(g, tipo) {
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bloq]"); if (!b) return; e.preventDefault(); e.stopPropagation(); bloquearPantalla(); }, true);
 function lockAbrir(despues) {
+  try { sessionStorage.setItem("pya.dentro", "1"); } catch (_) {}
   const el = $("#lock"); if (!el || el.classList.contains("sale")) return;
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
   el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
@@ -3941,6 +3954,8 @@ function renderView() {
   if (k === "pizzas" && !S.ses.pizzas && S.ses.admin && !PZZ.noAuto) { S.ses.pizzas = Object.assign({}, S.ses.admin, { src: "usuarios_admin" }); guardarSesion(); }
   if (k === "pizzas" && S.ses.pizzas) { v.innerHTML = vistaPizzas(); $("#barra").hidden = true; subPizzas(); renderListas(); return; }
   const ses = S.ses[k];
+  /* Al actualizar la página estando dentro de la app: solo se recarga la página, sin foto ni pantalla de bloqueo. */
+  if (!LOCK.hecho) { let recarga = false; try { recarga = sessionStorage.getItem("pya.dentro") === "1" && ((performance.getEntriesByType("navigation")[0] || {}).type === "reload"); } catch (_) {} if (recarga) LOCK.hecho = true; }
   if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(true); } /* por ahora solo la foto, sin la animación de bienvenida */ }
   if (!ses) v.innerHTML = vistaAuth(k);
   else v.innerHTML = k === "cliente" ? vistaCliente() : k === "repartidor" ? vistaRep() : k === "agua" ? vistaAgua() : k === "papas" ? vistaPapas() : k === "prov" ? vistaProv() : k === "pos" ? vistaPos() : k === "utfsm" ? vistaUtfsm() : vistaAdmin();
@@ -6831,6 +6846,8 @@ function pintarNoticias() {
   const ints = notIntereses();
   /* Con intereses elegidos, «Para ti» es lo primero que se ve. */
   if (NOT.lugar === undefined || NOT.lugar === null) NOT.lugar = "";
+  /* El país elegido en «🌎 País» queda como selección por defecto. */
+  if (!NOT.paisVio) { NOT.paisVio = true; let pc = ""; try { pc = localStorage.getItem("pya.notPais") || ""; } catch (_) {} if (pc && pc !== "CL" && NOT_PAIS(pc) && !NOT.lugar) { NOT.lugar = "p:" + pc; NOT.vio = true; } }
   if (!NOT.vio && ints && ints.length) { NOT.vio = true; if (!NOT.lugar) NOT.lugar = "pt"; }
   if (NOT.lugar === "pt" && !(ints && ints.length)) NOT.lugar = "";
   if (NOT.lugar.startsWith("t:") && !(ints || []).includes(NOT.lugar.slice(2))) NOT.lugar = "";
@@ -9928,7 +9945,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Inventario producción"], ["retiro", "Retiro de producto"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Inventario insumos"], ["acons", "Consumo de insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Inventario insumos"], ["acons", "Consumo de insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
 
 function introAgua() {
   return `
@@ -9940,6 +9957,7 @@ function introAgua() {
 const OCULTAS_AGUA = { andres: ["lavado", "lavpago"] };
 const tabsAguaUsu = () => { const o = OCULTAS_AGUA[((S.ses.agua || {}).id || "").toLowerCase()] || []; return tabsSuel(TABS_AGUA.filter(([k]) => !o.includes(k)), (S.ses.agua || {}).nombre); };
 function vistaAgua() {
+  if (AG.tab === "retiro") AG.tab = "stock"; /* «Retiro de producto» fue eliminado */
   const tabs = tabsAguaUsu();
   if (AG.tab !== "perfil" && !tabs.some(([k]) => k === AG.tab)) AG.tab = tabs[0][0];
   const pv = tabs.find(([k]) => k === "pv"); /* Punto de venta, Modo carrusel, Modo oscuro y Salir van en la barra de abajo. */
@@ -9985,6 +10003,9 @@ function refrescarAgua() {
 const INSUMOS = [["b20", "Bidones vacíos 20 lt"], ["b10", "Bidones vacíos 10 lt"], ["b5", "Botellón 5 lt"], ["b3", "Botella 3 lt"], ["v1", "Botella 1 lt"], ["c500", "Botella 500 cc"], ["dusb", "Dispensador USB"], ["dllave", "Dispensador sobremesa"], ["tapas", "Tapas"], ["sellos", "Sellos"], ["sal", "Sal"], ["rack", "Rack"], ["manillas", "Manillas"], ["cepillo", "Cepillo"], ["pistola", "Pistola de calor"], ["pechera", "Pechera de hule"], ["filtro1", "Filtro 1"], ["filtro2", "Filtro 2"], ["filtro3", "Filtro 3"]];
 /* Grupos para mostrar los insumos ordenados (línea en blanco entre grupos). */
 const INS_GRUPOS = [["Envases", ["b20", "b10", "b5", "b3", "v1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Materiales y herramientas", ["tapas", "sellos", "sal", "rack", "manillas", "cepillo", "pistola", "pechera"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]]];
+/* Local agua › Inventario y Consumo de insumos: ordenados por cómo se descuentan. */
+const INS_CLASES = [["Descuento automático (con cada pedido)", ["b20", "b10", "b5", "b3", "v1", "c500", "tapas", "sellos", "dusb", "dllave"]], ["Descuento manual (ingreso manual)", ["sal", "filtro1", "filtro2", "filtro3"]], ["Permanente (no descontar)", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
+const insOptsHTML = (sel, extra) => INS_CLASES.filter(([g]) => !/^Permanente/.test(g)).map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map(k => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(INS_NOM[k] || k)}${extra ? extra(k) : ""}</option>`).join("")}</optgroup>`).join("");
 const INS_NOM = Object.assign(Object.fromEntries(INSUMOS), { be20: "Bidones eliminados 20 lt", be10: "Bidones eliminados 10 lt" });
 /* Tapas se ingresan por caja (1 caja = 1.000 tapas); el stock se guarda en tapas. */
 const INS_CAJA = { tapas: 1000 };
@@ -10055,6 +10076,11 @@ function insConsResHTML(lista, sum, todo) {
 const aciEditando = () => { const a = document.activeElement; return !!(a && /^aci-/.test(a.id || "")); };
 const ACI = { item: "", fecha: hoy(), cant: 1, nota: "", guardando: false, del: "" };
 const aciUni = k => INS_CAJA[k] ? "cajas" : INS_UNI[k] ? INS_UNI[k][1] : "unidades";
+/* Consumo de insumos de Local agua, total por insumo y ordenado igual que el Inventario insumos. */
+function aguaConsResHTML(movs) {
+  const sum = {}; for (const x of movs) for (const [k, v] of Object.entries(x.items || {})) sum[k] = (sum[k] || 0) + Math.abs(Number(v) || 0);
+  return `<h3 class="sec">Consumido por insumo</h3>${INS_CLASES.filter(([g]) => !/^Permanente/.test(g)).map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl inv-tbl insc-tbl"><thead><tr><th>Insumo</th><th class="num">Consumido</th></tr></thead><tbody>${ks.map(k => `<tr class="${sum[k] ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num">${sum[k] ? `<b>−${insTxt(k, sum[k])}</b>` : `<span class="muted">0</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("")}<p class="muted-s">Los insumos permanentes (rack, manillas, pistola de calor, cepillo y pechera) no se descuentan.</p>`;
+}
 function aguaConsInsHTML(d, c) {
   const f = ACI, disp = k => insTxt(k, c[k]);
   const L = insMovs("agua").filter(x => x.tipo === "sal" && (!INSM.filtro || Object.keys(x.items || {}).includes(INSM.filtro)));
@@ -10063,7 +10089,7 @@ function aguaConsInsHTML(d, c) {
     <section class="card pz-nueva">
       <h2 class="h2">Consumo de insumos</h2>
       <div class="pz-form">
-        <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${INSUMOS.map(([k, l]) => `<option value="${k}" ${f.item === k ? "selected" : ""}>${esc(l)} · disponible ${d === undefined ? "…" : esc(disp(k))}</option>`).join("")}</select></label>
+        <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${insOptsHTML(f.item, k => ` · disponible ${d === undefined ? "…" : esc(disp(k))}`)}</select></label>
         <label class="campo"><span>Fecha</span><input type="date" id="aci-fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
         <div class="campo"><span>Cantidad${f.item ? ` (${aciUni(f.item)})` : ""}</span><div class="pz-cant"><button type="button" class="pos-b" data-act="aci-cant" data-d="-1" aria-label="Restar" ${f.cant > 1 ? "" : "disabled"}>−</button><input type="number" id="aci-cant" inputmode="numeric" min="1" step="1" value="${esc(f.cant)}" aria-label="Cantidad"><button type="button" class="pos-b mas" data-act="aci-cant" data-d="1" aria-label="Sumar">+</button></div></div>
         <label class="campo full ag-nota"><span>Motivo o nota <em>opcional</em></span><textarea id="aci-nota" rows="2" maxlength="200" placeholder="Ej.: se usó en la planta / llegó dañado">${esc(f.nota || "")}</textarea></label>
@@ -10072,8 +10098,9 @@ function aguaConsInsHTML(d, c) {
       <p class="err" id="aci-err" role="alert"></p>
       <button type="button" class="btn primario grande pz-add" data-act="aci-add" ${f.guardando ? "disabled" : ""}>${f.guardando ? "Guardando…" : "Registrar consumo"}</button>
     </section>
+    ${aguaConsResHTML(insMovs("agua").filter(x => x.tipo === "sal"))}
     <h3 class="sec">Historial de consumos</h3>
-    <label class="campo pz-filtro-i"><span>Filtrar insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${INSUMOS.map(([k, l]) => `<option value="${k}" ${INSM.filtro === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    <label class="campo pz-filtro-i"><span>Filtrar insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${insOptsHTML(INSM.filtro)}</select></label>
     <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : L.length ? L.slice(0, 150).map(x => `<li><time>${esc(pzFY(x.fecha))}</time><div><p class="who">${Object.entries(x.items || {}).filter(([k]) => !INSM.filtro || k === INSM.filtro).map(([k, v]) => `−${insItTxt(k, v)}`).join(" · ")}</p><p class="what"><b>${x.ref === "acons" ? "Insumo" : esc(String(x.motivo || "Consumo").split(" · ")[0])}</b> · registró ${esc(x.nombre || "")}</p>${x.ref === "acons" && x.motivo ? `<p class="ped-nota">📝 <b>Nota:</b> ${esc(x.motivo)}</p>` : ""}
       ${!(adm && x.ref === "acons" && x.id) ? "" : ACI.del === x.id ? `<div class="acciones"><span class="estado-txt">¿Eliminar este consumo? Vuelve al stock.</span><button type="button" class="btn chico peligro" data-act="aci-del-si" data-id="${esc(x.id)}">Sí, eliminar</button><button type="button" class="btn chico suave" data-act="aci-del-no">No</button></div>` : `<button type="button" class="link" data-act="aci-del" data-id="${esc(x.id)}">Eliminar</button>`}</div></li>`).join("") : `<li class="vacio-li">Aún no hay consumos${INSM.filtro ? " de este insumo" : ""}.</li>`}</ul>`;
 }
@@ -10126,8 +10153,10 @@ function insumosHTML() {
   if (INS.modo !== modo) { INS.modo = modo; for (const k of Object.keys(INS.pend)) INS.pend[k] = 0; INSM.nota = ""; }
   const d = INS.doc[loc], c = (d || {}).cantidades || {}, ing = modo === "ing";
   const tot = INSUMOS.reduce((a, [k]) => a + (INS_CAJA[k] || INS_UNI[k] ? 0 : Number(c[k]) || 0), 0);
-  const tabla = `<div class="tbl-wrap"><table class="tbl ins-tbl"><thead><tr><th>Insumo</th><th class="num">En stock</th></tr></thead><tbody>
-      ${INSUMOS.map(([k, l]) => { const v = Number(c[k]) || 0; return `<tr class="${v ? "" : "pz-cero"}"><td>${esc(l)}</td><td class="num"><b class="${v < 0 ? "neg-t" : ""}">${insTxt(k, v)}</b></td></tr>`; }).join("")}
+  const filaI = k => { const v = Number(c[k]) || 0; return `<tr class="${v ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num"><b class="${v < 0 ? "neg-t" : ""}">${insTxt(k, v)}</b></td></tr>`; };
+  const tabla = loc === "agua" ? INS_CLASES.map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl ins-tbl"><thead><tr><th>Insumo</th><th class="num">En stock</th></tr></thead><tbody>${ks.map(filaI).join("")}</tbody></table></div>`).join("")
+    : `<div class="tbl-wrap"><table class="tbl ins-tbl"><thead><tr><th>Insumo</th><th class="num">En stock</th></tr></thead><tbody>
+      ${INSUMOS.map(([k]) => filaI(k)).join("")}
     </tbody></table></div>`;
   if (t === "acons" && loc === "agua") return aguaConsInsHTML(d, c);
   if (t === "ainv" || t === "acons") {
@@ -10473,10 +10502,10 @@ function aguaAgregarHTML() {
   return `<div class="tipo-switch" role="radiogroup" aria-label="Tipo de agua producida">
       ${Object.entries(AGUA_TIPOS).map(([k, l]) => `<button type="button" role="radio" class="tipo-btn t-${k}" data-act="agua-tipo" data-t="${k}" aria-checked="${AG.tipo === k}">${ICO.agua}${l}</button>`).join("")}
     </div>
-    <p class="lead-sm">Elige el tipo de agua, cuenta lo que se produjo y toca <b>Confirmar ingreso</b>. Se suma al inventario producción y al pago de producción. Cada bidón de 20 o 10 lt descuenta 1 bidón vacío, 1 tapa y 1 sello de Inventario insumos. El <b>Inventario producción</b> de cada producto es lo ingresado menos el consumo producción (ventas y pedidos).</p>
+    <p class="lead-sm">Elige el tipo de agua, cuenta lo que se produjo y toca <b>Confirmar ingreso</b>. Se suma al stock disponible y al pago de producción. Cada bidón de 20 o 10 lt descuenta 1 bidón vacío, 1 tapa y 1 sello de Inventario insumos. El <b>Inventario producción</b> de cada producto es lo ingresado menos el consumo producción (ventas y pedidos).</p>
     ${S.portal === "admin" && S.ses.admin ? `<div class="prod-top"><label class="campo"><span>Fecha de producción</span><input type="date" id="ag-fecha" value="${esc(AG.fechaProd || hoy())}" max="${hoy()}">${(AG.fechaProd || hoy()) !== hoy() ? `<small class="pos-vf-nota otra">⚠️ Se registrará el ${esc(fmtFecha(AG.fechaProd, true))}</small>` : `<small class="pos-vf-nota">Hoy</small>`}</label></div>` : ""}
     <div class="pgrid ${AG.tipo === "alcalina" ? "col-alc" : "col-pur"}">
-      ${AGUA_PRODS.map(p => contadorHTML("agua", p.id, p.nombre, `Inventario producción: <b id="ag-st-${p.id}">${agDispTxt(dm, p.id)}</b>${VACIOS.includes(p.id) ? `<br><span class="ag-vac">🫙 Vacíos para rellenar: <b id="ag-vac-${p.id}">${vacDispTxt(p.id)}</b></span>` : ""}`, AG.pend[p.id])).join("")}
+      ${AGUA_PRODS.map(p => contadorHTML("agua", p.id, p.nombre, `Stock disponible: <b id="ag-st-${p.id}">${agDispTxt(dm, p.id)}</b>${VACIOS.includes(p.id) ? `<br><span class="ag-vac">🫙 Vacíos para rellenar: <b id="ag-vac-${p.id}">${vacDispTxt(p.id)}</b></span>` : ""}`, AG.pend[p.id])).join("")}
     </div>
     <div class="confirm-bar" id="ag-bar"></div>`;
 }
@@ -10549,14 +10578,25 @@ function subAguaProdAll() {
   AG.prodAllSub = true;
   S.db.collection("agua_produccion").limit(1000).onSnapshot(s => { AG.prodAll = s.docs.map(d => d.data() || {}); setTimeout(() => { posStockPintar(); if ((AG.tab === "stock" || AG.tab === "pdiaria") && $("#agua-panel")) renderAguaPanel(); if (AG.tab === "agregar" && $("#agua-panel")) refrescarAgua(); }, 0); }, e => { console.warn("agua_produccion", e); AG.prodAll = AG.prodAll || []; setTimeout(() => { if (AG.tab === "stock" && $("#agua-panel")) renderAguaPanel(); }, 0); });
 }
+/* Stock disponible de agua (reglas del local): Ingresado = Producción diaria; Consumo = todos los pedidos de agua (incluye los del
+   punto de venta; los cancelados no cuentan); Disponible = Ingresado − Consumo. Se cuenta desde el 1 de octubre de 2026. */
+const AG_STOCK_DESDE = "2026-10-01";
+function aguaMov() {
+  const z = () => ({ purificada: pickAgua({}), alcalina: pickAgua({}) }), prod = z(), ent = z(), pen = z();
+  for (const d of AG.prodAll || []) { if (String(d.fecha || "") < AG_STOCK_DESDE) continue; for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) prod[t][p.id] += Number((d[t] || {})[p.id]) || 0; }
+  for (const p of [...(S.pedidos || []), ...ventasComoPed(null)]) {
+    if (p.estado === "cancelado" || String(p.fechaEntrega || "") < AG_STOCK_DESDE) continue;
+    const dst = p.estado === "entregado" ? ent : pen;
+    for (const i of items(p)) { const m = AGUA_MAP[i.id]; if (m && dst[m[0]] && m[1] in dst[m[0]]) dst[m[0]][m[1]] += Number(i.cant) || 0; }
+  }
+  return { prod, ent, pen };
+}
 /* Inventario producción de agua por tipo y producto: ingresado (Ingresar producción + ajustes) − consumo (ventas y pedidos no cancelados). null si aún carga. */
 function aguaDispMap() {
   subAguaProdAll();
   if (!AG.prodAll || !S.cargado) return null;
-  const o = { purificada: pickAgua({}), alcalina: pickAgua({}) };
-  for (const d of AG.prodAll) for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) o[t][p.id] += Number((d[t] || {})[p.id]) || 0;
-  for (const [k, v] of Object.entries(ajAgua(null))) { const [t, b] = k.split("|"); if (o[t] && b in o[t]) o[t][b] += v; }
-  for (const p of [...(S.pedidos || []), ...ventasComoPed(null)]) { if (p.estado === "cancelado") continue; for (const i of items(p)) { const m = AGUA_MAP[i.id]; if (m && o[m[0]] && m[1] in o[m[0]]) o[m[0]][m[1]] -= Number(i.cant) || 0; } }
+  const mv = aguaMov(), o = { purificada: pickAgua({}), alcalina: pickAgua({}) };
+  for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) o[t][p.id] = mv.prod[t][p.id] - mv.ent[t][p.id] - mv.pen[t][p.id];
   return o;
 }
 const agDispTxt = (dm, id) => { if (!dm) return "…"; const v = dm[AG.tipo][id] || 0; return `<span class="${v < 0 ? "neg-t" : ""}">${fmtS(v)}</span>`; };
@@ -10849,18 +10889,15 @@ function aguaProdDiaHTML() {
 }
 function stockDispAguaHTML() {
   subAguaProdAll();
-  if (!AG.prodAll || !S.cargado) return `<section class="card agd-card"><h3 class="h2">Inventario producción</h3><p class="muted">Cargando producción y pedidos…</p></section>`;
-  const prod = { purificada: pickAgua({}), alcalina: pickAgua({}) }, ent = { purificada: pickAgua({}), alcalina: pickAgua({}) }, pen = { purificada: pickAgua({}), alcalina: pickAgua({}) };
-  for (const d of AG.prodAll) for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) prod[t][p.id] += Number((d[t] || {})[p.id]) || 0;
-  for (const [k, v] of Object.entries(ajAgua(null))) { const [t, b] = k.split("|"); if (prod[t] && b in prod[t]) prod[t][b] += v; }
-  for (const p of [...(S.pedidos || []), ...ventasComoPed(null)]) { if (p.estado === "cancelado") continue; const dst = p.estado === "entregado" ? ent : pen; for (const i of items(p)) { const m = AGUA_MAP[i.id]; if (m) dst[m[0]][m[1]] += Number(i.cant) || 0; } }
+  if (!AG.prodAll || !S.cargado) return `<section class="card agd-card"><h3 class="h2">Stock disponible</h3><p class="muted">Cargando producción y pedidos…</p></section>`;
+  const { prod, ent, pen } = aguaMov();
   let totU = 0, totL = 0;
   let totI = 0, totC = 0;
   const fila = (t, p) => { const pr = prod[t][p.id], co = ent[t][p.id] + pen[t][p.id], disp = pr - co; totU += disp; totL += disp * p.litros; totI += pr; totC += co; return (pr || co) ? `<tr><td>${esc(p.nombre)}</td><td class="r">${fmtN(pr)}</td><td class="r">${co ? "−" + fmtN(co) : "0"}</td><td class="r"><b class="${disp < 0 ? "neg-t" : ""}">${fmtS(disp)}</b></td></tr>` : ""; };
   const tabla = t => { const rows = AGUA_PRODS.map(p => fila(t, p)).join(""); return rows ? `<h4 class="agd-t c-${t === "purificada" ? "pur" : "alc"}">Agua ${t}</h4><div class="tbl-wrap"><table class="tbl agd-tbl"><thead><tr><th>Producto</th><th class="r">Ingresado</th><th class="r">Consumo</th><th class="r">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""; };
   const html = tabla("purificada") + tabla("alcalina");
-  return `<section class="card agd-card"><h3 class="h2">Inventario producción</h3>
-    <p class="muted-s"><b>Ingresado</b>: lo ingresado en <b>Ingresar producción</b> (incluye los ajustes de Administrador › Inventario general). <b>Consumo</b>: las ventas y pedidos de agua de <b>Consumo producción</b> (los cancelados no se cuentan). <b>Disponible</b> = Ingresado − Consumo.</p>
+  return `<section class="card agd-card"><h3 class="h2">Stock disponible</h3>
+    <p class="muted-s"><b>Ingresado</b>: lo ingresado en <b>Producción diaria</b>. <b>Consumo</b>: todos los pedidos de agua, incluidos los del punto de venta (los cancelados no se cuentan). <b>Disponible</b> = Ingresado − Consumo. Se cuenta desde el 1 de octubre de 2026.</p>
     <p class="big-num agd-tot"><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b><span>unidades disponibles · ${fmtS(totL)} litros</span></p>
     <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div><div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div></div>
     ${html || `<p class="muted">Aún no hay producción ni pedidos de agua.</p>`}</section>`;
@@ -13066,7 +13103,7 @@ function vistaAdmin() {
     <nav class="ad-barra" aria-label="Administración"><button type="button" role="tab" class="local-btn bar-inicio" data-act="ad-local" data-l="inicio" aria-selected="${AD.local === "inicio"}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Inicio</button>${AD_BARRA.map(adBtn).join("")}<button type="button" class="local-btn l-salir" data-act="salir" data-k="admin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Salir</button></nav>
     <div class="local-switch ${AD_CERR() ? "ls-uno" : ""}" role="tablist" aria-label="Local">
       ${AD_CERR() ? `<button type="button" class="local-btn ls-volver nav-volver" data-act="nav-volver"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Volver</button>` : ""}
-      ${AD_GRUPOS.map(([g, its]) => (AD_CERR() ? "" : `<h3 class="ad-grp-h"><span class="ad-grp-e" aria-hidden="true">${AD_GRP_E[g] || "📁"}</span>${g}</h3>`) + its.map(adBtn).join("")).join("")}
+      ${AD_GRUPOS.concat(adAccesos()).map(([g, its]) => (AD_CERR() ? "" : `<h3 class="ad-grp-h"><span class="ad-grp-e" aria-hidden="true">${AD_GRP_E[g] || "📁"}</span>${g}</h3>`) + its.map(adBtn).join("")).join("")}
     </div>
     ${["papas", "agua", "rep", "prov"].includes(AD.local) ? aduBarHTML(AD.local === "rep" ? "repartidor" : AD.local) : ""}${AD.local === "inicio" ? "" : AD.local === "prb" ? adPrbHTML() : AD.local === "utfsm2" ? adUt2HTML() : AD.local === "pizz2" ? adPz2HTML() : AD.local === "perfil" ? perfilHTML("admin") : AD.local === "agp" ? agpHTML() : AD.local === "borr" ? borrHTML() : AD.local === "rep" ? repBodyHTML() : AD.local === "pizz" ? `<div id="apz-panel"></div>` : AD.local === "utfsm" ? `<div id="aut-panel"></div>` : AD.local === "ploc" ? `<div id="ploc-panel"></div>` : NV_K.includes(AD.local) ? `<div id="nv-panel"></div>` : AD.local === "efead" ? `<div id="efead-panel"></div>` : AD.local === "posad" ? posAdHTML() : AD.local === "prov" ? `<div id="prov-crear"></div>${tabsProd("pv-adtab", [["ingreso", "Ingresar pedido"], ["pedidos", "Pedidos"], ["pagos", "Pago pedidos"]], PV.adTab)}<div id="prov-panel"></div>` : AD.local === "usu" ? `<div id="usu-crear"></div><div id="usu-panel"></div>` : AD.local === "ped" ? `${ventasTabsHTML()}<div id="tp-panel"></div>` : AD.local === "graf" ? `${ventasTabsHTML()}<div id="graf-panel"></div>` : AD.local === "vloc" ? `${ventasTabsHTML()}<div id="vloc-panel"></div>` : AD.local === "vpar" ? `${ventasTabsHTML()}<div id="vpar-panel"></div>` : AD.local === "pag" ? `${ventasTabsHTML()}<div id="tpg-panel"></div>` : AD.local === "pper" ? `<div id="tpg-panel"></div>` : (AD.local === "est" || AD.local === "estpro") ? `<div id="est-panel"></div>` : AD.local === "red" ? `<div id="red-panel"></div>` : AD.local === "cuentas" ? `<div id="cl-panel"></div>` : AD.local === "piezas" ? `<div id="pz-panel"></div>` : AD.local === "pron" ? `<div id="pron-panel"></div>` : AD.local === "imp" ? `<div id="imp-panel"></div>` : AD.local === "reg" ? `<div id="reg-panel"></div>` : AD.local === "inv" ? `<div id="inv-ad-panel"></div>` : AD.local === "ult" ? `<div id="ult-panel"></div>` : AD.local === "ins" ? `<div id="ins-ad-panel"></div>` : AD.local === "osm" ? `<div id="osm-panel"></div>` : AD.local === "posc" ? `<div id="pc-panel"></div>` : AD.local === "promo" ? `<div id="promo-panel"></div>` : AD.local === "cup" ? `<div id="cup-panel"></div>` : AD.local === "coment" ? `<div id="com-panel"></div>` : AD.local === "clin" ? `<div id="clin-panel"></div>` : AD.local === "pts" ? `<div id="ptsad-panel"></div>` : AD.local === "sus" ? `<div id="susad-panel"></div>` : AD.local === "combo" ? `<div id="cbad-panel"></div>` : AD.local === "oferta" ? `<div id="ofad-panel"></div>` : AD.local === "neon" ? `<div id="neon-panel"></div>` : AD.local === "juego" ? `<div id="jgad-panel"></div>` : AD.local === "rec" ? `<div id="recad-panel"></div>` : AD.local === "calif" ? `<div id="calad-panel"></div>` : AD.local === "refad" ? `<div id="refad-panel"></div>` : AD.local === "grupal" ? `<div id="grupal-panel"></div>` : AD.local === "mloc" ? `<div id="ml-panel"></div>` : AD.local === "comun" ? `<div id="cmu-panel"></div>` : AD.local === "muro" ? `<div id="muro-panel"></div>` : AD.local === "precios" ? `<div id="precios-panel"></div>` : AD.local === "desp" ? `<div id="despad-panel"></div>` : AD.local === "cliprod" ? `<div id="cpe-panel"></div>` : AD.local === "encuesta" ? `<div id="enc-panel"></div>` : AD.local === "bus" ? busCardHTML() : AD.local === "capt" || AD.local === "captados" ? `<div id="adcap-panel"></div>` : `${AD.seccion === "clientes" ? `${tabsProd("ad-tab", TABS_ADMIN.map(([k, l]) => [k, k === "total" ? (AD.local === "papas" ? "Total pedidos papas" : "Total pedidos agua") : l]), AD.tab)}<div id="admin-panel"></div>`
       : AD.local === "agua" ? `${tabsProd("agua-tab", [...TABS_AGUA.filter(([k]) => k !== "sueldo"), ["osm", "Osmosis inversa"]], AG.tab === "sueldo" ? (AG.tab = "pdped") : AG.tab)}<div id="agua-panel"></div>`
@@ -13761,7 +13798,21 @@ const AD_GRUPOS = [
 ];
 /* Barra inferior de Administrador: Crear pedido, (Modo carrusel), Perfil, Modo oscuro y Salir. */
 /* Ícono de cada grupo del menú de Administrador. */
-const AD_GRP_E = { "100% Natural": "🌿", "Pedidos": "🧾", "Fidelización": "💚", "Caja (pagos y ventas)": "💰", "Estadísticas": "📊", "Lista de usuarios": "👥", "Otras páginas": "🧩", "Sistema": "⚙️" };
+/* Accesos directos (última página del menú de Administrador): los 15 botones más usados en este equipo. */
+function adAccesos() {
+  let uso = {}; try { uso = JSON.parse(localStorage.getItem("pya.adUso") || "{}") || {}; } catch (_) {}
+  const todos = AD_GRUPOS.flatMap(g => g[1]).filter(([k]) => k !== "salir" && k !== "oscuro");
+  let top = todos.filter(([k]) => uso[k] > 0).sort((a, b) => uso[b[0]] - uso[a[0]]).slice(0, 15);
+  if (!top.length) top = todos.filter(([k]) => ["ult", "agp", "bus", "ploc", "clin", "pag"].includes(k));
+  return top.length ? [["Accesos directos", top]] : [];
+}
+document.addEventListener("click", e => {
+  if (S.portal !== "admin") return;
+  const b = e.target.closest && e.target.closest('.local-switch [data-act="ad-local"][data-l], .local-switch [data-act="portal"][data-p]'); if (!b) return;
+  const k = b.dataset.l || ((Object.entries(AD_PORT).find(([, v]) => v === b.dataset.p) || [])[0]) || ""; if (!k) return;
+  try { const u = JSON.parse(localStorage.getItem("pya.adUso") || "{}") || {}; u[k] = (u[k] || 0) + 1; localStorage.setItem("pya.adUso", JSON.stringify(u)); } catch (_) {}
+}, true);
+const AD_GRP_E = { "Accesos directos": "⭐", "100% Natural": "🌿", "Pedidos": "🧾", "Fidelización": "💚", "Caja (pagos y ventas)": "💰", "Estadísticas": "📊", "Lista de usuarios": "👥", "Otras páginas": "🧩", "Sistema": "⚙️" };
 const AD_BARRA = [["ult", "Últimos pedidos"], ["agp", "Crear pedido"], ["bus", "Buscar pedido"]];
 /* Modo oscuro (Administrador › Modo oscuro): se guarda en este teléfono y cambia toda la página. */
 const TEMA_LS = "pya.tema.v1";
@@ -13898,7 +13949,7 @@ function posAguaHTML(loc) {
   POS.loc = loc; POS.tabEmb = POS.tabEmb || {}; if (!POS.tabEmb[loc]) { POS.tabEmb[loc] = true; POS.tab = "vender"; }
   if (PINV) PINV.loc = loc; PCO.loc = loc;
   return `<div class="pos-agua pos-emb-${loc}">
-    ${tabsProd("pos-tab", [["capt", "Captación de clientes"], ["vender", "Ingresar pedido"], ["ventas", "Pedidos"], ["insumos", "Ingresar inventario"], ["inv", "Inventario"], ["cons", "Consumo de inventario"], ["pcli", "Clientes"]], posTabNorm())}<div id="pos-panel"></div></div>`;
+    ${tabsProd("pos-tab", [["capt", "Captación de clientes"], ["vender", "Ingresar pedido"], ["ventas", "Pedidos"], ...(loc === "papas" ? [] : [["insumos", "Ingresar inventario"], ["inv", "Inventario"], ["cons", "Consumo de inventario"]]), ["pcli", "Clientes"]], (loc === "papas" && ["insumos", "inv", "cons"].includes(POS.tab) ? (POS.tab = "vender") : posTabNorm()))}<div id="pos-panel"></div></div>`;
 }
 POS.loc = "papas"; /* Al entrar a Punto de venta queda marcado Local papas. */
 const posLocTxt = k => k === "agua" ? "Local agua" : k === "papas" ? "Local papas" : k === "utfsm" ? "UTFSM" : "";
@@ -14422,11 +14473,8 @@ function posStockMap() {
   const m = {};
   subAguaProdAll();
   if (AG.prodAll && S.cargado) {
-    const prod = {}, usado = {};
-    for (const d of AG.prodAll) for (const t of ["purificada", "alcalina"]) for (const p of AGUA_PRODS) { const k = t + "|" + p.id; prod[k] = (prod[k] || 0) + (Number((d[t] || {})[p.id]) || 0); }
-    for (const [k, v] of Object.entries(ajAgua(null))) prod[k] = (prod[k] || 0) + v;
-    for (const p of [...(S.pedidos || []), ...ventasComoPed(null)]) { if (p.estado === "cancelado") continue; for (const i of items(p)) { const a = AGUA_MAP[i.id]; if (a) { const k = a[0] + "|" + a[1]; usado[k] = (usado[k] || 0) + (Number(i.cant) || 0); } } }
-    for (const [id, [t, b]] of Object.entries(AGUA_MAP)) { const k = t + "|" + b; m[id] = { n: (prod[k] || 0) - (usado[k] || 0) }; }
+    const dm = aguaDispMap();
+    if (dm) for (const [id, [t, b]] of Object.entries(AGUA_MAP)) m[id] = { n: (dm[t] || {})[b] || 0 };
   }
   asegurarPapas();
   if (PP.cargadoP && S.cargado) {
@@ -14439,8 +14487,8 @@ function posStockMap() {
 }
 function posStTxt(id, q) {
   const x = POS_ST[id]; if (!x) return "";
-  if (q > 0 && q > x.n) return "⚠️ No hay stock suficiente";
-  return x.n > 0 ? "✓ Disponible" : "No disponible";
+  if (q > 0 && q > x.n) return `⚠️ Stock disponible: ${fmtS(x.n)} (no alcanza)`;
+  return `Stock disponible: ${fmtS(x.n)}${q > 0 ? ` → quedan ${fmtS(x.n - q)}` : ""}`;
 }
 /* Crear pedido de Local agua / Local papas (Clientes): muestra el stock disponible de cada producto. */
 /* ---------- Administrador · Inventario general de todos los productos ---------- */
@@ -14668,7 +14716,7 @@ function invAdInsHTML(loc = "agua") {
   /* Local agua: cada grupo con su título (como Agua alcalina) y la tabla de productos debajo; los dispensadores ya están arriba. */
   /* Local papas: solo Dispensadores, con título y su tabla debajo. */
   if (loc === "papas") return INS_GRUPOS.filter(([g]) => g === "Dispensadores").map(([g, ks]) => `<h3 class="sec inv-cat">${ICO.caja}${esc(g)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Disponible</th></tr></thead><tbody>${fila(ks)}</tbody></table></div>`).join("");
-  if (loc === "agua") return INS_GRUPOS.filter(([g]) => g !== "Dispensadores").map(([g, ks], n) => `<h3 class="sec inv-cat">${ICO.caja}${esc(g === "Envases" ? "Envases vacíos" : g === "Materiales y herramientas" ? "Insumos" : g)}</h3>${n === 0 ? `<p class="muted-s">Lo ingresado en Local agua › <b>Ingresar insumos</b> menos lo consumido.</p>` : ""}<div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Disponible</th></tr></thead><tbody>${fila(ks)}</tbody></table></div>`).join("");
+  if (loc === "agua") return INS_CLASES.map(([g, ks]) => [g, ks.filter(k => k !== "dusb" && k !== "dllave")]).map(([g, ks], n) => `<h3 class="sec inv-cat">${ICO.caja}${esc(g)}</h3>${n === 0 ? `<p class="muted-s">Lo ingresado en Local agua › <b>Ingresar insumos</b> menos lo consumido.</p>` : ""}<div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Disponible</th></tr></thead><tbody>${fila(ks)}</tbody></table></div>`).join("");
   return `<h3 class="sec inv-cat">${ICO.caja}Insumos · Local papas</h3><p class="muted-s">Lo ingresado en Local papas › <b>Ingresar inventario</b> menos lo consumido.</p>
     ${INS_GRUPOS.map(([g, ks]) => `<div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>${esc(g)}</th><th class="num">Disponible</th></tr></thead><tbody>${ks.map(k => { const v = Number(c[k]) || 0; return `<tr class="${v > 0 ? "" : "pz-cero"}"><td>${esc(INS_NOM[k])}</td><td class="num inv-v">${d === undefined ? "…" : v > 0 ? `<b>${insTxt(k, v)}</b>` : v < 0 ? `<b class="neg-t">${insTxt(k, v)}</b>` : `<b class="inv-sin">Sin stock</b>`}${d === undefined ? "" : `<button type="button" class="link inv-aj-btn" data-act="invaj" data-id="${px}${k}">± Ajustar</button>`}</td></tr>${INVAD.aj === px + k ? invAjFormHTML() : ""}`; }).join("")}</tbody></table></div>`).join("")}`;
 }
@@ -15961,6 +16009,8 @@ function adOpcionesCli() {
 function adCliNTxt() { if (!String(AD.cliQ || "").trim()) return ""; const n = adCliFiltrados().length; return n ? `${fmtN(n)} ${n === 1 ? "cliente encontrado" : "clientes encontrados"}${n > 1 ? " · elígelo en la lista" : ""}` : "No hay clientes con ese dato. Puedes crear uno con «+ Cliente nuevo»."; }
 const adCliente = () => AD.clientes.find(x => x.id === AD.clienteId) || null;
 const adLocalSel = () => adTipo() === "Local comercial";
+/* Administrador › Crear pedido para un cliente Particular: siempre venta sin boleta / factura y solo precio final (sin neto). */
+const adPartAgp = () => S.portal === "admin" && AD.local === "agp" && !adLocalSel();
 /* Sin montos en dinero: clientes local comercial y pedidos creados desde Repartidores. */
 /* Precios ocultos con locales comerciales, salvo en Administrador (ahí se ven siempre). */
 const adSinPrecio = () => crearEnRep() || (adLocalSel() && S.portal !== "admin");
@@ -16053,6 +16103,7 @@ const adNetoUni = id => PROD[id].fam === "papa" ? "/kg" : /bid[oó]n/i.test(PROD
 function adNetoTxt(id) { const nu = adNetoVal(id); return nu ? `Neto ${clp(nu)}${adNetoUni(id)}` : ""; }
 /* Neto editable en el resumen: un campo con el valor neto por kg / por bidón. */
 function adNetoEdHTML(id) {
+  if (adPartAgp()) return "";
   const nu = adNetoVal(id); if (!nu) return "";
   const ed = Number((AD.netoEd || {})[id]) > 0, nm = esc(etiqueta(PROD[id]));
   return `<span class="ad-nu ad-nu-ed${ed ? " editado" : ""}">Neto $<input type="number" inputmode="numeric" min="1" step="1" class="ad-nu-in" data-nuid="${id}" value="${nu}" aria-label="Valor neto${adNetoUni(id)} de ${nm}">${adNetoUni(id)}${ed ? ` <button type="button" class="ad-nu-x" data-act="ad-nu-reset" data-id="${id}" aria-label="Volver al neto original de ${nm}">↺ original</button>` : ` <span class="ad-nu-lapiz" aria-hidden="true">✎</span>`}</span>`;
@@ -16151,14 +16202,14 @@ function adCarritoUI() {
   }
   const res = $("#ad-resumen");
   if (res) res.innerHTML = lista.length
-    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${crearEnRep() ? "" : adNetoEdHTML(x.p.id)}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); return !crearEnRep() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / adFacIva() / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
+    ? lista.map(x => `<li><span class="q">${x.q}×</span><span class="n">${esc(etiqueta(x.p))}<small>${esc(detalle(x.p))}${x.p.fam === "papa" ? ` · <b class="it-kg">${fmtL(kgDe({ id: x.p.id, cant: x.q }))} kg</b>` : ""}${crearEnRep() ? "" : adNetoEdHTML(x.p.id)}</small></span><span class="s">${adSinPrecio() ? "" : clp(adPrecio(x.p.id) * x.q)}</span><span class="ad-res-acc"><button type="button" class="btn chico suave" data-act="ad-menos" data-id="${x.p.id}" aria-label="Quitar 1 ${esc(etiqueta(x.p))}">− 1</button><button type="button" class="btn chico suave ad-res-x" data-act="ad-quitar" data-id="${x.p.id}" aria-label="Sacar ${esc(etiqueta(x.p))} del pedido">✕ Quitar</button></span></li>`).join("") + (fam === "papa" && lista.length ? `<li class="kg-res"><span class="q"></span><span class="n">Total papas<small>${fmtL(lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0))} kg${(() => { const kg = lista.reduce((a, x) => a + kgDe({ id: x.p.id, cant: x.q }), 0), m = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0); return !crearEnRep() && !adPartAgp() && kg > 0 && m > 0 && lista.length > 1 ? `<em class="ad-nu">Neto promedio ${clp(Math.round(m / adFacIva() / kg))}/kg</em>` : ""; })()}</small></span></li>` : "")
     : `<li class="vacio">Aún no agregas productos. Toca la foto de cada producto para agregarlo.</li>`;
   adPintarVacios();
   adBarraUI();
   const cargo = adLoc() === "agua" ? adCargo() : 0;
   if (res && cargo && !adSinPrecio()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? "Bidones prestados" : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
   const netoA = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0), cA = AD.nuevo ? { tipo: AD.tipoNuevo } : adCliente(), ivaA = ivaAplicaCli(cA) ? ivaIncDe(netoA) : 0;
-  if (res && ivaA && !adSinPrecio() && !(AD.local === "agp" && window.SB_AGP)) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
+  if (res && ivaA && !adSinPrecio() && !(AD.local === "agp" && (window.SB_AGP || adPartAgp()))) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
   const t = $("#ad-total");
   if (t) t.textContent = clp(Math.max(0, netoA + cargo));
   for (const id of ORDEN) { const e = $("#ad-pr-" + id); if (e) e.textContent = clp(adPrecio(id)); }
@@ -16247,7 +16298,7 @@ async function crearPedidoAdmin(btn) {
       fechaEntrega: fecha, horario: `${desde}–${hasta}`, pago: cli.pagoFijo || pagoFijoDe(cli.id) || pago, nota, items: its, ...(adLoc() === "agua" ? { bidones: adBidonesDoc() } : {}),
       total: Math.max(0, itSub(its) + 0 + (adLoc() === "agua" ? adCargo() : 0)), ...(ivaAplicaCli(cli) ? { conIva: true, iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), numCliente: num,
       estado: "pendiente", repartidorId: "", repartidorNombre: "", creado: Date.now(), tomado: 0, entregado: 0,
-      origen: esRep ? "repartidor" : "admin", local: adLoc(), creadoPor: adm.id, ...(AD.local === "agp" && (document.getElementById("ad-sinbol") || {}).checked ? { sinBoleta: true, conIva: false } : {})
+      origen: esRep ? "repartidor" : "admin", local: adLoc(), creadoPor: adm.id, ...(AD.local === "agp" && (adPartAgp() || (document.getElementById("ad-sinbol") || {}).checked) ? { sinBoleta: true, conIva: false } : {})
     }));
     if (adwOn()) borrQuitarActual();
     for (const x of lista) delete AD.carrito[x.p.id];
@@ -21198,7 +21249,7 @@ const ADT_PORT = {
   repartidor: { quick: [["ped", "Últimos pedidos", () => adtClic("rep-tab", { t: "ultimos" })], ["bus", "Buscar pedidos", () => adtClic("rep-tab", { t: "buscar" })]],
     conf: [["👤", "Mi perfil", () => { const p = document.querySelector(".bar-perfil"); if (p) p.click(); }], ["📥", "Por tomar", () => adtClic("rep-tab", { t: "tomar" })], ["🛵", "En camino", () => adtClic("rep-tab", { t: "mios" })], ["🗺️", "Modo ruta", () => adtClic("rep-tab", { t: "tdisp" })], ["🫙", "Bidones prestados", () => adtClic("rep-tab", { t: "bidpend" })]] },
   agua: { quick: [["pos", "Punto de venta", () => adtClic("agua-tab", { t: "pv" })], ["ped", "Pedidos diarios", () => adtClic("agua-tab", { t: "pdped" })]],
-    conf: [["👤", "Mi perfil", () => adtClic("agua-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("agua-tab", { t: "agregar" })], ["📦", "Inventario producción", () => adtClic("agua-tab", { t: "stock" })], ["📤", "Retiro de producto", () => adtClic("agua-tab", { t: "retiro" })]] },
+    conf: [["👤", "Mi perfil", () => adtClic("agua-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("agua-tab", { t: "agregar" })], ["📦", "Stock disponible", () => adtClic("agua-tab", { t: "stock" })]] },
   prov: { quick: [["agp", "Ingresar sacos", () => adtClic("pv-adtab", { t: "ing" })], ["ped", "Pedidos", () => adtClic("pv-adtab", { t: "pedidos" })]],
     conf: [["👤", "Mi perfil", () => adtClic("pv-adtab", { t: "perfil" })], ["➕", "Ingresar sacos", () => adtClic("pv-adtab", { t: "ing" })], ["🧾", "Pedidos", () => adtClic("pv-adtab", { t: "pedidos" })], ["💳", "Pago pedidos", () => adtClic("pv-adtab", { t: "pagos" })]] }
 };
@@ -22280,7 +22331,7 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
     if (AD.agpFicha && AD.agpFicha !== sbFicha) { sbFicha = AD.agpFicha; window.SB_AGP = false; }
     const pago = document.querySelector('#admin-panel input[name="ad-pago"]');
     const ya = document.getElementById("ad-sinbol");
-    if (!(S.portal === "admin" && AD.local === "agp") || !pago) { if (ya) ya.closest(".sb-op").remove(); return; }
+    if (!(S.portal === "admin" && AD.local === "agp") || !pago || adPartAgp()) { if (ya) ya.closest(".sb-op").remove(); return; }
     if (ya) { if (ya.checked !== !!window.SB_AGP) ya.checked = !!window.SB_AGP; return; }
     const fs = pago.closest("fieldset") || pago.closest(".campo"); if (!fs) return;
     fs.insertAdjacentHTML("afterend", `<label class="sb-op"><input type="checkbox" id="ad-sinbol" ${window.SB_AGP ? "checked" : ""}><span><b>Venta sin boleta / factura</b><small>En el detalle del pedido aparece solo el precio final, sin IVA.</small></span></label>`);
