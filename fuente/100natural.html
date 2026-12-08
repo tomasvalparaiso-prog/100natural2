@@ -950,6 +950,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.inv-parte{margin:24px 0 8px;font-size:1.5rem;font-weight:900;padding:10px 14px;border-radius:14px;background:#f1f5f9;color:#0f172a}
+.inv-parte:first-child{margin-top:4px}
 .ins-clase{margin:14px 0 6px;font-size:.88rem;font-weight:800;color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
@@ -14722,10 +14724,14 @@ function invAdHTML() {
     return `<h3 class="sec inv-cat">${ICO.papa || ""}Papas por corte</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Corte</th><th class="num">Disponible</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   })();
   const bloque = (t, sub, html) => `<section class="inv-bloque"><h2 class="inv-bloque-h">${t}</h2>${sub ? `<p class="muted-s">${sub}</p>` : ""}${html}</section>`;
+  /* Local papas ordenado en dos partes: todo lo de papas y todo lo de agua. */
   const cuerpo = loc === "papa"
-    ? bloque("Inventario de producción", "Papas: cada corte de Local papas › Ingresar producción (ingresado − consumo producción). ± Ajustar suma o quita bolsas de 5 kg. Agua: inventario propio de Local papas (súmala con <b>± Ajustar</b> cuando llegue; se descuenta sola con las ventas y pedidos de Punto de venta hechos en Local papas).", cortesHTML + aguaPapasHTML)
-      + bloque("Inventario sacos", "Saldo de sacos de papa en bodega (Ingresar sacos menos Consumo sacos).", `<div class="inv-sacos"><span>Sacos de papa en bodega</span><b>${sac === null ? "…" : fmtS(sac)}</b></div>${sacSt ? sacosTipoTblHTML(sacSt) : ""}`)
-      + bloque("Inventario insumos", "Lo ingresado en Local papas › <b>Ingresar insumos</b> menos lo consumido.", invAdInsHTML("papas"))
+    ? `<h2 class="inv-parte">🥔 Papas</h2>`
+      + bloque("Papas por corte", "Cada corte de Local papas › Ingresar producción (ingresado − consumo producción). ± Ajustar suma o quita kilos.", cortesHTML.replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
+      + bloque("Sacos de papa", "Saldo de sacos de papa en bodega (Ingresar sacos menos Consumo sacos).", `<div class="inv-sacos"><span>Sacos de papa en bodega</span><b>${sac === null ? "…" : fmtS(sac)}</b></div>${sacSt ? sacosTipoTblHTML(sacSt) : ""}`)
+      + `<h2 class="inv-parte">💧 Agua</h2>`
+      + bloque("Agua en Local papas", "Inventario propio de agua de Local papas: súmala con <b>± Ajustar</b> cuando llegue; se descuenta sola con las ventas y pedidos de Punto de venta hechos en Local papas.", aguaPapasHTML)
+      + bloque("Dispensadores", "Lo ingresado en Local papas › <b>Ingresar insumos</b> menos lo consumido.", invAdInsHTML("papas").replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
     : bloque("Inventario de producción", "Agua: producción de Local agua menos los pedidos y ventas.", catK(["purificada", "alcalina"]))
       + bloque("Inventario insumos", "Dispensadores, envases vacíos, materiales y filtros de Local agua.", catK(["dispensadores"]) + invAdInsHTML("agua"));
   return `<div class="inv-gen inv-gen-${loc}">
