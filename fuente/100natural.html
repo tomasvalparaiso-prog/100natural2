@@ -949,6 +949,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t{width:100%;border-collapse:collapse;margin:6px 0;font-size:.85rem}.rev-t th{text-align:left;font-size:.72rem;color:#64748b;padding:3px 4px}.rev-t td{padding:4px;border-top:1px solid #e2e8f0}.rev-t td small{display:block;color:#64748b}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
+.not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
@@ -6774,22 +6775,25 @@ function cambiarCliTab(t) {
 }
 /* Clientes: botón con el nombre de la sección arriba; «Inicio» muestra todos los íconos de la barra inferior. */
 /* Inicio de Clientes: titulares del día de Chile (función «noticias» de Supabase, lee Google Noticias Chile). */
-const NOT = { lugar: "", por: {}, cargando: {}, edit: false, sel: null };
+const NOT = { lugar: "", por: {}, cargando: {}, edit: false, sel: null, paisEd: false };
 const NOT_URL = "https://zfbytqxlyuhqgrplgbre.supabase.co/functions/v1/noticias";
 const NOT_LUG = [["", "Chile"], ["vina", "Viña del Mar"], ["renaca", "Reñaca"], ["valpo", "Valparaíso"], ["concon", "Concón"], ["curauma", "Curauma"], ["santiago", "Santiago"]];
 /* Intereses que cada usuario puede elegir (la búsqueda de cada uno está en la función «noticias»). */
 const NOT_TEMAS = [["deportes", "Deportes", "🏅"], ["futbol", "Fútbol", "⚽"], ["economia", "Economía", "📈"], ["negocios", "Emprendimiento", "💼"], ["tecnologia", "Tecnología", "💻"], ["salud", "Salud", "🩺"], ["clima", "Clima", "🌦️"], ["transito", "Tránsito", "🚗"], ["cultura", "Cultura y espectáculos", "🎭"], ["gastronomia", "Gastronomía", "🍽️"], ["agro", "Agricultura", "🌱"], ["agua", "Agua", "💧"], ["politica", "Política", "🏛️"], ["educacion", "Educación", "🎓"], ["mascotas", "Mascotas", "🐾"], ["ambiente", "Medio ambiente", "🌎"], ["turismo", "Turismo", "🧳"], ["ciencia", "Ciencia", "🔬"]];
 const NOT_TEMA = k => NOT_TEMAS.find(x => x[0] === k);
+/* Países para «🌎 País» (la función «noticias» trae las de ese país, en español). */
+const NOT_PAISES = [["CL", "Chile", "🇨🇱"], ["AR", "Argentina", "🇦🇷"], ["PE", "Perú", "🇵🇪"], ["BO", "Bolivia", "🇧🇴"], ["CO", "Colombia", "🇨🇴"], ["MX", "México", "🇲🇽"], ["VE", "Venezuela", "🇻🇪"], ["EC", "Ecuador", "🇪🇨"], ["UY", "Uruguay", "🇺🇾"], ["PY", "Paraguay", "🇵🇾"], ["BR", "Brasil", "🇧🇷"], ["CU", "Cuba", "🇨🇺"], ["ES", "España", "🇪🇸"], ["US", "Estados Unidos", "🇺🇸"], ["CA", "Canadá", "🇨🇦"], ["GB", "Reino Unido", "🇬🇧"], ["FR", "Francia", "🇫🇷"], ["DE", "Alemania", "🇩🇪"], ["IT", "Italia", "🇮🇹"], ["PT", "Portugal", "🇵🇹"], ["CN", "China", "🇨🇳"], ["JP", "Japón", "🇯🇵"], ["KR", "Corea del Sur", "🇰🇷"], ["IN", "India", "🇮🇳"], ["AU", "Australia", "🇦🇺"], ["RU", "Rusia", "🇷🇺"], ["UA", "Ucrania", "🇺🇦"], ["IL", "Israel", "🇮🇱"], ["ZA", "Sudáfrica", "🇿🇦"]];
+const NOT_PAIS = c => NOT_PAISES.find(x => x[0] === c);
 /* Los intereses se guardan para cada usuario (según la página y la cuenta con que entró). */
 const notIntClave = () => { const P = S.portal, s = S.ses && S.ses[P]; return "pya.notInt:" + P + ":" + (s ? (s.id || s.usuario || "") : ""); };
 function notIntereses() { try { const v = JSON.parse(localStorage.getItem(notIntClave()) || "null"); return Array.isArray(v) ? v.filter(k => NOT_TEMA(k)) : null; } catch (_) { return null; } }
 function notIntGuardar(xs) { try { localStorage.setItem(notIntClave(), JSON.stringify(xs)); } catch (_) {} }
-const notNombre = k => k === "pt" ? "Para ti" : k.startsWith("t:") ? (NOT_TEMA(k.slice(2)) || [, ""])[1] : (NOT_LUG.find(x => x[0] === k) || [, "Chile"])[1];
+const notNombre = k => k.startsWith("p:") ? (NOT_PAIS(k.slice(2)) || [, "Chile"])[1] : k === "pt" ? "Para ti" : k.startsWith("t:") ? (NOT_TEMA(k.slice(2)) || [, ""])[1] : (NOT_LUG.find(x => x[0] === k) || [, "Chile"])[1];
 async function cargarNoticias(k) {
   const c = NOT.por[k];
   if (NOT.cargando[k] || (c && Date.now() - c.en < 20 * 60 * 1000)) return;
   NOT.cargando[k] = true;
-  try { const r = await fetch(NOT_URL + (k.startsWith("t:") ? "?tema=" + encodeURIComponent(k.slice(2)) : k ? "?lugar=" + k : "")); const d = await r.json(); NOT.por[k] = { items: (d.items || []).slice(0, 31), en: Date.now() }; }
+  try { const r = await fetch(NOT_URL + (k.startsWith("p:") ? "?pais=" + encodeURIComponent(k.slice(2)) : k.startsWith("t:") ? "?tema=" + encodeURIComponent(k.slice(2)) : k ? "?lugar=" + k : "")); const d = await r.json(); NOT.por[k] = { items: (d.items || []).slice(0, 31), en: Date.now() }; }
   catch (e) { NOT.por[k] = { items: (c && c.items) || [], en: Date.now(), err: true }; }
   finally { NOT.cargando[k] = false; pintarNoticias(); }
 }
@@ -6801,8 +6805,10 @@ function notParaTi(ints) {
   return { items: xs.slice(0, 31), listo: listo || xs.length > 0 };
 }
 document.addEventListener("click", e => {
-  const t = e.target.closest && e.target.closest("[data-not-lug], [data-not-int], [data-not-sel], [data-not-ok], [data-not-x]"); if (!t) return;
-  if (t.dataset.notLug != null) { NOT.lugar = t.dataset.notLug; NOT.edit = false; }
+  const t = e.target.closest && e.target.closest("[data-not-lug], [data-not-int], [data-not-sel], [data-not-ok], [data-not-x], [data-not-pais], [data-not-pa]"); if (!t) return;
+  if (t.dataset.notPais != null) { NOT.paisEd = !NOT.paisEd; NOT.edit = false; }
+  else if (t.dataset.notPa != null) { const c = t.dataset.notPa; NOT.paisEd = false; NOT.edit = false; NOT.lugar = c === "CL" ? "" : "p:" + c; try { localStorage.setItem("pya.notPais", c); } catch (_) {} }
+  else if (t.dataset.notLug != null) { NOT.lugar = t.dataset.notLug; NOT.edit = false; NOT.paisEd = false; }
   else if (t.dataset.notInt != null) { NOT.edit = !NOT.edit; NOT.sel = new Set(notIntereses() || []); }
   else if (t.dataset.notSel != null) { const k = t.dataset.notSel; if (NOT.sel.has(k)) NOT.sel.delete(k); else NOT.sel.add(k); }
   else if (t.dataset.notOk != null) { const xs = NOT_TEMAS.map(x => x[0]).filter(k => NOT.sel.has(k)); notIntGuardar(xs); NOT.edit = false; NOT.lugar = xs.length ? "pt" : ""; if (xs.length) toast("⭐ Listo: verás noticias de tus intereses en «Para ti»."); }
@@ -6822,24 +6828,27 @@ function pintarNoticias() {
   if (NOT.lugar === "pt" && !(ints && ints.length)) NOT.lugar = "";
   if (NOT.lugar.startsWith("t:") && !(ints || []).includes(NOT.lugar.slice(2))) NOT.lugar = "";
   /* Sin botones de comunas: solo «Para ti» y los temas de Mis intereses (sin intereses, noticias generales). */
-  if (NOT.lugar && NOT.lugar !== "pt" && !NOT.lugar.startsWith("t:")) NOT.lugar = ints && ints.length ? "pt" : "";
+  if (NOT.lugar && NOT.lugar !== "pt" && !NOT.lugar.startsWith("t:") && !(NOT.lugar.startsWith("p:") && NOT_PAIS(NOT.lugar.slice(2)))) NOT.lugar = ints && ints.length ? "pt" : "";
   const k = NOT.lugar;
   let c;
   if (k === "pt") { const r = notParaTi(ints); c = r.listo ? { items: r.items, en: Date.now() } : null; }
   else { c = NOT.por[k]; if (!c || Date.now() - c.en > 20 * 60 * 1000) cargarNoticias(k); }
   const gen = NOT.por[""];
-  if (!k && gen && !gen.items.length && !NOT.edit) { els.forEach(el => { el.hidden = true; }); return; }
+  if (!k && gen && !gen.items.length && !NOT.edit && !NOT.paisEd) { els.forEach(el => { el.hidden = true; }); return; }
   const its = c ? c.items : [];
   const hora = t => { if (!t) return ""; const d = new Date(t), m = Math.round((Date.now() - t) / 60000); return m < 60 ? `hace ${Math.max(1, m)} min` : m < 24 * 60 ? `hace ${Math.round(m / 60)} h` : d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }); };
   const chip = (v, n, extra = "") => `<button type="button" class="cli-not-chip${extra}" data-not-lug="${esc(v)}" aria-pressed="${v === k}">${n}</button>`;
   const chips = `<div class="cli-not-fil" role="group" aria-label="Filtrar noticias">${ints && ints.length ? chip("pt", "⭐ Para ti", " not-pt") : ""}${(ints || []).map(t => { const x = NOT_TEMA(t); return chip("t:" + t, `${x[2]} ${esc(x[1])}`); }).join("")}<button type="button" class="cli-not-chip not-int-b" data-not-int aria-expanded="${NOT.edit}">${ints && ints.length ? "⚙️ Mis intereses" : "⭐ Elegir mis intereses"}</button></div>`;
+  const pSel = k.startsWith("p:") ? NOT_PAIS(k.slice(2)) : null;
+  const chipPais = `<div class="cli-not-fil not-pais-fil"><button type="button" class="cli-not-chip not-pais-b" data-not-pais aria-expanded="${!!NOT.paisEd}" aria-pressed="${!!pSel}">🌎 País${pSel ? `: ${pSel[2]} ${esc(pSel[1])}` : ""}</button>${pSel ? `<button type="button" class="cli-not-chip" data-not-pa="CL">🇨🇱 Volver a Chile</button>` : ""}</div>`;
+  const paisEd = !NOT.paisEd ? "" : `<div class="not-ed not-pais-ed" role="group" aria-label="Elige un país"><p class="not-ed-t"><b>¿Noticias de qué país?</b></p><div class="not-ed-l">${NOT_PAISES.map(([c, n, f]) => `<button type="button" class="not-ed-c" data-not-pa="${c}" aria-pressed="${(c === "CL" && !pSel && !k.startsWith("t:") && k !== "pt") || (pSel && pSel[0] === c)}"><span aria-hidden="true">${f}</span>${esc(n)}</button>`).join("")}</div><div class="not-ed-a"><button type="button" class="btn suave" data-not-pais>Cerrar</button></div></div>`;
   const editor = !NOT.edit ? "" : `<div class="not-ed" role="group" aria-label="Elige tus intereses"><p class="not-ed-t"><b>¿Qué noticias te interesan?</b><small>Marca uno o más temas. Verás «Para ti» con noticias de lo que elijas.</small></p>
     <div class="not-ed-l">${NOT_TEMAS.map(([v, n, ic]) => `<button type="button" class="not-ed-c" data-not-sel="${v}" aria-pressed="${NOT.sel && NOT.sel.has(v)}"><span aria-hidden="true">${ic}</span>${esc(n)}</button>`).join("")}</div>
     <div class="not-ed-a"><button type="button" class="btn suave" data-not-x>Cancelar</button><button type="button" class="btn primario" data-not-ok>Guardar intereses${NOT.sel && NOT.sel.size ? ` (${NOT.sel.size})` : ""}</button></div></div>`;
   const tema = x => x.tema && k === "pt" ? (NOT_TEMA(x.tema) || [, "", ""])[2] + " " : "";
   const cuerpo = !c ? `<p class="muted-s cli-not-c">Cargando noticias…</p>` : !its.length ? `<p class="muted-s cli-not-c">No encontramos noticias recientes de ${esc(notNombre(k))}.</p>`
     : `<ul class="cli-not-l">${its.map((x, i) => `<li class="${i === 0 ? "cli-not-1" : "cli-not-2"}"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.img ? `<img class="cli-not-f" src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="cli-not-tx"><span class="cli-not-t">${esc(x.t)}</span><small>${esc(tema(x) + [x.src, hora(x.en)].filter(Boolean).join(" · "))}</small></span></a></li>`).join("")}</ul>`;
-  const h = `<div class="cli-not-h"><span aria-hidden="true">📰</span><b>Noticias del día</b><small>${esc(notNombre(k))}</small></div>` + chips + editor + cuerpo;
+  const h = `<div class="cli-not-h"><span aria-hidden="true">📰</span><b>Noticias del día</b><small>${esc(notNombre(k))}</small></div>` + chips + chipPais + paisEd + editor + cuerpo;
   for (const el of els) { if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } if (el.hidden) el.hidden = false; }
 }
 /* Noticias debajo de los botones de inicio en las demás páginas. */
