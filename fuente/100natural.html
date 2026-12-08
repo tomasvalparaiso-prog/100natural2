@@ -952,6 +952,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
 .inv-parte{margin:24px 0 8px;font-size:1.5rem;font-weight:900;padding:10px 14px;border-radius:14px;background:#f1f5f9;color:#0f172a}
 .inv-parte:first-child{margin-top:4px}
+.agd-tbl .inv-aj-btn{display:block;margin-left:auto;font-size:.75rem}.agd-aj td{padding:6px 0!important;background:#f8fafc}
 .ins-clase{margin:14px 0 6px;font-size:.88rem;font-weight:800;color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
@@ -10969,7 +10970,8 @@ function stockDispAguaHTML() {
   let totU = 0, totL = 0;
   let totI = 0, totC = 0;
   let totA = 0;
-  const fila = (t, p) => { const pr = prod[t][p.id], a = aj[t][p.id], co = ent[t][p.id] + pen[t][p.id], disp = pr + a - co; totU += disp; totL += disp * p.litros; totI += pr; totC += co; totA += a; return (pr || co || a) ? `<tr><td>${esc(p.nombre)}</td><td class="r">${fmtN(pr)}</td><td class="r">${a ? (a > 0 ? "+" : "") + fmtS(a) : "0"}</td><td class="r">${co ? "−" + fmtN(co) : "0"}</td><td class="r"><b class="${disp < 0 ? "neg-t" : ""}">${fmtS(disp)}</b></td></tr>` : ""; };
+  const admAj = S.portal === "admin" && !!S.ses.admin, idDe = (t, b) => (Object.entries(AGUA_MAP).find(([, v]) => v[0] === t && v[1] === b) || [])[0];
+  const fila = (t, p) => { const pr = prod[t][p.id], a = aj[t][p.id], co = ent[t][p.id] + pen[t][p.id], disp = pr + a - co; totU += disp; totL += disp * p.litros; totI += pr; totC += co; totA += a; return (pr || co || a) ? `<tr><td>${esc(p.nombre)}</td><td class="r">${fmtN(pr)}</td><td class="r">${a ? (a > 0 ? "+" : "") + fmtS(a) : "0"}</td><td class="r">${co ? "−" + fmtN(co) : "0"}</td><td class="r"><b class="${disp < 0 ? "neg-t" : ""}">${fmtS(disp)}</b>${admAj && idDe(t, p.id) ? `<button type="button" class="link inv-aj-btn" data-act="invaj" data-id="${idDe(t, p.id)}">± Ajustar</button>` : ""}</td></tr>${admAj && idDe(t, p.id) && INVAD.aj === idDe(t, p.id) ? `<tr class="agd-aj"><td colspan="5">${invAjFormHTML()}</td></tr>` : ""}` : (admAj && idDe(t, p.id) ? `<tr class="pz-cero"><td>${esc(p.nombre)}</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td class="r"><b>0</b><button type="button" class="link inv-aj-btn" data-act="invaj" data-id="${idDe(t, p.id)}">± Ajustar</button></td></tr>${INVAD.aj === idDe(t, p.id) ? `<tr class="agd-aj"><td colspan="5">${invAjFormHTML()}</td></tr>` : ""}` : ""); };
   const tabla = t => { const rows = AGUA_PRODS.map(p => fila(t, p)).join(""); return rows ? `<h4 class="agd-t c-${t === "purificada" ? "pur" : "alc"}">Agua ${t}</h4><div class="tbl-wrap"><table class="tbl agd-tbl"><thead><tr><th>Producto</th><th class="r">Ingresado</th><th class="r">Ajustes</th><th class="r">Consumo</th><th class="r">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""; };
   const html = tabla("purificada") + tabla("alcalina");
   return `<section class="card agd-card"><h3 class="h2">Stock disponible</h3>
@@ -14681,6 +14683,8 @@ function renderInsAd() {
 }
 const hashTxt = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
 function renderInvAd(forzar) {
+  /* Local agua › Stock disponible también usa ± Ajustar (solo administrador). */
+  if (AG.tab === "stock" && $("#agua-panel") && (forzar || !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".inv-aj-form")))) { const y = window.scrollY; renderAguaPanel(); window.scrollTo(0, y); }
   const el = $("#inv-ad-panel"); if (!el) return;
   const ae = document.activeElement; if (!forzar && ae && ae.closest && ae.closest(".inv-aj-form")) return;
   clearTimeout(INVAD_T);
