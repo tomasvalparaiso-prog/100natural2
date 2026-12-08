@@ -10071,7 +10071,7 @@ function refrescarAgua() {
 /* ---------- Local agua y Local papas · insumos ---------- */
 const INSUMOS = [["b20", "Bidones vacíos 20 lt"], ["b10", "Bidones vacíos 10 lt"], ["b5", "Botellón 5 lt"], ["b3", "Botella 3 lt"], ["v1", "Botella 1 lt"], ["c500", "Botella 500 cc"], ["dusb", "Dispensador USB"], ["dllave", "Dispensador sobremesa"], ["tapas", "Tapas"], ["sellos", "Sellos"], ["sal", "Sal"], ["rack", "Rack"], ["manillas", "Manillas"], ["cepillo", "Cepillo"], ["pistola", "Pistola de calor"], ["pechera", "Pechera de hule"], ["filtro1", "Filtro 1"], ["filtro2", "Filtro 2"], ["filtro3", "Filtro 3"]];
 /* Grupos para mostrar los insumos ordenados (línea en blanco entre grupos). */
-const INS_GRUPOS = [["Envases", ["b20", "b10", "b5", "b3", "v1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Materiales y herramientas", ["tapas", "sellos", "sal", "rack", "manillas", "cepillo", "pistola", "pechera"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]]];
+const INS_GRUPOS = [["Envases", ["b20", "b10", "b5", "b3", "v1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Insumos", ["tapas", "sellos", "sal"]], ["Otros", ["rack", "manillas", "cepillo", "pistola", "pechera"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]]];
 /* Local agua › Inventario y Consumo de insumos: ordenados por cómo se descuentan. */
 const INS_CLASES = [["Descuento automático (con cada pedido)", ["b20", "b10", "b5", "b3", "v1", "c500", "tapas", "sellos", "dusb", "dllave"]], ["Descuento manual (ingreso manual)", ["sal", "filtro1", "filtro2", "filtro3"]], ["Permanente (no descontar)", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
 const INS_MANUAL = INS_CLASES.find(([g]) => /^Descuento manual/.test(g))[1];
