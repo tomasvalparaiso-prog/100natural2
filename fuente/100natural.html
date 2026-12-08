@@ -2714,7 +2714,7 @@ function bidVaciosInvHTML(c) {
       ${TAM_BIDON.map(t => `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(en(t) + pr[t])}</td><td class="r">${fmtN(Number(c["be" + t]) || 0)}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="muted-s">Los bidones dados de baja en <b>Bidones eliminados</b> salen del stock y se cuentan aparte.</p>
-    ${pr.lista.length ? `<details class="bv-deben"><summary>👤 Quiénes deben bidones <small>${fmtN(pr.lista.length)} ${pr.lista.length === 1 ? "cliente" : "clientes"} · ${fmtN(pr[20] + pr[10])} ${pr[20] + pr[10] === 1 ? "bidón" : "bidones"}</small></summary><ul class="insc-desg">${pr.lista.slice(0, 100).map(g => `<li><b>${esc(g.nombre)}</b><span>${[g[20] ? `${fmtN(g[20])} de 20 lt` : "", g[10] ? `${fmtN(g[10])} de 10 lt` : ""].filter(Boolean).join(" · ")}</span></li>`).join("")}</ul><p class="muted-s">El detalle y los pagos están en la pestaña <b>Bidones prestados</b>.</p></details>` : `<p class="muted-s">Ningún cliente debe bidones.</p>`}`;
+    <p class="muted-s">Los clientes que deben bidones están en <b>Bidones prestados</b>.</p>`;
 }
 function bidPendHTML() {
   subBD(); asegurarAdmin();
@@ -10234,13 +10234,13 @@ function insumosHTML() {
   if (t === "acons" && loc === "agua") return aguaConsInsHTML(d, c);
   if (t === "ainv" || t === "acons") {
     const todo = INSM.per === "todo", rg = todo ? null : rangoPeriodo(INSM.per, INSM.ref), tipo = t === "ainv" ? "ing" : "sal";
-    if (tipo === "sal") INSM.filtro = ""; /* Consumo de insumos: sin filtro, se muestran todos los insumos. */
+    if (tipo === "sal" || (t === "ainv" && loc === "agua")) INSM.filtro = ""; /* Sin filtro: se muestran todos los insumos. */
     const lista = insMovs(loc).filter(x => (x.tipo === "sal") === (tipo === "sal") && (!rg || (x.fecha >= rg[0] && x.fecha <= rg[1])) && (!INSM.filtro || Object.keys(x.items || {}).includes(INSM.filtro)));
     const sum = {}; for (const x of lista) for (const [k, v] of Object.entries(x.items || {})) if (!INSM.filtro || k === INSM.filtro) sum[k] = (sum[k] || 0) + Math.abs(Number(v) || 0);
     const hist = `${segHTML("insm-per", todo ? "" : INSM.per)}
     <div class="fecha-nav prod-nav"><button class="btn suave ico-btn" data-act="insm-mover" data-d="-1" aria-label="Período anterior" ${todo ? "disabled" : ""}>‹</button><input type="date" id="insm-fecha" value="${INSM.ref}" aria-label="Fecha"><button class="btn suave ico-btn" data-act="insm-mover" data-d="1" aria-label="Período siguiente" ${todo ? "disabled" : ""}>›</button><button class="btn suave" data-act="insm-todo" aria-pressed="${todo}">Todos</button></div>
     <p class="rango-lbl">${todo ? (tipo === "ing" ? "Todos los ingresos" : "Todos los consumos") : esc(etiquetaPeriodo(INSM.per, rg[0], rg[1]))}</p>
-    ${tipo === "sal" ? "" : `<label class="campo pz-filtro-i"><span>Filtrar por insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${INSUMOS.map(([k, l]) => `<option value="${k}" ${INSM.filtro === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`}
+    ${tipo === "sal" || loc === "agua" ? "" : `<label class="campo pz-filtro-i"><span>Filtrar por insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${INSUMOS.map(([k, l]) => `<option value="${k}" ${INSM.filtro === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`}
     ${tipo === "sal" ? insConsResHTML(lista, sum, todo) : Object.keys(sum).length ? `<p class="muted insm-sum">Ingresado: ${INSUMOS.filter(([k]) => sum[k]).map(([k]) => insItTxt(k, sum[k])).join(" · ")}</p>` : ""}
     <h3 class="sec">${tipo === "ing" ? "Historial de ingresos" : "Historial de consumos"} <small>${fmtN(lista.length)}</small></h3>
     <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : lista.length ? lista.slice(0, 200).map(x => `<li><time>${esc(cuandoISO(x.t))}</time><div><p class="who">${Object.entries(x.items || {}).map(([k, v]) => `${tipo === "ing" ? "+" : "−"}${insItTxt(k, v)}`).join(" · ")}</p><p class="what">${tipo === "ing" ? "Ingresó" : "Registró"} ${esc(x.nombre || "")}</p>${x.motivo ? `<p class="ped-nota">📝 ${esc(x.motivo)}</p>` : ""}</div></li>`).join("") : `<li class="vacio-li">${tipo === "ing" ? "Aún no hay ingresos" : "Aún no hay consumos"}${todo ? "" : " en este período"}.</li>`}</ul>`;
