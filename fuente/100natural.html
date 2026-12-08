@@ -3234,6 +3234,7 @@ function renderAviso() {
    Aparece cada vez que se abre la página (aunque la sesión siga iniciada) y al volver después de tener el teléfono apagado o la página en segundo plano. */
 const LOCK = { hecho: false, t: null, tn: null, oculto: 0, bat: null };
 const LOCK_PORT = ["cliente", "repartidor", "admin", "agua", "papas"];
+const FOTO_VOLVER_MS = 10 * 60e3; /* al cambiar de app y volver: la foto de bienvenida solo si estuvo fuera 10 minutos o más */
 const LOCK_VOLVER_MS = 2 * 60e3; /* tiempo fuera de la página para volver a mostrarla */
 const lockHace = ts => { const m = Math.round((Date.now() - (Number(ts) || Date.now())) / 6e4); if (m < 1) return "ahora"; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`; return h < 48 ? "ayer" : new Date(Number(ts)).toLocaleDateString("es-CL", { day: "numeric", month: "short" }); };
 /* Notificaciones de la sesión (las mismas de la campana de cada página). */
@@ -3360,9 +3361,8 @@ function splashMostrar(soloFoto, demo, forzar) {
   const v = demo ? demo.v : VS[n % VS.length];
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
   /* Foto real de un paisaje al azar (Pexels, uso libre). La de esta vez quedó precargada la vez anterior; se precarga la próxima. */
-  /* La foto de bienvenida se muestra como máximo una vez cada 10 minutos. */
-  let fotoReciente = false; if (!demo) try { fotoReciente = Date.now() - (Number(localStorage.getItem("pya.fotoEn")) || 0) < 10 * 60e3; } catch (_) {}
-  const fotoId = forzar || (!demo && !fotoReciente && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0);
+  /* La foto de bienvenida sale al abrir la app y al volver después de 10 minutos fuera (ver FOTO_VOLVER_MS). */
+  const fotoId = forzar || (!demo && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0);
   if (fotoId && !forzar) try { localStorage.setItem("pya.fotoEn", String(Date.now())); } catch (_) {}
   if (!demo && soloFoto && !fotoId) return; /* sin foto (abierta en el navegador) no hay pantalla de bienvenida */
   const foto = fotoId ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(fotoId)}');${natMov()}"><button type="button" class="spl-son" hidden>🔊 Toca para escuchar</button></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
@@ -4002,10 +4002,11 @@ function entradaBotones() {
 /* Al volver a la página después de un rato (teléfono apagado, otra app) se muestra de nuevo. */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { LOCK.oculto = Date.now(); return; }
-  if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) { lockMostrar(); volverFoto(); }
+  if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) { lockMostrar(); if (Date.now() - LOCK.oculto >= FOTO_VOLVER_MS) volverFoto(); }
   LOCK.oculto = 0;
 });
-window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { lockMostrar(); volverFoto(); } });
+window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { lockMostrar(); let fuera = Infinity; try { const t = Number(sessionStorage.getItem("pya.ocultoEn")) || 0; if (t) fuera = Date.now() - t; } catch (_) {} if (fuera >= FOTO_VOLVER_MS) volverFoto(); } });
+window.addEventListener("pagehide", () => { try { sessionStorage.setItem("pya.ocultoEn", String(Date.now())); } catch (_) {} });
 /* Al volver a abrir la app instalada: primero la foto de fondo (con su sonido) y después la pantalla de bloqueo, igual que al abrirla. */
 function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(true); } catch (_) {} } /* al volver sin cerrar la app: solo la foto con sonido, sin «hola» */
 function renderView() {
