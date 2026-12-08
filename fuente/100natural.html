@@ -10072,7 +10072,8 @@ const INSUMOS = [["b20", "Bidones vacíos 20 lt"], ["b10", "Bidones vacíos 10 l
 const INS_GRUPOS = [["Envases", ["b20", "b10", "b5", "b3", "v1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Materiales y herramientas", ["tapas", "sellos", "sal", "rack", "manillas", "cepillo", "pistola", "pechera"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]]];
 /* Local agua › Inventario y Consumo de insumos: ordenados por cómo se descuentan. */
 const INS_CLASES = [["Descuento automático (con cada pedido)", ["b20", "b10", "b5", "b3", "v1", "c500", "tapas", "sellos", "dusb", "dllave"]], ["Descuento manual (ingreso manual)", ["sal", "filtro1", "filtro2", "filtro3"]], ["Permanente (no descontar)", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
-const insOptsHTML = (sel, extra) => INS_CLASES.filter(([g]) => !/^Permanente/.test(g)).map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map(k => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(INS_NOM[k] || k)}${extra ? extra(k) : ""}</option>`).join("")}</optgroup>`).join("");
+const INS_MANUAL = INS_CLASES.find(([g]) => /^Descuento manual/.test(g))[1];
+const insOptsHTML = (sel, extra, soloManual) => INS_CLASES.filter(([g]) => soloManual ? /^Descuento manual/.test(g) : !/^Permanente/.test(g)).map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map(k => `<option value="${k}" ${sel === k ? "selected" : ""}>${esc(INS_NOM[k] || k)}${extra ? extra(k) : ""}</option>`).join("")}</optgroup>`).join("");
 const INS_NOM = Object.assign(Object.fromEntries(INSUMOS), { be20: "Bidones eliminados 20 lt", be10: "Bidones eliminados 10 lt" });
 /* Tapas se ingresan por caja (1 caja = 1.000 tapas); el stock se guarda en tapas. */
 const INS_CAJA = { tapas: 1000 };
@@ -10146,17 +10147,20 @@ const aciUni = k => INS_CAJA[k] ? "cajas" : INS_UNI[k] ? INS_UNI[k][1] : "unidad
 /* Consumo de insumos de Local agua, total por insumo y ordenado igual que el Inventario insumos. */
 function aguaConsResHTML(movs) {
   const sum = {}; for (const x of movs) for (const [k, v] of Object.entries(x.items || {})) sum[k] = (sum[k] || 0) + Math.abs(Number(v) || 0);
-  return `<h3 class="sec">Consumido por insumo</h3>${INS_CLASES.filter(([g]) => !/^Permanente/.test(g)).map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl inv-tbl insc-tbl"><thead><tr><th>Insumo</th><th class="num">Consumido</th></tr></thead><tbody>${ks.map(k => `<tr class="${sum[k] ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num">${sum[k] ? `<b>−${insTxt(k, sum[k])}</b>` : `<span class="muted">0</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("")}<p class="muted-s">Los insumos permanentes (rack, manillas, pistola de calor, cepillo y pechera) no se descuentan.</p>`;
+  return `<h3 class="sec">Consumido por insumo</h3>${INS_CLASES.filter(([g]) => /^Descuento manual/.test(g)).map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl inv-tbl insc-tbl"><thead><tr><th>Insumo</th><th class="num">Consumido</th></tr></thead><tbody>${ks.map(k => `<tr class="${sum[k] ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num">${sum[k] ? `<b>−${insTxt(k, sum[k])}</b>` : `<span class="muted">0</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("")}<p class="muted-s">Aquí solo se registran los insumos de descuento manual. Los de descuento automático se descuentan solos con cada pedido y los permanentes no se descuentan.</p>`;
 }
 function aguaConsInsHTML(d, c) {
   const f = ACI, disp = k => insTxt(k, c[k]);
-  const L = insMovs("agua").filter(x => x.tipo === "sal" && (!INSM.filtro || Object.keys(x.items || {}).includes(INSM.filtro)));
+  /* Solo los insumos de descuento manual (sal y filtros); los de descuento automático no se registran aquí. */
+  if (INSM.filtro && !INS_MANUAL.includes(INSM.filtro)) INSM.filtro = "";
+  if (ACI.item && !INS_MANUAL.includes(ACI.item)) ACI.item = "";
+  const L = insMovs("agua").filter(x => x.tipo === "sal" && Object.keys(x.items || {}).some(k => INS_MANUAL.includes(k)) && (!INSM.filtro || Object.keys(x.items || {}).includes(INSM.filtro)));
   const adm = S.portal === "admin" && S.ses.admin;
-  return `<p class="lead-sm">Registra lo que se usa de cada insumo: se descuenta del stock en <b>Inventario insumos</b>. Las ventas con dispensadores, las mantenciones de la osmosis y los ajustes también aparecen en el historial.</p>
+  return `<p class="lead-sm">Registra lo que se usa de los insumos de <b>descuento manual</b> (sal y filtros): se descuenta del stock en <b>Inventario insumos</b>. Los de descuento automático se descuentan solos con cada pedido.</p>
     <section class="card pz-nueva">
       <h2 class="h2">Consumo de insumos</h2>
       <div class="pz-form">
-        <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${insOptsHTML(f.item, k => ` · disponible ${d === undefined ? "…" : esc(disp(k))}`)}</select></label>
+        <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${insOptsHTML(f.item, k => ` · disponible ${d === undefined ? "…" : esc(disp(k))}`, true)}</select></label>
         <label class="campo"><span>Fecha</span><input type="date" id="aci-fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
         <div class="campo"><span>Cantidad${f.item ? ` (${aciUni(f.item)})` : ""}</span><div class="pz-cant"><button type="button" class="pos-b" data-act="aci-cant" data-d="-1" aria-label="Restar" ${f.cant > 1 ? "" : "disabled"}>−</button><input type="number" id="aci-cant" inputmode="numeric" min="1" step="1" value="${esc(f.cant)}" aria-label="Cantidad"><button type="button" class="pos-b mas" data-act="aci-cant" data-d="1" aria-label="Sumar">+</button></div></div>
         <label class="campo full ag-nota"><span>Motivo o nota <em>opcional</em></span><textarea id="aci-nota" rows="2" maxlength="200" placeholder="Ej.: se usó en la planta / llegó dañado">${esc(f.nota || "")}</textarea></label>
@@ -10167,8 +10171,8 @@ function aguaConsInsHTML(d, c) {
     </section>
     ${aguaConsResHTML(insMovs("agua").filter(x => x.tipo === "sal"))}
     <h3 class="sec">Historial de consumos</h3>
-    <label class="campo pz-filtro-i"><span>Filtrar insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${insOptsHTML(INSM.filtro)}</select></label>
-    <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : L.length ? L.slice(0, 150).map(x => `<li><time>${esc(pzFY(x.fecha))}</time><div><p class="who">${Object.entries(x.items || {}).filter(([k]) => !INSM.filtro || k === INSM.filtro).map(([k, v]) => `−${insItTxt(k, v)}`).join(" · ")}</p><p class="what"><b>${x.ref === "acons" ? "Insumo" : esc(String(x.motivo || "Consumo").split(" · ")[0])}</b> · registró ${esc(x.nombre || "")}</p>${x.ref === "acons" && x.motivo ? `<p class="ped-nota">📝 <b>Nota:</b> ${esc(x.motivo)}</p>` : ""}
+    <label class="campo pz-filtro-i"><span>Filtrar insumo</span><select id="insm-filtro"><option value="">Todos los insumos</option>${insOptsHTML(INSM.filtro, null, true)}</select></label>
+    <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : L.length ? L.slice(0, 150).map(x => `<li><time>${esc(pzFY(x.fecha))}</time><div><p class="who">${Object.entries(x.items || {}).filter(([k]) => !INSM.filtro || k === INSM.filtro).filter(([k]) => INS_MANUAL.includes(k)).map(([k, v]) => `−${insItTxt(k, v)}`).join(" · ")}</p><p class="what"><b>${x.ref === "acons" ? "Insumo" : esc(String(x.motivo || "Consumo").split(" · ")[0])}</b> · registró ${esc(x.nombre || "")}</p>${x.ref === "acons" && x.motivo ? `<p class="ped-nota">📝 <b>Nota:</b> ${esc(x.motivo)}</p>` : ""}
       ${!(adm && x.ref === "acons" && x.id) ? "" : ACI.del === x.id ? `<div class="acciones"><span class="estado-txt">¿Eliminar este consumo? Vuelve al stock.</span><button type="button" class="btn chico peligro" data-act="aci-del-si" data-id="${esc(x.id)}">Sí, eliminar</button><button type="button" class="btn chico suave" data-act="aci-del-no">No</button></div>` : `<button type="button" class="link" data-act="aci-del" data-id="${esc(x.id)}">Eliminar</button>`}</div></li>`).join("") : `<li class="vacio-li">Aún no hay consumos${INSM.filtro ? " de este insumo" : ""}.</li>`}</ul>`;
 }
 function aciLeer() { const v = id => ($("#" + id) || {}).value; const it = v("aci-item"), fe = v("aci-fecha"), ca = v("aci-cant"), no = v("aci-nota"); if (it != null) ACI.item = it; if (fe) ACI.fecha = fe; if (ca != null) ACI.cant = Math.max(1, Math.floor(Number(ca) || 1)); if (no != null) ACI.nota = no; }
