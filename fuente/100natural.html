@@ -3345,6 +3345,7 @@ function splashMostrar(soloFoto, demo) {
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
   /* Foto real de un paisaje al azar (Pexels, uso libre). La de esta vez quedó precargada la vez anterior; se precarga la próxima. */
   const fotoId = !demo && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0;
+  if (!demo && soloFoto && !fotoId) return; /* sin foto (abierta en el navegador) no hay pantalla de bienvenida */
   const foto = fotoId ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(fotoId)}');${natMov()}"><button type="button" class="spl-son" hidden>🔊 Toca para escuchar</button></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
   let T = 3200;
   if (v === "hola") {
@@ -3932,7 +3933,7 @@ function renderView() {
   if (k === "pizzas" && !S.ses.pizzas && S.ses.admin && !PZZ.noAuto) { S.ses.pizzas = Object.assign({}, S.ses.admin, { src: "usuarios_admin" }); guardarSesion(); }
   if (k === "pizzas" && S.ses.pizzas) { v.innerHTML = vistaPizzas(); $("#barra").hidden = true; subPizzas(); renderListas(); return; }
   const ses = S.ses[k];
-  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(); } }
+  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(true); } /* por ahora solo la foto, sin la animación de bienvenida */ }
   if (!ses) v.innerHTML = vistaAuth(k);
   else v.innerHTML = k === "cliente" ? vistaCliente() : k === "repartidor" ? vistaRep() : k === "agua" ? vistaAgua() : k === "papas" ? vistaPapas() : k === "prov" ? vistaProv() : k === "pos" ? vistaPos() : k === "utfsm" ? vistaUtfsm() : vistaAdmin();
   if (k === "pos" && ses) { asegurarAdmin(); renderPos(); }
