@@ -3284,7 +3284,7 @@ function lockOcultar(k) { if (!k) return; try { const xs = [...lockOcultas()].fi
 /* «Me gusta» en la frase del día (pantalla de bloqueo): se guarda en este teléfono. */
 const fraseLikes = () => { try { return JSON.parse(localStorage.getItem("pya.fraseLikes") || "[]") || []; } catch (_) { return []; } };
 const fraseLikeBtn = f => { const ok = fraseLikes().includes(f[0]); return `<button type="button" class="lock-like ${ok ? "on" : ""}" data-lock-like aria-pressed="${ok}" aria-label="Me gusta"><span class="ll-cor">${ok ? "❤️" : "🤍"}</span><span class="ll-tx">${ok ? "Te gusta" : "Me gusta"}</span></button>`; };
-const lockFraseHTML = () => { const f = LOCK_FRASES[LOCK_FI % LOCK_FRASES.length]; return `<figure class="lock-frase"><span class="lock-fcat">Frase del día · ${esc(f[2])}</span><blockquote>“${esc(f[0])}”</blockquote><figcaption>— ${esc(f[1])}</figcaption><div class="lock-fr-acc">${fraseLikeBtn(f)}<button type="button" class="lock-like lock-misfr" data-lock-frases aria-label="Frases que me gustan">📖 <span>Mis frases</span></button></div></figure>`; };
+const lockFraseHTML = () => { const f = LOCK_FRASES[LOCK_FI % LOCK_FRASES.length]; return `<figure class="lock-frase"><span class="lock-fcat">Frase del día · ${esc(f[2])}</span><blockquote>“${esc(f[0])}”</blockquote><figcaption>— ${esc(f[1])}</figcaption></figure>`; }; /* Sin «Me gusta» ni «Mis frases» en la pantalla de bloqueo */
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-lock-like]"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
