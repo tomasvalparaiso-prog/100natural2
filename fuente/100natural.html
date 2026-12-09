@@ -10054,7 +10054,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["capt", "Captación de clientes"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
 
 function introAgua() {
   return `
@@ -10606,7 +10606,7 @@ function renderAguaPanel() {
   if (t === "sueldo") { const n = (S.ses.agua || {}).nombre || ""; el.innerHTML = `<div id="suel-perfil" data-nombre="${esc(n)}">${suelPerfilHTML(n)}</div>`; return; }
   /* Osmosis inversa: ahora está dentro de Administrador › Local agua. */
   if (t === "osm") { el.innerHTML = `<div id="osm-panel"></div>`; subOsm(); asegurarAdmin(); renderOsm(); return; }
-  if (t === "pv") { if (!el.querySelector(".pos-emb-agua")) { el.innerHTML = posAguaHTML("agua"); } else POS.loc = "agua"; asegurarAdmin(); renderPos(); return; }
+  if (t === "pv" || t === "capt") { const cap = t === "capt"; if (!el.querySelector(".pos-emb-agua") || !!el.querySelector(".pos-capt-sola") !== cap) { el.innerHTML = posAguaHTML("agua", cap); } else POS.loc = "agua"; asegurarAdmin(); renderPos(); return; }
   el.innerHTML = t === "ult" ? aguaUltimosHTML() : t === "retiro" ? aguaRetiroHTML() : t === "belim" ? aguaBelimHTML() : t === "pdped" ? aguaPedDiaHTML() : t === "pcapt" ? aguaPagoCaptHTML() : t === "pdiaria" ? aguaProdDiaHTML() : t === "agregar" ? aguaAgregarHTML() : t === "stock" ? aguaStockHTML() : t === "pago" ? aguaPagoHTML() : t === "vacios" ? aguaVaciosHTML() : t === "lavado" ? lavHTML("bidones") : t === "lavpago" ? lavPagoHTML("bidones") : t === "bidpend" ? bidPendHTML() : t === "ventas" ? ventasLocalHTML() : t === "dstock" ? dspStockHTML() : t === "insumos" || t === "ainv" || t === "acons" ? insumosHTML() : t === "pedidos" ? aguaPedidosHTML() : t === "cvacios" ? aguaCVaciosHTML() : aguaSVaciosHTML();
   if (t === "agregar") barraAgua();
   if (t === "vacios") barraVac();
@@ -11356,7 +11356,7 @@ const KG_SACO = 25;
 const PROVEEDORES = ["Sra Josefina", "Angelo"];
 /* Local papas: secciones que van en la barra inferior (no en la página de inicio). */
 const PA_BARRA = ["ped", "prod", "ing"];
-const TABS_PAPAS = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"]];
+const TABS_PAPAS = [["pv", "Punto de venta"], ["capt", "Captación de clientes"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"]];
 const PP = { merma: [], cargadoM: false, mForm: { sacos: "", tipo: "grande", motivo: "Podrida", nota: "", fecha: "" }, tab: "ped", pend: {}, fecha: hoy(), prov: "", bq: 0, bfecha: hoy(), prod: [], bodega: [], cargadoP: false, cargadoB: false, subs: false, gStock: "dia", gPrv: "dia", prvSel: PROVEEDORES[0], guardando: false, gHist: "dia", histUsr: "", confDel: null, pagos: {}, cargadoPag: false, pagosSem: {}, cargadoPS: false, semRef: lunesDe(hoy()) };
 CORTES.forEach(([k]) => { PP.pend[k] = 0; });
 /* Sacos de pedidos a proveedores ya entregados (Proveedores) que no vienen de Ingresar sacos: también suman al inventario. */
@@ -11966,7 +11966,7 @@ function renderPapasPanel() {
   const el = $("#papas-panel");
   if (!el) return;
   const t = PP.tab;
-  if (t === "pv") { if (!el.querySelector(".pos-emb-papas")) { el.innerHTML = posAguaHTML("papas"); } else POS.loc = "papas"; asegurarAdmin(); renderPos(); return; }
+  if (t === "pv" || t === "capt") { const cap = t === "capt"; if (!el.querySelector(".pos-emb-papas") || !!el.querySelector(".pos-capt-sola") !== cap) { el.innerHTML = posAguaHTML("papas", cap); } else POS.loc = "papas"; asegurarAdmin(); renderPos(); return; }
   perfilMarcar();
   if (t !== "perfil") PP.tabPrev = t;
   if (t === "perfil") { el.innerHTML = perfilHTML("papas"); window.scrollTo(0, 0); return; }
@@ -13991,8 +13991,8 @@ const POS_LOCALES = [["papas", "🥔 Local papas"], ["agua", "💧 Local agua"]]
 const POS_LOC_KEY = "pya.posLocal.v1";
 /* Punto de venta dentro de Local agua (pestaña "Punto de venta"): mismo punto de venta, con el local fijo en Local agua. */
 /* Punto de venta dentro de Local agua o Local papas (pestaña "Punto de venta"): el local queda fijo. */
-const posEnAgua = () => AG.tab === "pv" && (S.portal === "agua" || (S.portal === "admin" && AD.local === "agua" && AD.seccion !== "clientes"));
-const posEnPapas = () => PP.tab === "pv" && ((S.portal === "papas" && PP.sec !== "clientes") || (S.portal === "admin" && AD.local === "papas" && AD.seccion !== "clientes"));
+const posEnAgua = () => (AG.tab === "pv" || AG.tab === "capt") && (S.portal === "agua" || (S.portal === "admin" && AD.local === "agua" && AD.seccion !== "clientes"));
+const posEnPapas = () => (PP.tab === "pv" || PP.tab === "capt") && ((S.portal === "papas" && PP.sec !== "clientes") || (S.portal === "admin" && AD.local === "papas" && AD.seccion !== "clientes"));
 /* Administrador › Punto de venta: se elige Local agua o Local papas y adentro van las mismas pestañas que el punto de venta de ese local. */
 /* Menú de Administrador ordenado por secciones. */
 const AD_GRUPOS = [
@@ -14154,12 +14154,15 @@ function posCliSubHTML() {
     <button type="button" role="tab" data-act="pos-clisub" data-s="pos" aria-selected="${sub === "pos"}">${posEmb() ? "Con venta" : posAdm() ? "Clientes con compra" : "Clientes punto de venta"}</button></div>
     ${sub === "pos" ? `<div id="pc-panel">${posClientesHTML()}</div>` : posCaptadosHTML()}`;
 }
-function posAguaHTML(loc) {
+function posAguaHTML(loc, cap) {
   loc = loc === "papas" ? "papas" : "agua";
   POS.loc = loc; POS.tabEmb = POS.tabEmb || {}; if (!POS.tabEmb[loc]) { POS.tabEmb[loc] = true; POS.tab = "vender"; }
   if (PINV) PINV.loc = loc; PCO.loc = loc;
+  /* «Captación de clientes» es una sección propia en la página de inicio (ya no está dentro de Punto de venta). */
+  if (cap) { POS.tab = "capt"; return `<div class="pos-agua pos-emb-${loc} pos-capt-sola"><div id="pos-panel"></div></div>`; }
+  if (["insumos", "inv", "cons", "capt"].includes(POS.tab)) POS.tab = "vender";
   return `<div class="pos-agua pos-emb-${loc}">
-    ${tabsProd("pos-tab", [["capt", "Captación de clientes"], ["vender", "Ingresar pedido"], ["ventas", "Pedidos"], ["pcli", "Clientes"]], (["insumos", "inv", "cons"].includes(POS.tab) ? (POS.tab = "vender") : posTabNorm()))}<div id="pos-panel"></div></div>`;
+    ${tabsProd("pos-tab", [["vender", "Ingresar pedido"], ["ventas", "Pedidos"], ["pcli", "Clientes"]], posTabNorm())}<div id="pos-panel"></div></div>`;
 }
 POS.loc = "papas"; /* Al entrar a Punto de venta queda marcado Local papas. */
 const posLocTxt = k => k === "agua" ? "Local agua" : k === "papas" ? "Local papas" : k === "utfsm" ? "UTFSM" : "";
