@@ -3563,7 +3563,7 @@ document.addEventListener("click", e => {
   const lk = b.closest(".lock"); if (!lk) return;
   e.preventDefault(); e.stopPropagation();
   const on = lk.classList.toggle("lock-nfull");
-  b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✕ Volver a la hora" : "🔔 Ver notificaciones";
+  b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✕ Volver" : "🔔 Ver notificaciones";
   const n = lk.querySelector(".lock-notis"); if (n) n.scrollTop = 0;
 }, true);
 function lockMostrar() {
