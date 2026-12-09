@@ -11887,9 +11887,11 @@ function barraCentro() {
   document.querySelectorAll("#view .tabs.ini, #view .pv-main-tabs, #view .local-switch, #view .cli-pag").forEach(g => {
     const sa = g.querySelector(':scope > [data-act="salir"], :scope > .bi-salir'); if (!sa) return;
     let dest = g; if (g.classList.contains("cli-pag")) { const pg = [...g.parentElement.querySelectorAll(":scope > .cli-pag")]; dest = pg[pg.length - 1] || g; }
-    if (dest.lastElementChild === sa) return;
+    /* Se ignoran los elementos del carrusel (copias y puntos), que van después de los botones. */
+    const reales = [...dest.children].filter(c => !c.classList.contains("pagx-clon") && !c.classList.contains("pagx-dots"));
+    const ult = reales[reales.length - 1]; if (!ult || ult === sa) return;
     const os = sa.previousElementSibling && sa.previousElementSibling.classList.contains("tab-oscuro") ? sa.previousElementSibling : null; /* «Modo oscuro» va pegado antes de Salir */
-    if (os) dest.append(os, sa); else dest.append(sa);
+    if (os) ult.after(os, sa); else ult.after(sa);
     if (g.classList.contains("pagx-on")) { delete g.dataset.pgf; setTimeout(() => { try { pagxAplicar(); } catch (_) {} }, 0); }
   });
   /* Administrador › Local papas / Local agua / Repartidores / Proveedores: el primer botón de Inicio muestra el nombre de la página. */
