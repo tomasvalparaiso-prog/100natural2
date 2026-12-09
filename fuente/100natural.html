@@ -950,6 +950,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.ainv-hist-b{width:100%;margin:16px 0 8px}
 .inv-sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
 .inv-sub-b{padding:12px 10px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:1rem;font-weight:800;color:#334155;cursor:pointer}
 .inv-sub-b[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff}
@@ -10275,7 +10276,7 @@ function insumosHTML() {
     <h3 class="sec">Stock disponible <small>${fmtN(tot)} ${tot === 1 ? "unidad" : "unidades"}${c.sal ? " + sal" : ""}${c.tapas ? " + tapas" : ""}</small></h3>
     ${tabla}
     ${loc === "agua" ? bidVaciosInvHTML(c) : ""}
-    ${hist}`;
+    ${loc === "agua" ? `<button type="button" class="btn suave grande ainv-hist-b" data-act="ainv-hist" aria-expanded="${!!INSM.verHist}">${INSM.verHist ? "▲ Esconder historial de ingresos" : "📜 Ver historial de ingresos"}</button>${INSM.verHist ? hist : ""}` : hist}`;
     return `<p class="lead-sm">Registro de todo lo que sale del inventario de Local agua: ventas y pedidos del punto de venta con dispensadores, mantenciones de la osmosis inversa (filtros y sal), ajustes del Inventario general y otros consumos.</p>
     ${hist}`;
   }
@@ -18379,6 +18380,7 @@ document.addEventListener("click", e => {
   else if (a === "ult-hoy") { ULT.ref = hoy(); if (ULT.per === "todo") ULT.per = "dia"; ULT.n = 50; repRefrescar(); }
   else if (a === "ult-todo") { ULT.per = "todo"; ULT.n = 50; repRefrescar(); }
   else if (a === "invad-fam") { INVAD.fam = b.dataset.g; renderInvAd(true); }
+  else if (a === "ainv-hist") { INSM.verHist = !INSM.verHist; renderAguaPanel(); }
   else if (a === "invad-sub") { INVAD.sub = INVAD.sub || {}; INVAD.sub[INVAD.fam === "agua" ? "agua" : "papa"] = b.dataset.g; renderInvAd(true); }
   else if (a === "invaj") { INVAD.aj = INVAD.aj === b.dataset.id ? "" : b.dataset.id; INVAD.f = { modo: "ing", cant: "", mot: "" }; INVAD.del = ""; renderInvAd(true); setTimeout(() => { const i = $("#invaj-cant"); if (i) i.focus(); }, 60); }
   else if (a === "invaj-no") { INVAD.aj = ""; INVAD.f = null; renderInvAd(true); }
