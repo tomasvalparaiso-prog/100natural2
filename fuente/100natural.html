@@ -10280,7 +10280,7 @@ function insumosHTML() {
     ${tipo === "sal" ? insConsResHTML(lista, sum, todo) : Object.keys(sum).length ? `<p class="muted insm-sum">Ingresado: ${INSUMOS.filter(([k]) => sum[k]).map(([k]) => insItTxt(k, sum[k])).join(" · ")}</p>` : ""}
     <h3 class="sec">${tipo === "ing" ? "Historial de ingresos" : "Historial de consumos"} <small>${fmtN(lista.length)}</small></h3>
     <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : lista.length ? lista.slice(0, 200).map(x => `<li><time>${esc(cuandoISO(x.t))}</time><div><p class="who">${Object.entries(x.items || {}).map(([k, v]) => `${tipo === "ing" ? "+" : "−"}${insItTxt(k, v)}`).join(" · ")}</p><p class="what">${tipo === "ing" ? "Ingresó" : "Registró"} ${esc(x.nombre || "")}</p>${x.motivo ? `<p class="ped-nota">📝 ${esc(x.motivo)}</p>` : ""}</div></li>`).join("") : `<li class="vacio-li">${tipo === "ing" ? "Aún no hay ingresos" : "Aún no hay consumos"}${todo ? "" : " en este período"}.</li>`}</ul>`;
-    if (t === "ainv") return `${loc === "agua" ? "" : `<p class="lead-sm">Stock actual de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo consumido se descuenta y queda en <b>Consumo de insumos</b>.</p>`}
+    if (t === "ainv") return `
     <h3 class="sec">Stock disponible <small>${fmtN(tot)} ${tot === 1 ? "unidad" : "unidades"}${c.sal ? " + sal" : ""}${c.tapas ? " + tapas" : ""}</small></h3>
     ${tabla}
     ${loc === "agua" ? bidVaciosInvHTML(c) : ""}
@@ -10288,7 +10288,7 @@ function insumosHTML() {
     return `
     ${hist}`;
   }
-  return `${loc === "agua" ? "" : `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.`}</p>`}
+  return `
     ${loc === "agua" ? `<div class="ins-secs" role="tablist" aria-label="Secciones">${INS_SECS.map(([g, n]) => `<button type="button" role="tab" class="ins-sec-b" data-act="ins-sec" data-g="${esc(g)}" aria-selected="${insSec() === g}"><small>Sección ${n}</small>${esc(g)}${(INS_GRUPOS.find(x => x[0] === g) || [, []])[1].some(k => Number(INS.pend[k]) > 0) ? ` <i class="ins-sec-dot" aria-label="con cantidades por ingresar"></i>` : ""}</button>`).join("")}</div>` : ""}
     ${INS_GRUPOS.filter(([g]) => loc !== "agua" || g === insSec()).map(([g, ks]) => `<h3 class="sec ins-g">${esc(g)}</h3><div class="pgrid ${loc === "papas" ? "col-papa" : "col-pur"} ins-grid">${ks.map(k => { const l = INS_NOM[k]; return contadorHTML("ins", k, INS_CAJA[k] ? `${l} (por caja de ${fmtN(INS_CAJA[k])})` : INS_PASO[k] ? `${l} (de ${fmtN(INS_PASO[k])} en ${fmtN(INS_PASO[k])})` : INS_UNI[k] ? `${l} (por ${INS_UNI[k][0]})` : l, `En stock: <b>${insTxt(k, c[k])}</b>`, INS.pend[k]); }).join("")}</div>`).join("")}
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="ins-nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(INSM.nota)}</textarea></label>
@@ -11431,7 +11431,7 @@ function papasMermaHTML() {
   const mes = hoy().slice(0, 7), delMes = l.filter(m => String(m.fecha || "").startsWith(mes)).reduce((t, m) => t + (Number(m.sacos) || 0), 0);
   const tot = l.reduce((t, m) => t + (Number(m.sacos) || 0), 0), { saldo } = saldoSacos();
   const puedeBorrar = m => (S.portal === "admin" && S.ses.admin) || m.usuario === (usuarioProd("papas") || {}).id;
-  return `<p class="lead-sm">Registra los sacos de papa que se pierden en la producción (podridos, dañados, brotados…). Se descuentan de <b>Inventario sacos</b>.</p>
+  return `
     <div class="tiles3 pinv-t"><div><span>Merma del mes</span><b>${PP.cargadoM ? fmtL(delMes) : "…"}</b><small>${delMes === 1 ? "saco" : "sacos"}</small></div><div><span>Merma total</span><b>${PP.cargadoM ? fmtL(tot) : "…"}</b><small>sacos</small></div><div class="${saldo < 0 ? "neg" : ""}"><span>Sacos en bodega</span><b>${PP.cargadoB && PP.cargadoP ? fmtS(saldo) : "…"}</b><small>después de la merma</small></div></div>
     <div class="card form merma-form">
       <label class="campo"><span>Sacos perdidos</span><input id="mer-sacos" type="number" min="0.5" step="0.5" inputmode="decimal" value="${esc(f.sacos)}" placeholder="Ej.: 1"></label>
@@ -11517,7 +11517,7 @@ function papasPedLocHTML() {
   /* Resumen por producto (todas las bolsas del día para locales). */
   const porProd = new Map(); for (const p of peds) for (const i of papas(p)) { const r0 = porProd.get(i.id) || { c: 0, kg: 0 }; r0.c += Number(i.cant) || 0; r0.kg += kgDe(i); porProd.set(i.id, r0); }
   const dl = f === hoy() ? "Hoy" : f === addDias(hoy(), 1) ? "Mañana" : f === addDias(hoy(), -1) ? "Ayer" : "";
-  return `<p class="lead-sm">Pedidos de papas de cada <b>local comercial</b> para el día de entrega elegido.</p>
+  return `
     <div class="fecha-nav prod-nav">
       <button class="btn suave ico-btn" data-act="pl-mover" data-d="-1" aria-label="Día anterior">‹</button>
       <input type="date" id="pl-fecha" value="${f}" aria-label="Fecha de entrega">
@@ -11578,7 +11578,7 @@ function papasPedidosHTML() {
   const total = PC_CORTES.reduce((s2, [k]) => s2 + t[k].kg, 0);
   const dl = f === hoy() ? "Hoy" : f === addDias(hoy(), 1) ? "Mañana" : f === addDias(hoy(), -1) ? "Ayer" : "";
   const bolsas = x => [x.b1 ? `${fmtN(x.b1)} ${x.b1 === 1 ? "bolsa" : "bolsas"} de 1 kg` : "", x.b5 ? `${fmtN(x.b5)} ${x.b5 === 1 ? "bolsa" : "bolsas"} de 5 kg` : ""].filter(Boolean).join(" · ");
-  return `<p class="lead-sm">Kilos que piden los clientes para el día, separados por corte. Úsalo para saber qué cortar en la producción diaria.</p>
+  return `
     <div class="fecha-nav prod-nav">
       <button class="btn suave ico-btn" data-act="pc-mover" data-d="-1" aria-label="Día anterior">‹</button>
       <input type="date" id="pc-fecha" value="${f}" aria-label="Fecha de entrega">
@@ -12104,42 +12104,84 @@ function contadorHoyHTML(base, nombres, dia) {
       }).join("") : `<p class="muted">Aún no hay producción registrada esta semana.</p>`}
     </section>`;
 }
+/* Pago de sacos extras: 1 pago mensual por persona con todos los sacos extras del mes (cada semana con meta de META_SEMANA; la semana cuenta en el mes de su lunes). Las semanas ya pagadas antes por semana no se vuelven a cobrar. */
+const mesFin = m => { const [y, mm] = String(m).split("-").map(Number); return new Date(Date.UTC(y, mm, 0)).toISOString().slice(0, 10); };
+function extrasMes(base, mes) {
+  const a = mes + "-01", b = mesFin(mes), m = new Map();
+  for (const r of base) { if (!r.fecha) continue; const u = usrKey(r); if (!m.has(u)) m.set(u, { u, nombre: r.usuarioNombre || "Sin usuario", regs: [] }); m.get(u).regs.push(r); }
+  return [...m.values()].map(x => {
+    let ex = 0, exPrev = 0, total = 0;
+    for (const [l, w] of Object.entries(semanasUsr(x.regs, x.u))) { if (l < a || l > b) continue; total += w.total; if (w.extras > 0 && estadoSem(x.u, l, w.extras).pagado) exPrev += w.extras; else ex += w.extras; }
+    return { u: x.u, nombre: x.nombre, total, ex, exPrev, extras: ex, monto: ex * PAGO_SACO };
+  }).filter(x => x.ex > 0 || x.exPrev > 0);
+}
+function estadoMes(u, mes, extras) {
+  const d = PP.pagosSem[pagoKey(u, "mes-" + mes)] || {};
+  const uOk = !!d.usuarioOk && (Number(d.usuarioOk.extras) || 0) >= extras;
+  const aOk = !!d.adminOk && (Number(d.adminOk.extras) || 0) >= extras;
+  return { d, uOk, aOk, pagado: extras > 0 ? uOk && aOk : true };
+}
 function papasSacosHTML() {
   const esAdmin = !!(S.portal === "admin" && S.ses.admin), yo = usuarioProd("papas");
-  /* Local papas: Juan Hernández y Gonzalo Allende (todo el equipo de Local papas) ven los registros de ambos, uno al lado del otro. */
   const visibles = esAdmin ? PP.prod : yo ? PP.prod.filter(r => !String(usrKey(r)).startsWith("admin:")) : [];
   const nombres = new Map();
   for (const r of visibles) if (!nombres.has(usrKey(r))) nombres.set(usrKey(r), r.usuarioNombre || "Sin usuario");
-  /* Vista por semana o por mes (cada semana cuenta en el mes en que empieza, el lunes). */
-  const per = PP.sMes ? "mes" : "semana"; PP.sPer = per;
-  const ref = PP.sRef || hoy(), [a, b] = rangoPeriodo(per, ref);
-  const corto = per === "semana";
-  let lunesL = [];
-  if (corto) lunesL = [lunesDe(a)];
-  else for (let l = lunesDe(a); l <= b; l = addDias(l, 7)) { if (l >= a && l <= b && extrasSemana(visibles, l).length) lunesL.push(l); }
-  lunesL.reverse();
-  const otras = new Map();
-  for (const f of [...new Set(visibles.filter(r => r.fecha).map(r => lunesDe(r.fecha)))]) {
-    if (lunesL.includes(f)) continue;
-    const pend = extrasSemana(visibles, f).filter(x => !estadoSem(x.u, f, x.extras).pagado).length;
-    if (pend) otras.set(f, pend);
+  PP.sMes = true; PP.sPer = "mes";
+  const ref = PP.sRef || hoy(), [a, b] = rangoPeriodo("mes", ref), mes = a.slice(0, 7);
+  const filas = extrasMes(visibles, mes).sort((x, y) => esAdmin ? y.monto - x.monto : String(x.nombre).localeCompare(String(y.nombre), "es"));
+  const otras = [];
+  for (const m of [...new Set(visibles.filter(r => r.fecha).map(r => lunesDe(r.fecha).slice(0, 7)))]) {
+    if (m === mes) continue;
+    const pend = extrasMes(visibles, m).filter(x => !estadoMes(x.u, m, x.ex).pagado).length;
+    if (pend) otras.push([m, pend]);
   }
   let tot = 0, pag = 0;
-  for (const l of lunesL) for (const x of extrasSemana(visibles, l)) { tot += x.monto; if (estadoSem(x.u, l, x.extras).pagado) pag += x.monto; }
-  const nav = `
-    <div class="seg pps-per" role="group" aria-label="Ver pago de sacos extras"><button type="button" class="${corto ? "on" : ""}" data-act="pps-per" data-v="semana" aria-pressed="${corto}">Por semana</button><button type="button" class="${corto ? "" : "on"}" data-act="pps-per" data-v="mes" aria-pressed="${!corto}">Por mes</button></div>
-    <div class="fecha-nav prod-nav">
-      <button class="btn suave ico-btn" data-act="pps-mover" data-d="-1" aria-label="${corto ? "Semana" : "Mes"} anterior">‹</button>
+  const fila = x => {
+    const e = estadoMes(x.u, mes, x.ex); tot += x.monto; if (e.pagado) pag += x.monto;
+    const nom = nombres.get(x.u) || x.nombre;
+    const btn = (quien, ok) => `<button type="button" class="btn chico ${ok ? "suave" : "ok"}" data-act="pps-marcar" data-l="${mes}" data-u="${esc(x.u)}" data-q="${quien}" data-v="${ok ? "0" : "1"}">${ok ? (quien === "admin" ? "Quitar confirmación (administrador)" : "Quitar mi confirmación") : quien === "admin" ? "Marcar pagado (administrador)" : "Marcar pagado"}</button>`;
+    const acc = x.ex > 0 ? [esMiProd(x.u) ? btn("usuario", e.uOk) : "", esAdmin ? btn("admin", e.aOk) : ""].join("") : "";
+    return `<div class="sem-u ${e.pagado ? "pag" : ""}">
+        <div class="ps-top"><b>${esc(nom)}</b><span class="ps-num">${fmtN(x.ex)} <small>${x.ex === 1 ? "saco extra" : "sacos extras"}</small></span></div>
+        <p class="sem-det"><b>${sacosTxt(x.total)}</b> producidos en el mes${x.exPrev ? ` · ${sacosTxt(x.exPrev)} extras ya pagados antes` : ""}</p>
+        <p class="sem-monto"><b>${clp(x.monto)}</b><span class="lav-est ${e.pagado ? "pag" : "pend"}">${e.pagado ? "Pagado" : "Pago pendiente"}</span></p>
+        ${x.ex > 0 ? `<div class="sem-ver"><span class="ver ${e.uOk ? "ok" : ""}">${e.uOk ? "✓" : "○"} ${esc(nom)}</span><span class="ver ${e.aOk ? "ok" : ""}">${e.aOk ? "✓" : "○"} Administrador</span></div>` : ""}
+        ${acc ? `<div class="acciones sem-acc">${acc}</div>` : ""}
+      </div>`;
+  };
+  const cuerpo = filas.map(fila).join("");
+  return `<div class="fecha-nav prod-nav">
+      <button class="btn suave ico-btn" data-act="pps-mover" data-d="-1" aria-label="Mes anterior">‹</button>
       <input type="date" id="pps-fecha" value="${ref}" aria-label="Fecha">
-      <button class="btn suave ico-btn" data-act="pps-mover" data-d="1" aria-label="${corto ? "Semana" : "Mes"} siguiente">›</button>
-      <button class="btn suave" data-act="pps-hoy">${corto ? "Esta semana" : "Este mes"}</button>
+      <button class="btn suave ico-btn" data-act="pps-mover" data-d="1" aria-label="Mes siguiente">›</button>
+      <button class="btn suave" data-act="pps-hoy">Este mes</button>
     </div>
-    <p class="rango-lbl">${esc(etiquetaPeriodo(per, a, b))}</p>
-    ${otras.size ? `<div class="otras"><span>Semanas con pago pendiente:</span>${[...otras].sort((x, y) => y[0].localeCompare(x[0])).slice(0, 8).map(([f, n]) => `<button class="chip" data-act="pps-ir" data-f="${esc(f)}">${esc(fmtFecha(f))} – ${esc(fmtFecha(addDias(f, 6)))} · ${n}</button>`).join("")}</div>` : ""}`;
-  const resumen = !corto ? `<div class="pay-hero"><span class="eyebrow-s">Sacos extras · ${per === "mes" ? "mes" : per === "todo" ? "todos" : "año"}</span><b class="pay-total">${clp(tot)}</b><p class="muted">Pagado ${clp(pag)} · pendiente ${clp(tot - pag)} · ${lunesL.length} ${lunesL.length === 1 ? "semana con extras" : "semanas con extras"}</p></div>` : "";
-  return nav + (per === "dia" ? contadorHoyHTML(visibles, nombres, ref) : "") + resumen + (!corto ? pagoPersonasHTML(visibles, nombres, a, b, per) : "")
-    + (lunesL.length ? lunesL.map(l => semExtrasHTML(visibles, nombres, l)).join("") : `<p class="muted">${PP.cargadoP ? `Nadie pasó la meta de ${META_SEMANA} sacos semanales en este período.` : "Cargando producción…"}</p>`)
-    + (corto ? reglaSacosHTML(lunesDe(a)) : hoy() >= a && hoy() <= b ? reglaSacosHTML(lunesDe(hoy())) : "");
+    <p class="rango-lbl">${esc(etiquetaPeriodo("mes", a, b))}</p>
+    ${otras.length ? `<div class="otras"><span>Meses con pago pendiente:</span>${otras.sort((x, y) => y[0].localeCompare(x[0])).slice(0, 8).map(([m, n]) => `<button class="chip" data-act="pps-ir" data-f="${m}-01">${esc(cap(etiquetaPeriodo("mes", m + "-01", mesFin(m))))} · ${n}</button>`).join("")}</div>` : ""}
+    <div class="pay-hero"><span class="eyebrow-s">Pago mensual · sacos extras</span><b class="pay-total">${clp(tot)}</b><p class="muted">Pagado ${clp(pag)} · pendiente ${clp(tot - pag)}</p></div>
+    <section class="pago-sacos sem-extras">
+      <div class="ps-h"><p class="muted">Meta: ${META_SEMANA} sacos por semana por persona. Cada saco sobre la meta se paga ${clp(PAGO_SACO)}. Se paga 1 vez al mes, con todos los sacos extras del mes.</p></div>
+      ${cuerpo ? (esAdmin ? cuerpo : `<div class="pp-lado">${cuerpo}</div>`) : `<p class="muted">${PP.cargadoP ? "Nadie tiene sacos extras este mes." : "Cargando producción…"}</p>`}
+    </section>`;
+}
+async function marcarPagoMes(u, quien, valor, btn, mes) {
+  if (!S.db) return;
+  const admin = S.portal === "admin" && S.ses.admin;
+  if (quien === "admin" ? !admin : !esMiProd(u)) return;
+  const x = extrasMes(PP.prod, mes).find(y => y.u === u); if (!x || !x.ex) return;
+  const quienNom = quien === "admin" ? S.ses.admin.nombre : usuarioProd("papas").nombre, k = pagoKey(u, "mes-" + mes);
+  ocupar(btn, true, "Guardando…");
+  try {
+    await conLease(S.db.doc("papas_pagos_sem/" + k), d => Object.assign({}, d, {
+      usuario: u, usuarioNombre: x.nombre, mes, extras: x.ex, monto: x.monto, actualizado: Date.now(),
+      [quien === "admin" ? "adminOk" : "usuarioOk"]: valor ? { extras: x.ex, en: Date.now(), por: quienNom } : null
+    }));
+    const d = await conReintento(() => S.db.doc("papas_pagos_sem/" + k).get());
+    if (d.exists) PP.pagosSem[k] = d.data();
+    const e2 = estadoMes(u, mes, x.ex);
+    toast(!valor ? "Confirmación quitada: el pago vuelve a pendiente." : e2.pagado ? `Pago mensual de ${sacosTxt(x.ex)} extras confirmado por ${x.nombre} y el administrador.` : quien === "admin" ? `Marcado por el administrador. Falta que ${x.nombre} lo marque como pagado.` : "Marcaste el pago. Falta la confirmación del administrador.");
+    renderPapasPanel();
+  } catch (e) { toast(msgError(e)); if (btn.isConnected) ocupar(btn, false); }
 }
 /* Pago por persona en el período: cada semana se calcula por separado y se cuenta en el período donde empieza (lunes). */
 function pagoPersonasHTML(base, nombres, a, b, per) {
@@ -12360,7 +12402,7 @@ function papasConsSacHTML() {
   const porT = { grande: 0, chica: 0 }; for (const [k] of CORTES) if (CORTE_TIPO[k]) porT[CORTE_TIPO[k]] += porC[k] || 0;
   const dias = new Set(regs.map(r => r.fecha)).size;
   const { saldo } = saldoSacos();
-  return `<p class="lead-sm">Sacos de papa que salen del inventario al usarse en producción (<b>Producción diaria</b>). Se descuentan de <b>Inventario sacos</b>.</p>
+  return `
     ${segHTML("csa-per", todo ? "" : per)}
     <div class="fecha-nav prod-nav"><button class="btn suave ico-btn" data-act="csa-mover" data-d="-1" aria-label="Período anterior" ${todo ? "disabled" : ""}>‹</button><input type="date" id="csa-fecha" value="${ref}" aria-label="Fecha"><button class="btn suave ico-btn" data-act="csa-mover" data-d="1" aria-label="Período siguiente" ${todo ? "disabled" : ""}>›</button><button class="btn suave" data-act="csa-todo" aria-pressed="${todo}">Todos</button></div>
     <p class="rango-lbl">${todo ? "Todo el historial" : esc(etiquetaPeriodo(per, rg[0], rg[1]))}</p>
@@ -12454,13 +12496,13 @@ function papasModoProdHTML() {
     <tbody>${usados.map(([k, n]) => { const f = Math.max(0, (M.nec[k] || 0) - M.st0[k]); return `<tr><td>${esc(n)}</td><td class="r">${fmtL(M.st0[k])} kg</td><td class="r">${M.nec[k] ? fmtL(M.nec[k]) + " kg" : "—"}</td><td class="r">${f ? `<b class="mp-fx">${fmtL(f)} kg</b>` : "—"}</td></tr>`; }).join("")}</tbody></table></div>` : "";
   return `<section class="card mp-card">
     <h3 class="h2">Modo producción</h3>
-    <p class="lead-sm">Qué corte de papa hay que hacer primero, según el inventario producción y los pedidos de hoy ordenados como en el <b>Modo ruta</b>.</p>
+    
     <div class="seg-per mp-fil" role="group" aria-label="Pedidos a mostrar"><button type="button" data-act="mp-solo" data-v="0" aria-pressed="${!solo}">Todos</button><button type="button" data-act="mp-solo" data-v="1" aria-pressed="${solo}">Solo por tomar</button></div>
     ${solo ? `<p class="muted mp-fil-n">Solo los pedidos que ningún repartidor ha tomado todavía${M.tomados ? ` (${fmtN(M.tomados)} ya ${M.tomados === 1 ? "va" : "van"} en ruta y no se muestran)` : ""}. El stock se descuenta primero para los que ya van en ruta.</p>` : ""}
     ${M.paradas.length ? `<h3 class="sec">Producir en este orden</h3>${lista}` : solo ? vacio("No quedan pedidos por tomar hoy", "Todos los pedidos de papas de hoy ya los tomó un repartidor.") : vacio("No hay pedidos de papas para hoy", "Cuando lleguen pedidos con entrega hoy, aquí verás qué corte producir primero.")}
   </section>
   ${paradas}${tabla}
-  <p class="muted nota-disp">El orden sigue las paradas del reparto: primero las rutas que los repartidores ya tomaron y después los pedidos por tomar, con la ruta sugerida desde Viña del Mar (prioridad ⚡ y entregas antes de las 14:00 primero). Cada parada usa el stock disponible del corte; cuando no alcanza, lo que falta se agrega a la lista para producir. Los sacos son aproximados (${KG_SACO} kg por saco).</p>`;
+  `;
 }
 function papasDispHTML() {
   const per = PP.dPer || "todo", ref = PP.dRef || hoy(), todo = per === "todo", rango = todo ? null : rangoPeriodo(per, ref);
@@ -15385,7 +15427,7 @@ function piezasHTML() {
         <p class="err" id="pz-nuevo-err" role="alert"></p>
         <div class="acciones"><button type="button" class="btn primario" data-act="pz-nuevo-ok" ${PZ.nuevo.guardando ? "disabled" : ""}>${PZ.nuevo.guardando ? "Guardando…" : "Guardar insumo"}</button><button type="button" class="btn suave" data-act="pz-nuevo-no">Cancelar</button></div></div>`
       : `<button type="button" class="btn suave pz-nuevo-btn" data-act="pz-nuevo">➕ Agregar insumo</button>`}
-    <p class="lead-sm">Registra los insumos que llegan a Local papas. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.</p>
+    
     <label class="campo pzi-fecha"><span>Fecha del ingreso</span><input type="date" id="pz-fecha" class="pz-in" data-f="fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
     <div class="pgrid col-papa ins-grid">${LST.map((k, i) => contadorHTML("pzi", "i" + i, k, `En stock: <b>${fmtN(disp(k))}</b>`, PZ.pend["i" + i] || 0)).join("")}</div>
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="pz-nota" class="pz-in" data-f="nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(f.nota || "")}</textarea></label>
@@ -15393,7 +15435,7 @@ function piezasHTML() {
     <div class="confirm-bar" id="pzi-bar"></div>`;
 }
 function pzInvHTML(st, hist, hayRet, LST, items) {
-  return `<p class="lead-sm">Stock de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo usado se registra en <b>Descontar insumos</b>.</p>
+  return `
     <h3 class="sec">Stock disponible</h3>
     <div class="tbl-wrap"><table class="tbl pz-tbl"><thead><tr><th>Insumo</th><th class="num">Ingr.</th>${hayRet ? `<th class="num">Consumo</th>` : ""}<th class="num">Disp.</th></tr></thead><tbody>
       ${items.map(k => { const x = st[k], d = x.ing - x.ret; return `<tr class="${x.ing || x.ret ? "" : "pz-cero"}"><td>${esc(k)}</td><td class="num">${fmtN(x.ing)}</td>${hayRet ? `<td class="num">${fmtN(x.ret)}</td>` : ""}<td class="num"><b class="${d < 0 ? "neg-t" : ""}">${fmtN(d)}</b></td></tr>`; }).join("")}
@@ -15410,7 +15452,7 @@ function pzConsHTML(st, disp, LST) {
   L.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || b.en - a.en);
   const nIns = PZ.docs.filter(d => d.tipo === "retiro").length, nSac = PP.prod.filter(r => (Number(r.sacos) || 0) > 0 && r.fecha).length;
   const adm = S.portal === "admin" && S.ses.admin;
-  return `<p class="lead-sm">Registra lo que se usa de cada insumo: se descuenta del <b>Stock disponible (insumos)</b>. Los sacos usados en producción están en <b>Consumo sacos</b>.</p>
+  return `
     <section class="card pz-nueva">
       <h2 class="h2">Descontar insumos</h2>
       <div class="pz-form">
@@ -16898,11 +16940,11 @@ function filasPagos(a, b) {
     }
     for (const g of m.values()) F.push({ cat, quien: g.quien, det: `${fmtFecha(g.f)} · ${lavTxt(L, g.n)}`, f: g.f, monto: g.n * L.pago, pagado: g.pagado, parcial: g.parcial });
   }
-  // sacos extras (semanal)
-  const lunesP = [...new Set((PP.prod || []).filter(r => r.fecha).map(r => lunesDe(r.fecha)))].filter(semEn);
-  for (const l of lunesP) for (const x of extrasSemana(PP.prod, l)) {
-    const e = estadoSem(x.u, l, x.extras);
-    F.push({ cat: "sacos", quien: x.nombre, det: `${etiquetaPeriodo("semana", l, addDias(l, 6))} · ${sacosTxt(x.extras)} extras`, f: addDias(l, 6), ini: l, monto: x.monto, pagado: e.pagado, parcial: !e.pagado && (e.uOk || e.aOk) });
+  // sacos extras (1 pago mensual)
+  const mesesP = [...new Set((PP.prod || []).filter(r => r.fecha).map(r => lunesDe(r.fecha)).filter(semEn).map(l => l.slice(0, 7)))];
+  for (const m of mesesP) for (const x of extrasMes(PP.prod, m)) {
+    if (!x.ex) continue; const e = estadoMes(x.u, m, x.ex), a1 = m + "-01", b1 = mesFin(m);
+    F.push({ cat: "sacos", quien: x.nombre, det: `${etiquetaPeriodo("mes", a1, b1)} · ${sacosTxt(x.ex)} extras`, f: b1, ini: a1, monto: x.monto, pagado: e.pagado, parcial: !e.pagado && (e.uOk || e.aOk) });
   }
   // captación de clientes ($1.000 por cliente, por persona y día)
   { const m = new Map();
@@ -18226,10 +18268,10 @@ document.addEventListener("click", e => {
   else if (a === "lav-foto-quitar") { const L = LAV[b.dataset.l]; if (L) { L.fotosSel[b.dataset.f] = null; pintarFotos(b.dataset.l); } }
   else if (a === "lav-fotos-ver") { if (LAV[b.dataset.l]) verFotosLavado(b.dataset.l, id); }
   else if (a === "lav-foto-zoom") b.classList.toggle("grande");
-  else if (a === "pps-marcar") marcarPagoSem(b.dataset.u, b.dataset.q, b.dataset.v === "1", b, b.dataset.l);
-  else if (a === "pps-mover") { PP.sRef = moverPeriodo(PP.sPer || "semana", PP.sRef || hoy(), Number(b.dataset.d)); renderPapasPanel(); }
+  else if (a === "pps-marcar") { if (/^\d{4}-\d{2}$/.test(b.dataset.l || "")) marcarPagoMes(b.dataset.u, b.dataset.q, b.dataset.v === "1", b, b.dataset.l); else marcarPagoSem(b.dataset.u, b.dataset.q, b.dataset.v === "1", b, b.dataset.l); }
+  else if (a === "pps-mover") { PP.sRef = moverPeriodo("mes", PP.sRef || hoy(), Number(b.dataset.d)); renderPapasPanel(); }
   else if (a === "pps-hoy") { PP.sRef = hoy(); renderPapasPanel(); }
-  else if (a === "pps-ir") { PP.sRef = b.dataset.f; PP.sMes = false; PP.sPer = "semana"; renderPapasPanel(); }
+  else if (a === "pps-ir") { PP.sRef = b.dataset.f; PP.sMes = true; PP.sPer = "mes"; renderPapasPanel(); }
   else if (a === "pps-per") { PP.sMes = b.dataset.v === "mes"; PP.sPer = PP.sMes ? "mes" : "semana"; renderPapasPanel(); }
   else if (a === "cli-ent-g") { S.entG = b.dataset.g; renderListas(); }
   else if (a === "mis-mover") { S.misRef = moverPeriodo(S.misSub === "ent" ? S.entG : S.pendG, S.misRef, Number(b.dataset.d)); renderListas(); }
