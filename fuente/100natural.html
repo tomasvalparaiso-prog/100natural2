@@ -3887,7 +3887,7 @@ function protBoton(g, tipo) {
   else if (tipo === "adm") { b.className = "local-btn l-prot"; b.innerHTML = PROT_SVG + "Protector de pantalla"; b.style.color = "#7c3aed"; }
   else b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#7c3aed">${PROT_SVG}</span><span class="rep-tt">Protector de pantalla</span>`;
   const f = g.querySelector(":scope > [data-anim]") || g.querySelector(":scope > [data-fondo]") || g.querySelector(":scope > [data-bloq]"); if (f) g.insertBefore(b, f); else g.appendChild(b);
-  frasesBoton(g, tipo);
+  /* Sin botón «Frases que me gustan» */
 }
 /* «Frases que me gustan»: las frases del día marcadas con Me gusta en la pantalla de bloqueo. */
 const FRASES_SVG = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4c0 2.5-1.5 4-4 4.5"/><path d="M14 7h4v4c0 2.5-1.5 4-4 4.5"/><path d="M12 21s-5-3.2-5-6"/></svg>`;
