@@ -950,6 +950,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.inv-sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.inv-sub-b{padding:12px 10px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:1rem;font-weight:800;color:#334155;cursor:pointer}
+.inv-sub-b[aria-pressed="true"]{background:#0f766e;border-color:#0f766e;color:#fff}
+.inv-vacio{text-align:center;padding:24px 10px}
 .inv-parte{margin:24px 0 8px;font-size:1.5rem;font-weight:900;padding:10px 14px;border-radius:14px;background:#f1f5f9;color:#0f172a}
 .inv-parte:first-child{margin-top:4px}
 .agd-tbl .inv-aj-btn{display:block;margin-left:auto;font-size:.75rem}.agd-aj td{padding:6px 0!important;background:#f8fafc}
@@ -14744,15 +14748,19 @@ function invAdHTML() {
   })();
   const bloque = (t, sub, html) => `<section class="inv-bloque"><h2 class="inv-bloque-h">${t}</h2>${sub ? `<p class="muted-s">${sub}</p>` : ""}${html}</section>`;
   /* Local papas ordenado en dos partes: todo lo de papas y todo lo de agua. */
-  const cuerpo = loc === "papa"
-    ? `<h2 class="inv-parte">🥔 Papas</h2>`
-      + bloque("Papas por corte", "Cada corte de Local papas › Ingresar producción (ingresado − consumo producción). ± Ajustar suma o quita kilos.", cortesHTML.replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
+  /* Botones Papas / Agua dentro de cada local: muestran solo lo de papas o solo lo de agua. */
+  const sub = INVAD.sub && INVAD.sub[loc] || (loc === "papa" ? "papas" : "agua");
+  const subBtns = `<div class="inv-sub" role="group" aria-label="Ver por producto">${[["papas", "🥔 Papas"], ["agua", "💧 Agua"]].map(([k, l]) => `<button type="button" class="inv-sub-b" data-act="invad-sub" data-g="${k}" aria-pressed="${sub === k}">${l}</button>`).join("")}</div>`;
+  const papasDe = loc === "papa"
+    ? bloque("Papas por corte", "Cada corte de Local papas › Ingresar producción (ingresado − consumo producción). ± Ajustar suma o quita kilos.", cortesHTML.replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
       + bloque("Sacos de papa", "Saldo de sacos de papa en bodega (Ingresar sacos menos Consumo sacos).", `<div class="inv-sacos"><span>Sacos de papa en bodega</span><b>${sac === null ? "…" : fmtS(sac)}</b></div>${sacSt ? sacosTipoTblHTML(sacSt) : ""}`)
-      + `<h2 class="inv-parte">💧 Agua</h2>`
-      + bloque("Agua en Local papas", "Inventario propio de agua de Local papas: súmala con <b>± Ajustar</b> cuando llegue; se descuenta sola con las ventas y pedidos de Punto de venta hechos en Local papas.", aguaPapasHTML)
+    : `<p class="muted inv-vacio">Local agua no tiene stock de papas.</p>`;
+  const aguaDe = loc === "papa"
+    ? bloque("Agua en Local papas", "Inventario propio de agua de Local papas: súmala con <b>± Ajustar</b> cuando llegue; se descuenta sola con las ventas y pedidos de Punto de venta hechos en Local papas.", aguaPapasHTML)
       + bloque("Dispensadores", "Lo ingresado en Local papas › <b>Ingresar insumos</b> menos lo consumido.", invAdInsHTML("papas").replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
     : bloque("Stock disponible (producción)", "Agua: producción de Local agua menos los pedidos y ventas, más los ajustes.", catK(["purificada", "alcalina"]))
       + bloque("Stock disponible (insumos)", "Dispensadores, envases vacíos, materiales y filtros de Local agua.", catK(["dispensadores"]) + invAdInsHTML("agua"));
+  const cuerpo = subBtns + (sub === "papas" ? papasDe : aguaDe);
   return `<div class="inv-gen inv-gen-${loc}">
     <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
     <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
@@ -18364,6 +18372,7 @@ document.addEventListener("click", e => {
   else if (a === "ult-hoy") { ULT.ref = hoy(); if (ULT.per === "todo") ULT.per = "dia"; ULT.n = 50; repRefrescar(); }
   else if (a === "ult-todo") { ULT.per = "todo"; ULT.n = 50; repRefrescar(); }
   else if (a === "invad-fam") { INVAD.fam = b.dataset.g; renderInvAd(true); }
+  else if (a === "invad-sub") { INVAD.sub = INVAD.sub || {}; INVAD.sub[INVAD.fam === "agua" ? "agua" : "papa"] = b.dataset.g; renderInvAd(true); }
   else if (a === "invaj") { INVAD.aj = INVAD.aj === b.dataset.id ? "" : b.dataset.id; INVAD.f = { modo: "ing", cant: "", mot: "" }; INVAD.del = ""; renderInvAd(true); setTimeout(() => { const i = $("#invaj-cant"); if (i) i.focus(); }, 60); }
   else if (a === "invaj-no") { INVAD.aj = ""; INVAD.f = null; renderInvAd(true); }
   else if (a === "invaj-modo") { if (INVAD.f) { INVAD.f.modo = b.dataset.m; renderInvAd(true); } }
