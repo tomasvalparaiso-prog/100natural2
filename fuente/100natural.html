@@ -11891,6 +11891,15 @@ document.addEventListener("click", e => {
 }, true);
 /* Barra inferior: el botón Inicio siempre al centro (mismo ancho a cada lado). */
 function barraCentro() {
+  /* Administrador: «Accesos directos» ocupa una sola página (título + 13 botones + Salir). Protector, Animaciones, Fondo y Bloquear pantalla van antes, en Sistema. */
+  if (S.portal === "admin") {
+    const ls = document.querySelector("#view .local-switch");
+    const hAcc = ls && [...ls.children].find(c => c.classList.contains("ad-grp-h") && !c.classList.contains("pagx-clon") && /Accesos directos/.test(c.textContent));
+    if (hAcc) {
+      const ex = [...ls.querySelectorAll(":scope > [data-prot], :scope > [data-anim], :scope > [data-fondo], :scope > [data-bloq]")].filter(x => !x.classList.contains("pagx-clon") && (hAcc.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (ex.length) { hAcc.before(...ex); if (ls.classList.contains("pagx-on")) { delete ls.dataset.pgf; setTimeout(() => { try { pagxAplicar(); } catch (_) {} }, 0); } }
+    }
+  }
   /* «Salir» siempre es el último botón de cada grilla de inicio. */
   document.querySelectorAll("#view .tabs.ini, #view .pv-main-tabs, #view .local-switch, #view .cli-pag").forEach(g => {
     const sa = g.querySelector(':scope > [data-act="salir"], :scope > .bi-salir'); if (!sa) return;
@@ -14027,11 +14036,11 @@ const AD_GRUPOS = [
 ];
 /* Barra inferior de Administrador: Crear pedido, (Modo carrusel), Perfil, Modo oscuro y Salir. */
 /* Ícono de cada grupo del menú de Administrador. */
-/* Accesos directos (última página del menú de Administrador): los 15 botones más usados en este equipo. */
+/* Accesos directos (última página del menú de Administrador): los 13 botones más usados en este equipo (una sola página). */
 function adAccesos() {
   let uso = {}; try { uso = JSON.parse(localStorage.getItem("pya.adUso") || "{}") || {}; } catch (_) {}
   const todos = AD_GRUPOS.flatMap(g => g[1]).filter(([k]) => k !== "salir" && k !== "oscuro");
-  let top = todos.filter(([k]) => uso[k] > 0).sort((a, b) => uso[b[0]] - uso[a[0]]).slice(0, 15);
+  let top = todos.filter(([k]) => uso[k] > 0).sort((a, b) => uso[b[0]] - uso[a[0]]).slice(0, 13); /* una sola página: título + 13 botones + Salir */
   if (!top.length) top = todos.filter(([k]) => ["ult", "agp", "bus", "ploc", "clin", "pag"].includes(k));
   return top.length ? [["Accesos directos", top]] : [];
 }
