@@ -4001,7 +4001,7 @@ document.addEventListener("click", e => {
 });
 function bloqBoton(g, tipo) {
   protBoton(g, tipo);
-  fondoBoton(g, tipo);
+  /* Sin botón «Fondo de escritorio» */
   if (!g || g.querySelector(":scope > [data-bloq]")) return;
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("data-bloq", "1");
   if (tipo === "cli") { b.className = "cli-ini-tile"; b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#475569">${BLOQ_SVG}</span><span class="rep-tt">Bloquear pantalla</span>`; }
