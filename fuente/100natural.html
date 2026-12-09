@@ -7152,13 +7152,17 @@ function cliIniPintar() {
   if (tit.dataset.h !== h) { tit.dataset.h = h; tit.innerHTML = h; }
   document.querySelectorAll(".cli-tabs .bar-inicio").forEach(b => { if (b.getAttribute("aria-selected") !== String(ini)) b.setAttribute("aria-selected", String(ini)); });
   if (pi && ini) {
-    const src = [...bar.children].filter(b => b.tagName === "BUTTON" && !b.hidden && !b.classList.contains("bar-inicio") && !b.classList.contains("bar-volver")); /* «Muro de comentarios» está oculto (hidden) por ahora */
-    const firma = "intro|" + src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
+    let src = [...bar.children].filter(b => b.tagName === "BUTTON" && !b.hidden && !b.classList.contains("bar-inicio") && !b.classList.contains("bar-volver")); /* «Muro de comentarios» está oculto (hidden) por ahora */
+    /* Clientes particulares: orden fijo de los primeros botones; los demás van después, en su orden. */
+    const part = document.body.classList.contains("cli-part");
+    if (part) { const ORD = ["cli-tab:nuevo", "cli-tab:mis", "cli-favs", "cli-musica", "cli-puntos", "cli-tab:prog", "cli-tab:pag", "cli-tab:perf"], k = b => (b.dataset.act || "") + (b.dataset.t ? ":" + b.dataset.t : ""), pos = b => { const i = ORD.indexOf(k(b)); return i < 0 ? ORD.length : i; }; src = src.map((b, i) => [b, i]).sort((x, y) => pos(x[0]) - pos(y[0]) || x[1] - y[1]).map(x => x[0]); }
+    const firma = (part ? "part|" : "") + "intro|" + src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
     if (pi.dataset.f !== firma) {
       pi.dataset.f = firma;
       /* Primer botón: «¿Cómo funciona la página?» (abre la introducción). */
       const intro = `<button type="button" class="cli-ini-tile cli-intro-t" data-act="cli-intro"><span class="rep-ti" aria-hidden="true" style="color:#0e7490"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9"/><path d="M12 17.2h.01"/></svg></span><span class="rep-tt">¿Cómo funciona?</span></button>`;
       pi.innerHTML = intro + src.map(b => { const c = b.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("aria-selected"); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.classList.remove("cli-solo-ini"); c.classList.add("cli-ini-tile"); const ri = b.querySelector(".rep-ti"), ci = c.querySelector(".rep-ti"); if (ri && ci) { const col = getComputedStyle(ri).color; ci.style.color = b.getAttribute("aria-selected") === "true" ? (getComputedStyle(b).getPropertyValue("--ic").trim() || col) : col; } return c.outerHTML; }).join("");
+      if (part) { const NOM = { "cli-puntos": "Mis puntos", "cli-tab:prog": "Mis suscripciones" }; pi.querySelectorAll(".cli-ini-tile").forEach(t => { const n = NOM[(t.dataset.act || "") + (t.dataset.t ? ":" + t.dataset.t : "")]; const tt = n && t.querySelector(".rep-tt"); if (tt) tt.textContent = n; }); }
       cliIniPaginar(pi);
     }
   }
