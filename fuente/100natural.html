@@ -7155,6 +7155,9 @@ function cliIniPintar() {
     let src = [...bar.children].filter(b => b.tagName === "BUTTON" && !b.hidden && !b.classList.contains("bar-inicio") && !b.classList.contains("bar-volver")); /* «Muro de comentarios» está oculto (hidden) por ahora */
     /* Clientes particulares: orden fijo de los primeros botones; los demás van después, en su orden. */
     const part = document.body.classList.contains("cli-part");
+    /* Clientes particulares: «Mis puntos» y «Mis suscripciones» (botón, título de la sección y barra). */
+    { const NOMP = { "cli-puntos": ["Puntos", "Mis puntos"], "cli-tab:prog": ["Suscripción", "Mis suscripciones"] };
+      for (const [k, [a0, a1]] of Object.entries(NOMP)) { const [act, t] = k.split(":"); const b = bar.querySelector(`:scope > [data-act="${act}"]${t ? `[data-t="${t}"]` : ""}`), tt = b && b.querySelector(".rep-tt"); if (tt) { const n = part ? a1 : a0; if (tt.textContent !== n) tt.textContent = n; } } }
     if (part) { const ORD = ["cli-tab:nuevo", "cli-tab:mis", "cli-favs", "cli-musica", "cli-puntos", "cli-tab:prog", "cli-tab:pag", "cli-tab:perf"], k = b => (b.dataset.act || "") + (b.dataset.t ? ":" + b.dataset.t : ""), pos = b => { const i = ORD.indexOf(k(b)); return i < 0 ? ORD.length : i; }; src = src.map((b, i) => [b, i]).sort((x, y) => pos(x[0]) - pos(y[0]) || x[1] - y[1]).map(x => x[0]); }
     const firma = (part ? "part|" : "") + "intro|" + src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
     if (pi.dataset.f !== firma) {
