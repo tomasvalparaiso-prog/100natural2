@@ -2960,7 +2960,9 @@ const S = {
     /* Por defecto se entra a Clientes; solo se vuelve a otra página si ahí hay una sesión iniciada (el equipo no tiene que buscarla cada vez). */
     const conSes = !!(guardado && guardado[u] && guardado[u].id);
     let ui = ""; try { ui = localStorage.getItem("pya.ultIngreso") || ""; } catch (_) {}
-    const p = PORTALES.includes(h) ? h : PORTALES.includes(u) && conSes ? u : PORTALES.includes(ui) ? ui : "cliente";
+    /* Varias cuentas en el mismo teléfono: se abre la última que estuvo activa (con su sesión iniciada). */
+    let act = ""; try { const m = JSON.parse(localStorage.getItem("pya.portalActivo") || "{}") || {}; act = Object.keys(m).filter(k => PORTALES.includes(k) && guardado && guardado[k] && guardado[k].id).sort((a, b) => (m[b] || 0) - (m[a] || 0))[0] || ""; } catch (_) {}
+    const p = PORTALES.includes(h) ? h : act ? act : PORTALES.includes(u) && conSes ? u : PORTALES.includes(ui) ? ui : "cliente";
     try { localStorage.setItem("pya.ultPortal", p); } catch (_) {}
     if (!PORTALES.includes(h) && p !== "cliente") try { history.replaceState(null, "", "#" + p); } catch (_) {}
     return p;
@@ -4027,7 +4029,12 @@ window.addEventListener("pageshow", e => { let deNoticia = false; try { deNotici
 window.addEventListener("pagehide", () => { try { sessionStorage.setItem("pya.ocultoEn", String(Date.now())); } catch (_) {} });
 /* Al volver a abrir la app instalada: primero la foto de fondo (con su sonido) y después la pantalla de bloqueo, igual que al abrirla. */
 function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(true); } catch (_) {} } /* al volver sin cerrar la app: solo la foto con sonido, sin «hola» */
+/* Registra cuál cuenta está activa ahora (para abrir su pantalla de bloqueo la próxima vez). */
+function marcarPortalActivo() { try { if (!S.ses[S.portal]) return; const m = JSON.parse(localStorage.getItem("pya.portalActivo") || "{}") || {}; m[S.portal] = Date.now(); localStorage.setItem("pya.portalActivo", JSON.stringify(m)); } catch (_) {} }
+document.addEventListener("visibilitychange", () => { if (document.hidden) marcarPortalActivo(); });
+addEventListener("pagehide", marcarPortalActivo);
 function renderView() {
+  marcarPortalActivo();
   modoPrueba(S.portal === "cfd");
   renderHeader();
   const v = $("#view");
