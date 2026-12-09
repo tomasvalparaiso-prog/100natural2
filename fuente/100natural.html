@@ -10047,7 +10047,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Registrar consumo de insumo"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
 
 function introAgua() {
   return `
@@ -10196,7 +10196,7 @@ function aguaConsInsHTML(d, c) {
   const adm = S.portal === "admin" && S.ses.admin;
   return `<p class="lead-sm">Registra lo que se usa de los insumos de <b>descuento manual</b> (sal y filtros): se descuenta del <b>Stock disponible (insumos)</b>. Los de descuento automático se descuentan solos con cada pedido.</p>
     <section class="card pz-nueva">
-      <h2 class="h2">Registrar consumo de insumo</h2>
+      <h2 class="h2">Descontar insumos</h2>
       <div class="pz-form">
         <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${insOptsHTML(f.item, k => ` · disponible ${d === undefined ? "…" : esc(disp(k))}`, true)}</select></label>
         <label class="campo"><span>Fecha</span><input type="date" id="aci-fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
