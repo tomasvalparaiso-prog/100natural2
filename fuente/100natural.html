@@ -2725,8 +2725,8 @@ function bidVaciosInvHTML(c) {
   const pr = bidPrestados(), en = t => Number(c[VAC_INS[t]]) || 0;
   return `<h3 class="sec">Bidones totales</h3>
     
-    <div class="tbl-wrap"><table class="tbl inv-tbl ppd-tbl"><thead><tr><th>Bidón</th><th class="r">Stock disponible</th><th class="r">Prestados</th><th class="r">Eliminados</th><th class="r">Total</th></tr></thead><tbody>
-      ${TAM_BIDON.map(t => { const el = Number(c["be" + t]) || 0; return `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(el)}</td><td class="r"><b>${fmtN(en(t) + pr[t] + el)}</b></td></tr>`; }).join("")}
+    <div class="tbl-wrap"><table class="tbl inv-tbl ppd-tbl"><thead><tr><th>Bidón</th><th class="r">Stock</th><th class="r">Prestados</th><th class="r">Eliminados</th><th class="r">Total</th></tr></thead><tbody>
+      ${TAM_BIDON.map(t => { const el = Number(c["be" + t]) || 0; return `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(el)}</td><td class="r"><b>${fmtN(en(t) + pr[t])}</b></td></tr>`; }).join("")}
     </tbody></table></div>
     
     `;
