@@ -10288,7 +10288,7 @@ function insumosHTML() {
     return `<p class="lead-sm">Registro de todo lo que sale del inventario de Local agua: ventas y pedidos del punto de venta con dispensadores, mantenciones de la osmosis inversa (filtros y sal), ajustes del Inventario general y otros consumos.</p>
     ${hist}`;
   }
-  return `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>${loc === "papas" ? "Inventario insumos" : "Stock disponible (insumos)"}</b>.`}</p>
+  return `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.`}</p>
     ${loc === "agua" ? `<div class="ins-secs" role="tablist" aria-label="Secciones">${INS_SECS.map(([g, n]) => `<button type="button" role="tab" class="ins-sec-b" data-act="ins-sec" data-g="${esc(g)}" aria-selected="${insSec() === g}"><small>Sección ${n}</small>${esc(g)}${(INS_GRUPOS.find(x => x[0] === g) || [, []])[1].some(k => Number(INS.pend[k]) > 0) ? ` <i class="ins-sec-dot" aria-label="con cantidades por ingresar"></i>` : ""}</button>`).join("")}</div>` : ""}
     ${INS_GRUPOS.filter(([g]) => loc !== "agua" || g === insSec()).map(([g, ks]) => `<h3 class="sec ins-g">${esc(g)}</h3><div class="pgrid ${loc === "papas" ? "col-papa" : "col-pur"} ins-grid">${ks.map(k => { const l = INS_NOM[k]; return contadorHTML("ins", k, INS_CAJA[k] ? `${l} (por caja de ${fmtN(INS_CAJA[k])})` : INS_PASO[k] ? `${l} (de ${fmtN(INS_PASO[k])} en ${fmtN(INS_PASO[k])})` : INS_UNI[k] ? `${l} (por ${INS_UNI[k][0]})` : l, `En stock: <b>${insTxt(k, c[k])}</b>`, INS.pend[k]); }).join("")}</div>`).join("")}
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="ins-nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(INSM.nota)}</textarea></label>
@@ -11349,7 +11349,7 @@ const KG_SACO = 25;
 const PROVEEDORES = ["Sra Josefina", "Angelo"];
 /* Local papas: secciones que van en la barra inferior (no en la página de inicio). */
 const PA_BARRA = ["ped", "prod", "ing"];
-const TABS_PAPAS = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Inventario producción"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Inventario insumos"], ["pcons", "Consumo de insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"]];
+const TABS_PAPAS = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"]];
 const PP = { merma: [], cargadoM: false, mForm: { sacos: "", tipo: "grande", motivo: "Podrida", nota: "", fecha: "" }, tab: "ped", pend: {}, fecha: hoy(), prov: "", bq: 0, bfecha: hoy(), prod: [], bodega: [], cargadoP: false, cargadoB: false, subs: false, gStock: "dia", gPrv: "dia", prvSel: PROVEEDORES[0], guardando: false, gHist: "dia", histUsr: "", confDel: null, pagos: {}, cargadoPag: false, pagosSem: {}, cargadoPS: false, semRef: lunesDe(hoy()) };
 CORTES.forEach(([k]) => { PP.pend[k] = 0; });
 /* Sacos de pedidos a proveedores ya entregados (Proveedores) que no vienen de Ingresar sacos: también suman al inventario. */
@@ -12445,7 +12445,7 @@ function papasModoProdHTML() {
     <ol class="mp-ruta">${M.paradas.map(x => `<li class="${x.ok ? "ok" : "falta"}"><div class="mp-rh"><span class="mp-n">${x.n}</span><b>${esc(x.p.clienteNombre || "Cliente")}</b><small>${esc(nomComuna(x.p.comuna))}${x.p.estado === "en_camino" ? " · 🚚 en ruta" : ""}${esPrio(x.p) ? " · ⚡" : ""}</small></div>
       <ul>${x.its.map(y => `<li><span>${fmtN(Number(y.i.cant) || 0)}× ${esc(etiqueta(PROD[y.i.id] || { nombre: y.i.id }))}<small>${esc(nomC(y.c))} · ${fmtL(y.kg)} kg</small></span>${y.f ? `<em class="mp-f">Faltan ${fmtL(y.f)} kg</em>` : `<em class="mp-s">✓ En stock</em>`}</li>`).join("")}</ul></li>`).join("")}</ol>` : "";
   const usados = CORTES.filter(([k]) => M.nec[k] || M.st0[k] > 0);
-  const tabla = usados.length ? `<h3 class="sec">Inventario producción por corte</h3>
+  const tabla = usados.length ? `<h3 class="sec">Stock disponible (producción) por corte</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Corte</th><th class="r">Stock</th><th class="r">Pedidos hoy</th><th class="r">Falta</th></tr></thead>
     <tbody>${usados.map(([k, n]) => { const f = Math.max(0, (M.nec[k] || 0) - M.st0[k]); return `<tr><td>${esc(n)}</td><td class="r">${fmtL(M.st0[k])} kg</td><td class="r">${M.nec[k] ? fmtL(M.nec[k]) + " kg" : "—"}</td><td class="r">${f ? `<b class="mp-fx">${fmtL(f)} kg</b>` : "—"}</td></tr>`; }).join("")}</tbody></table></div>` : "";
   return `<section class="card mp-card">
@@ -14195,6 +14195,8 @@ async function piGuardar() {
 /* ---------- Punto de venta · consumo de stock (dispensadores) ---------- */
 const PCO = { q: { dusb: 0, dllave: 0 }, nota: "", guardando: false, docs: [], cargado: false, sub: false, ventas: [], cargV: false, per: "todo", ref: hoy(), f: "" };
 const PCO_DSP = { dusb: "dusb", dsob: "dllave" };
+/* Cada local tiene su propio stock de insumos: lo vendido en Local papas descuenta de Local papas; lo demás, de Local agua. */
+const insLocDe = l => l === "papas" ? "papas" : "agua";
 const PCO_TIPO = { venta: "Venta en local", pedido: "Pedido para despacho", manual: "Registrado a mano" };
 function subPco() {
   if (PCO.sub || !S.db) return;
@@ -14265,7 +14267,7 @@ async function pcoGuardar() {
   const u = posSes() || S.ses.admin || {}, nota = String(PCO.nota || "").trim();
   PCO.guardando = true; pcoBarra();
   try {
-    await movInsAgua(ins, u.nombre || "", "Consumo desde punto de venta" + (nota ? " · " + nota : ""), "pos");
+    await movInsAgua(ins, u.nombre || "", "Consumo desde punto de venta" + (nota ? " · " + nota : ""), "pos", insLocDe(PCO.loc || POS.loc));
     try { await movDsp(dsp, "consumo-pos", u.nombre || "", "pos"); } catch (e) { console.warn("stock dispensadores", e); }
     try { const id = "pc" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), dd = { en: Date.now(), fecha: hoy(), items: it, nota, porId: u.id || "", porNombre: u.nombre || "", local: POS.loc || "" }; await conReintento(() => S.db.doc("pos_consumos/" + id).set(dd)); if (!PCO.docs.some(x => x.id === id)) PCO.docs.push(Object.assign({ id }, dd)); } catch (e) { console.warn("consumo", e); }
     PCO.q = { dusb: 0, dllave: 0 }; PCO.nota = "";
@@ -14595,8 +14597,8 @@ function posStockMap() {
     const r = calcPapasDisp(null);
     for (const id of ORDEN) { const c = CORTE_DE[id]; if (!c || !(c in r.prod)) continue; const kgU = kgDe({ id, cant: 1 }), kg = r.prod[c] - r.ent[c] - r.pen[c]; m[id] = { n: kgU > 0 ? Math.floor(kg / kgU) : 0, kg }; }
   }
-  subIns("agua");
-  const d = INS.doc.agua; if (d) for (const [id, k] of Object.entries(PCO_DSP)) m[id] = { n: Number((d.cantidades || {})[k]) || 0 };
+  const il = insLocDe(posEmb() || POS.loc); subIns(il);
+  const d = INS.doc[il]; if (d) for (const [id, k] of Object.entries(PCO_DSP)) m[id] = { n: Number((d.cantidades || {})[k]) || 0 };
   return m;
 }
 function posStTxt(id, q) {
@@ -14913,7 +14915,7 @@ async function posVender(btn) {
     if (Object.keys(dsp).length) { try { await movDsp(dsp, "venta-pos", u.nombre, id); } catch (e) { console.warn("stock dispensadores", e); } }
     if (Object.keys(devV).length) { try { await movInsAgua(devV, u.nombre, "Bidones devueltos · Venta en local" + (d.cliente ? " · " + d.cliente : ""), id); } catch (e) { console.warn("bidones devueltos", e); } }
     const insV = insDePos(items, -1);
-    if (Object.keys(insV).length) { try { await movInsAgua(insV, u.nombre, "Venta punto de venta", id); await conReintento(() => S.db.doc("pos_ventas/" + id).set(Object.assign({}, d, { insDesc: insV }))); d.insDesc = insV; } catch (e) { console.warn("insumos", e); toast("Venta guardada, pero no se pudo descontar el dispensador de Insumos."); } }
+    if (Object.keys(insV).length) { try { await movInsAgua(insV, u.nombre, "Venta punto de venta", id, insLocDe(d.localVenta)); await conReintento(() => S.db.doc("pos_ventas/" + id).set(Object.assign({}, d, { insDesc: insV }))); d.insDesc = insV; } catch (e) { console.warn("insumos", e); toast("Venta guardada, pero no se pudo descontar el dispensador de Insumos."); } }
     if (!POS.docs.some(x => x.id === id)) POS.docs.push(Object.assign({ id }, d));
     POS.carrito = {}; POS.dev = {}; POS.cliente = ""; POS.celular = ""; POS.email = ""; POS.vnota = "";
     POS.tab = "ventas"; POS.per = "dia"; POS.ref = fV; POS.nueva = id;
@@ -15056,7 +15058,7 @@ async function posPedido(btn) {
       estado: "pendiente", repartidorId: "", repartidorNombre: "", creado: Date.now(), tomado: 0, entregado: 0, origen: "pos", local: "pos", localVenta: POS.loc, creadoPor: u.id
     }));
     const insP = insDePos(its, -1);
-    if (Object.keys(insP).length) { try { await movInsAgua(insP, u.nombre, `Pedido N° ${num} · ${cli.nombre}`, id); } catch (e) { console.warn("insumos", e); toast("Pedido creado, pero no se pudo descontar el dispensador de Insumos."); } }
+    if (Object.keys(insP).length) { try { await movInsAgua(insP, u.nombre, `Pedido N° ${num} · ${cli.nombre}`, id, insLocDe(POS.loc)); } catch (e) { console.warn("insumos", e); toast("Pedido creado, pero no se pudo descontar el dispensador de Insumos."); } }
     const notaPed = POS.nota.trim();
     try { await posGuardarCliente(cli.nombre, cli.celular || cli.telefono, "", { id, fecha, total: its.reduce((a, i) => a + i.precio * i.cant, 0), pago: POS.ppago, items: its }); } catch (e) { console.warn("cliente pos", e); }
     POS.carrito = {}; POS.cliId = ""; POS.nuevo = {}; POS.nota = ""; POS.fecha = "";
@@ -15173,7 +15175,7 @@ async function posEditGuardar() {
     }
     const insN = insDePos(items, -1), insV = d.insDesc || {}, iv = {};
     for (const k of new Set([...Object.keys(insN), ...Object.keys(insV)])) { const dl = (Number(insN[k]) || 0) - (Number(insV[k]) || 0); if (dl) iv[k] = dl; }
-    if (Object.keys(iv).length) { try { await movInsAgua(iv, u.nombre, "Venta editada en punto de venta", d.id); await conReintento(() => S.db.doc("pos_ventas/" + d.id).update({ insDesc: insN })); } catch (e) { console.warn("insumos", e); } }
+    if (Object.keys(iv).length) { try { await movInsAgua(iv, u.nombre, "Venta editada en punto de venta", d.id, insLocDe(d.localVenta)); await conReintento(() => S.db.doc("pos_ventas/" + d.id).update({ insDesc: insN })); } catch (e) { console.warn("insumos", e); } }
     Object.assign(d, cambios, { insDesc: insN });
     POS.edit = ""; POS.ef = null; POS.nueva = d.id; POS.ref = cambios.fecha;
     toast(`Venta actualizada: ${clp(total)}.`);
@@ -15379,7 +15381,7 @@ function piezasHTML() {
         <p class="err" id="pz-nuevo-err" role="alert"></p>
         <div class="acciones"><button type="button" class="btn primario" data-act="pz-nuevo-ok" ${PZ.nuevo.guardando ? "disabled" : ""}>${PZ.nuevo.guardando ? "Guardando…" : "Guardar insumo"}</button><button type="button" class="btn suave" data-act="pz-nuevo-no">Cancelar</button></div></div>`
       : `<button type="button" class="btn suave pz-nuevo-btn" data-act="pz-nuevo">➕ Agregar insumo</button>`}
-    <p class="lead-sm">Registra los insumos que llegan a Local papas. Cada ingreso queda guardado en <b>Inventario insumos</b>.</p>
+    <p class="lead-sm">Registra los insumos que llegan a Local papas. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.</p>
     <label class="campo pzi-fecha"><span>Fecha del ingreso</span><input type="date" id="pz-fecha" class="pz-in" data-f="fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
     <div class="pgrid col-papa ins-grid">${LST.map((k, i) => contadorHTML("pzi", "i" + i, k, `En stock: <b>${fmtN(disp(k))}</b>`, PZ.pend["i" + i] || 0)).join("")}</div>
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="pz-nota" class="pz-in" data-f="nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(f.nota || "")}</textarea></label>
@@ -15387,7 +15389,7 @@ function piezasHTML() {
     <div class="confirm-bar" id="pzi-bar"></div>`;
 }
 function pzInvHTML(st, hist, hayRet, LST, items) {
-  return `<p class="lead-sm">Stock de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo usado se registra en <b>Consumo de insumos</b>.</p>
+  return `<p class="lead-sm">Stock de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo usado se registra en <b>Descontar insumos</b>.</p>
     <h3 class="sec">Stock disponible</h3>
     <div class="tbl-wrap"><table class="tbl pz-tbl"><thead><tr><th>Insumo</th><th class="num">Ingr.</th>${hayRet ? `<th class="num">Consumo</th>` : ""}<th class="num">Disp.</th></tr></thead><tbody>
       ${items.map(k => { const x = st[k], d = x.ing - x.ret; return `<tr class="${x.ing || x.ret ? "" : "pz-cero"}"><td>${esc(k)}</td><td class="num">${fmtN(x.ing)}</td>${hayRet ? `<td class="num">${fmtN(x.ret)}</td>` : ""}<td class="num"><b class="${d < 0 ? "neg-t" : ""}">${fmtN(d)}</b></td></tr>`; }).join("")}
@@ -15404,9 +15406,9 @@ function pzConsHTML(st, disp, LST) {
   L.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || b.en - a.en);
   const nIns = PZ.docs.filter(d => d.tipo === "retiro").length, nSac = PP.prod.filter(r => (Number(r.sacos) || 0) > 0 && r.fecha).length;
   const adm = S.portal === "admin" && S.ses.admin;
-  return `<p class="lead-sm">Registra lo que se usa de cada insumo: se descuenta del stock en <b>Inventario insumos</b>. Los sacos usados en producción están en <b>Consumo sacos</b>.</p>
+  return `<p class="lead-sm">Registra lo que se usa de cada insumo: se descuenta del <b>Stock disponible (insumos)</b>. Los sacos usados en producción están en <b>Consumo sacos</b>.</p>
     <section class="card pz-nueva">
-      <h2 class="h2">Consumo de insumos</h2>
+      <h2 class="h2">Descontar insumos</h2>
       <div class="pz-form">
         <label class="campo pz-nom"><span>Insumo</span><select id="pz-item" class="pz-in" data-f="item"><option value="">Elige el insumo</option>${LST.map(k => `<option value="${esc(k)}" ${f.item === k ? "selected" : ""}>${esc(k)} · disponible ${fmtN(disp(k))}</option>`).join("")}</select></label>
         <label class="campo"><span>Fecha</span><input type="date" id="pz-fecha" class="pz-in" data-f="fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
@@ -18306,7 +18308,7 @@ document.addEventListener("click", e => {
   else if (a === "pos-vercli") { POS.verCli = POS.verCli || {}; POS.verCli[id] = !POS.verCli[id]; renderPos(); }
   else if (a === "pos-del-no") { POS.del = ""; renderPos(); }
   else if (a === "pos-del-si") { ocupar(b, true, "Eliminando…"); const vd = POS.docs.find(x => x.id === id) || {}; conReintento(() => S.db.doc("pos_ventas/" + id).delete()).then(async () => {
-    if (vd.insDesc) { const iv = {}; for (const [k, v] of Object.entries(vd.insDesc)) iv[k] = -Number(v); try { await movInsAgua(iv, (posSes() || {}).nombre, "Venta eliminada en punto de venta", id); } catch (e) { console.warn("insumos", e); } }
+    if (vd.insDesc) { const iv = {}; for (const [k, v] of Object.entries(vd.insDesc)) iv[k] = -Number(v); try { await movInsAgua(iv, (posSes() || {}).nombre, "Venta eliminada en punto de venta", id, insLocDe(vd.localVenta)); } catch (e) { console.warn("insumos", e); } }
     if (vd.dispDesc) { const dv = {}; for (const i of vd.items || []) if (dspIds().includes(i.id)) dv[i.id] = (dv[i.id] || 0) + Number(i.cant); if (Object.keys(dv).length) { try { await movDsp(dv, "venta-pos-anula", (posSes() || {}).nombre, id); } catch (e) { console.warn("stock dispensadores", e); } } }
     POS.del = ""; POS.docs = POS.docs.filter(x => x.id !== id); toast("Venta eliminada."); renderPos(); }).catch(e => { toast(msgError(e)); ocupar(b, false); }); }
   else if (a === "pc-ver") { PCL.ver = PCL.ver === id ? "" : id; renderPC(); const c = PCL.docs.find(x => x.id === id); if (PCL.ver && c) pclCargarItems(c); }
@@ -21372,7 +21374,7 @@ const ADT_PORT = {
   cliente: { quick: [["bus", "Buscar productos", () => adtClic("cli-buscar")], ["agp", "Crear pedido", () => adtClic("cli-tab", { t: "nuevo" })]],
     conf: [["👤", "Mi perfil", () => adtClic("cli-tab", { t: "perf" })], ["🧾", "Mis pedidos", () => adtClic("cli-tab", { t: "mis" })], ["❤️", "Mis favoritos", () => adtClic("cli-favs")], ["🧺", "Grilla productos", () => adtClic("cli-grilla")]] },
   papas: { quick: [["pos", "Punto de venta", () => adtClic("papas-tab", { t: "pv" })], ["ped", "Pedidos diarios", () => adtClic("papas-tab", { t: "ped" })]],
-    conf: [["👤", "Mi perfil", () => adtClic("papas-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("papas-tab", { t: "prod" })], ["📦", "Inventario producción", () => adtClic("papas-tab", { t: "disp" })], ["🥔", "Inventario sacos", () => adtClic("papas-tab", { t: "stock" })]] },
+    conf: [["👤", "Mi perfil", () => adtClic("papas-tab", { t: "perfil" })], ["➕", "Ingresar producción", () => adtClic("papas-tab", { t: "prod" })], ["📦", "Stock disponible (producción)", () => adtClic("papas-tab", { t: "disp" })], ["🥔", "Inventario sacos", () => adtClic("papas-tab", { t: "stock" })]] },
   repartidor: { quick: [["ped", "Últimos pedidos", () => adtClic("rep-tab", { t: "ultimos" })], ["bus", "Buscar pedidos", () => adtClic("rep-tab", { t: "buscar" })]],
     conf: [["👤", "Mi perfil", () => { const p = document.querySelector(".bar-perfil"); if (p) p.click(); }], ["📥", "Por tomar", () => adtClic("rep-tab", { t: "tomar" })], ["🛵", "En camino", () => adtClic("rep-tab", { t: "mios" })], ["🗺️", "Modo ruta", () => adtClic("rep-tab", { t: "tdisp" })], ["🫙", "Bidones prestados", () => adtClic("rep-tab", { t: "bidpend" })]] },
   agua: { quick: [["pos", "Punto de venta", () => adtClic("agua-tab", { t: "pv" })], ["ped", "Pedidos diarios", () => adtClic("agua-tab", { t: "pdped" })]],
