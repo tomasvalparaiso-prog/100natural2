@@ -950,6 +950,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rev-t tr.dif td{background:#fff7ed;font-weight:700}.rev-mot{margin:4px 0;font-style:italic}.rev-acc{display:flex;gap:8px;flex-wrap:wrap}
 .rp-cambiar{border:0;background:none;padding:6px 2px;margin-top:2px;color:#64748b;font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;cursor:pointer}
 .not-pais-fil{margin-top:-4px}.not-pais-b[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
+.ins-secs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
+.ins-sec-b{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:.92rem;font-weight:800;color:#334155;cursor:pointer}
+.ins-sec-b small{font-size:.68rem;font-weight:700;color:#64748b}
+.ins-sec-b[aria-selected="true"]{background:#0f766e;border-color:#0f766e;color:#fff}.ins-sec-b[aria-selected="true"] small{color:#ccfbf1}
+.ins-sec-dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#f97316}
 .ainv-hist-b{width:100%;margin:16px 0 8px}
 .inv-sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
 .inv-sub-b{padding:12px 10px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:1rem;font-weight:800;color:#334155;cursor:pointer}
@@ -10042,7 +10047,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Consumo de insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Registrar consumo de insumo"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
 
 function introAgua() {
   return `
@@ -10099,6 +10104,9 @@ function refrescarAgua() {
 /* ---------- Local agua y Local papas · insumos ---------- */
 const INSUMOS = [["b20", "Bidones vacíos 20 lt"], ["b10", "Bidones vacíos 10 lt"], ["b5", "Botellón 5 lt"], ["b3", "Botella 3 lt"], ["v1", "Botella 1 lt"], ["c500", "Botella 500 cc"], ["dusb", "Dispensador USB"], ["dllave", "Dispensador sobremesa"], ["tapas", "Tapas"], ["sellos", "Sellos"], ["sal", "Sal"], ["rack", "Rack"], ["manillas", "Manillas"], ["cepillo", "Cepillo"], ["pistola", "Pistola de calor"], ["pechera", "Pechera de hule"], ["filtro1", "Filtro 1"], ["filtro2", "Filtro 2"], ["filtro3", "Filtro 3"]];
 /* Grupos para mostrar los insumos ordenados (línea en blanco entre grupos). */
+/* Local agua › Ingresar insumos: 5 botones, uno por sección. */
+const INS_SECS = [["Envases", 1], ["Dispensadores", 2], ["Insumos", 3], ["Filtros", 4], ["Otros", 5]];
+const insSec = () => INS_SECS.some(([g]) => g === INS.sec) ? INS.sec : "Envases";
 const INS_GRUPOS = [["Envases", ["b20", "b10", "b5", "b3", "v1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Insumos", ["tapas", "sellos", "sal"]], ["Otros", ["rack", "manillas", "cepillo", "pistola", "pechera"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]]];
 /* Local agua › Inventario y Consumo de insumos: ordenados por cómo se descuentan. */
 const INS_CLASES = [["Descuento automático (con cada pedido)", ["b20", "b10", "b5", "b3", "v1", "c500", "tapas", "sellos", "dusb", "dllave"]], ["Descuento manual (ingreso manual)", ["sal", "filtro1", "filtro2", "filtro3"]], ["Permanente (no descontar)", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
@@ -10188,7 +10196,7 @@ function aguaConsInsHTML(d, c) {
   const adm = S.portal === "admin" && S.ses.admin;
   return `<p class="lead-sm">Registra lo que se usa de los insumos de <b>descuento manual</b> (sal y filtros): se descuenta del <b>Stock disponible (insumos)</b>. Los de descuento automático se descuentan solos con cada pedido.</p>
     <section class="card pz-nueva">
-      <h2 class="h2">Consumo de insumos</h2>
+      <h2 class="h2">Registrar consumo de insumo</h2>
       <div class="pz-form">
         <label class="campo pz-nom"><span>Insumo</span><select id="aci-item"><option value="">Elige el insumo</option>${insOptsHTML(f.item, k => ` · disponible ${d === undefined ? "…" : esc(disp(k))}`, true)}</select></label>
         <label class="campo"><span>Fecha</span><input type="date" id="aci-fecha" value="${esc(f.fecha)}" max="${hoy()}"></label>
@@ -10281,7 +10289,8 @@ function insumosHTML() {
     ${hist}`;
   }
   return `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>${loc === "papas" ? "Inventario insumos" : "Stock disponible (insumos)"}</b>.`}</p>
-    ${INS_GRUPOS.map(([g, ks]) => `<h3 class="sec ins-g">${esc(g)}</h3><div class="pgrid ${loc === "papas" ? "col-papa" : "col-pur"} ins-grid">${ks.map(k => { const l = INS_NOM[k]; return contadorHTML("ins", k, INS_CAJA[k] ? `${l} (por caja de ${fmtN(INS_CAJA[k])})` : INS_PASO[k] ? `${l} (de ${fmtN(INS_PASO[k])} en ${fmtN(INS_PASO[k])})` : INS_UNI[k] ? `${l} (por ${INS_UNI[k][0]})` : l, `En stock: <b>${insTxt(k, c[k])}</b>`, INS.pend[k]); }).join("")}</div>`).join("")}
+    ${loc === "agua" ? `<div class="ins-secs" role="tablist" aria-label="Secciones">${INS_SECS.map(([g, n]) => `<button type="button" role="tab" class="ins-sec-b" data-act="ins-sec" data-g="${esc(g)}" aria-selected="${insSec() === g}"><small>Sección ${n}</small>${esc(g)}${(INS_GRUPOS.find(x => x[0] === g) || [, []])[1].some(k => Number(INS.pend[k]) > 0) ? ` <i class="ins-sec-dot" aria-label="con cantidades por ingresar"></i>` : ""}</button>`).join("")}</div>` : ""}
+    ${INS_GRUPOS.filter(([g]) => loc !== "agua" || g === insSec()).map(([g, ks]) => `<h3 class="sec ins-g">${esc(g)}</h3><div class="pgrid ${loc === "papas" ? "col-papa" : "col-pur"} ins-grid">${ks.map(k => { const l = INS_NOM[k]; return contadorHTML("ins", k, INS_CAJA[k] ? `${l} (por caja de ${fmtN(INS_CAJA[k])})` : INS_PASO[k] ? `${l} (de ${fmtN(INS_PASO[k])} en ${fmtN(INS_PASO[k])})` : INS_UNI[k] ? `${l} (por ${INS_UNI[k][0]})` : l, `En stock: <b>${insTxt(k, c[k])}</b>`, INS.pend[k]); }).join("")}</div>`).join("")}
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="ins-nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(INSM.nota)}</textarea></label>
     <p class="err" id="ins-err" role="alert"></p>
     <div class="confirm-bar" id="ins-bar"></div>`;
@@ -18380,6 +18389,7 @@ document.addEventListener("click", e => {
   else if (a === "ult-hoy") { ULT.ref = hoy(); if (ULT.per === "todo") ULT.per = "dia"; ULT.n = 50; repRefrescar(); }
   else if (a === "ult-todo") { ULT.per = "todo"; ULT.n = 50; repRefrescar(); }
   else if (a === "invad-fam") { INVAD.fam = b.dataset.g; renderInvAd(true); }
+  else if (a === "ins-sec") { INS.sec = b.dataset.g; renderAguaPanel(); }
   else if (a === "ainv-hist") { INSM.verHist = !INSM.verHist; renderAguaPanel(); }
   else if (a === "invad-sub") { INVAD.sub = INVAD.sub || {}; INVAD.sub[INVAD.fam === "agua" ? "agua" : "papa"] = b.dataset.g; renderInvAd(true); }
   else if (a === "invaj") { INVAD.aj = INVAD.aj === b.dataset.id ? "" : b.dataset.id; INVAD.f = { modo: "ing", cant: "", mot: "" }; INVAD.del = ""; renderInvAd(true); setTimeout(() => { const i = $("#invaj-cant"); if (i) i.focus(); }, 60); }
