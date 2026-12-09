@@ -10054,7 +10054,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["capt", "Captación de clientes"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]];
+const TABS_AGUA = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"], ["capt", "Captación de clientes"]]; /* «Captación de clientes» al final: queda al lado de Perfil */
 
 function introAgua() {
   return `
@@ -11356,7 +11356,7 @@ const KG_SACO = 25;
 const PROVEEDORES = ["Sra Josefina", "Angelo"];
 /* Local papas: secciones que van en la barra inferior (no en la página de inicio). */
 const PA_BARRA = ["ped", "prod", "ing"];
-const TABS_PAPAS = [["pv", "Punto de venta"], ["capt", "Captación de clientes"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"]];
+const TABS_PAPAS = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"], ["capt", "Captación de clientes"]]; /* «Captación de clientes» al final: queda al lado de Perfil */
 const PP = { merma: [], cargadoM: false, mForm: { sacos: "", tipo: "grande", motivo: "Podrida", nota: "", fecha: "" }, tab: "ped", pend: {}, fecha: hoy(), prov: "", bq: 0, bfecha: hoy(), prod: [], bodega: [], cargadoP: false, cargadoB: false, subs: false, gStock: "dia", gPrv: "dia", prvSel: PROVEEDORES[0], guardando: false, gHist: "dia", histUsr: "", confDel: null, pagos: {}, cargadoPag: false, pagosSem: {}, cargadoPS: false, semRef: lunesDe(hoy()) };
 CORTES.forEach(([k]) => { PP.pend[k] = 0; });
 /* Sacos de pedidos a proveedores ya entregados (Proveedores) que no vienen de Ingresar sacos: también suman al inventario. */
@@ -11883,6 +11883,15 @@ document.addEventListener("click", e => {
 }, true);
 /* Barra inferior: el botón Inicio siempre al centro (mismo ancho a cada lado). */
 function barraCentro() {
+  /* «Salir» siempre es el último botón de cada grilla de inicio. */
+  document.querySelectorAll("#view .tabs.ini, #view .pv-main-tabs, #view .local-switch, #view .cli-pag").forEach(g => {
+    const sa = g.querySelector(':scope > [data-act="salir"], :scope > .bi-salir'); if (!sa) return;
+    let dest = g; if (g.classList.contains("cli-pag")) { const pg = [...g.parentElement.querySelectorAll(":scope > .cli-pag")]; dest = pg[pg.length - 1] || g; }
+    if (dest.lastElementChild === sa) return;
+    const os = sa.previousElementSibling && sa.previousElementSibling.classList.contains("tab-oscuro") ? sa.previousElementSibling : null; /* «Modo oscuro» va pegado antes de Salir */
+    if (os) dest.append(os, sa); else dest.append(sa);
+    if (g.classList.contains("pagx-on")) { delete g.dataset.pgf; setTimeout(() => { try { pagxAplicar(); } catch (_) {} }, 0); }
+  });
   /* Administrador › Local papas / Local agua / Repartidores / Proveedores: el primer botón de Inicio muestra el nombre de la página. */
   if (S.portal === "admin" && typeof AD !== "undefined") {
     const NOM = { papas: "Local papas", agua: "Local agua", rep: "Repartidores", prov: "Proveedores" };
