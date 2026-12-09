@@ -11853,10 +11853,14 @@ document.addEventListener("click", e => {
   if (b.dataset.act === "nav-volver") {
     e.preventDefault(); e.stopPropagation();
     const h = NAVH[S.portal] || []; if (h.length < 2) return;
-    h.pop(); const prev = h[h.length - 1];
-    Object.keys(COLAP).forEach(x => { if (x.startsWith(S.portal + ":")) delete COLAP[x]; });
+    h.pop();
+    /* Si el botón anterior ya no está en la página (p. ej. una pestaña interna de una sección cerrada), se sigue retrocediendo. */
+    let prev = h[h.length - 1], el = document.querySelector(prev.sel) || document.querySelector(prev.key);
+    while (!el && h.length > 1 && prev.key !== "inicio") { h.pop(); prev = h[h.length - 1]; el = document.querySelector(prev.sel) || document.querySelector(prev.key); }
+    /* Pestañas internas de una sección (Punto de venta › Pedidos, etc.): la grilla de inicio sigue cerrada. */
+    const interna = el && el.closest("#agua-panel, #papas-panel, #pos-panel, .pos-agua, #rep-panel, #pv-panel");
+    if (!interna) Object.keys(COLAP).forEach(x => { if (x.startsWith(S.portal + ":")) delete COLAP[x]; });
     const mL = /^\[data-act="ad-local"\]\[data-l="([^"]+)"\]$/.exec(prev.key); ADSUB_INI = mL ? mL[1] : null;
-    const el = document.querySelector(prev.sel) || document.querySelector(prev.key);
     if (el) el.click(); colapAplicar(); navVolverPintar(); return;
   }
   if (!NAV_INICIO[S.portal]) return;
