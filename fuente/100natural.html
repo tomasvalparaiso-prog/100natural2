@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><script>/* Foto de bienvenida al instante: se muestra antes de que cargue el resto de la página. */try{var _st=matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches||navigator.standalone===true,_nv=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0]||{}).type;if(_st&&!(sessionStorage.getItem("pya.dentro")&&_nv==="reload")){var _p=JSON.parse(localStorage.getItem("pya.fotoPre")||"null");if(_p&&_p.u&&/^https:\/\/images\.pexels\.com\//.test(_p.u)){document.write('<div id="foto-pre" style="position:fixed;inset:0;z-index:200005;background:#0b1a10;overflow:hidden;pointer-events:none"><div style="position:absolute;inset:0;background:#0b1a10 url(\''+_p.u.replace(/['"\\()]/g,"")+'\') center/cover no-repeat;'+String(_p.mv||"").replace(/[^-\w:;%. ]/g,"")+';scale:var(--m0,1.08);translate:var(--mx0,0) var(--my0,0)"></div></div>');}}}catch(e){}</script>
 <title>100% Natural</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3378,10 +3378,12 @@ function splashMostrar(soloFoto, demo, forzar) {
   const el = document.createElement("div"); el.id = "splash"; el.className = "splash spv-" + v; el.setAttribute("aria-hidden", "true");
   /* Foto real de un paisaje al azar (Pexels, uso libre). La de esta vez quedó precargada la vez anterior; se precarga la próxima. */
   /* La foto de bienvenida sale al abrir la app y al volver después de 10 minutos fuera (ver FOTO_VOLVER_MS). */
+  let pre = null; try { pre = JSON.parse(localStorage.getItem("pya.fotoPre") || "null"); } catch (_) {}
   const fotoId = forzar || (!demo && typeof instEsApp === "function" && instEsApp() ? paisajeSig() : 0);
+  const mvF = pre && fotoId && String(pre.id) === String(fotoId) && pre.mv ? pre.mv : natMov();
   if (fotoId && !forzar) try { localStorage.setItem("pya.fotoEn", String(Date.now())); } catch (_) {}
   if (!demo && soloFoto && !fotoId) return; /* sin foto (abierta en el navegador) no hay pantalla de bienvenida */
-  const foto = fotoId ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(fotoId)}');${natMov()}"><button type="button" class="spl-son" hidden>🔊 Toca para escuchar</button></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
+  const foto = fotoId ? `<div class="spl-foto" style="background-image:url('${paisajeUrl(fotoId)}');${mvF}"><button type="button" class="spl-son" hidden>🔊 Toca para escuchar</button></div>` : ""; /* Abierta desde el acceso directo: primero la imagen de inicio a pantalla completa */
   let T = 3200;
   if (v === "hola") {
     const h = new Date().getHours(), saludo = h < 5 || h >= 20 ? "Buenas noches" : h < 12 ? "Buenos días" : "Buenas tardes";
@@ -3432,6 +3434,7 @@ function splashMostrar(soloFoto, demo, forzar) {
   if (foto) { el.classList.add("con-foto"); T += 10000; setTimeout(() => el.classList.remove("con-foto"), 10000); } /* la foto se queda 10 s y recién después parte la animación */
   if (foto && soloFoto) { el.classList.add("solo-foto"); T = 10000; } /* sin la animación «hola»: al terminar la foto se cierra */
   document.body.appendChild(el);
+  { const fp = document.getElementById("foto-pre"); if (fp) setTimeout(() => fp.remove(), foto ? 250 : 0); }
   /* Logo centrado en el espacio entre el borde de arriba y la palabra «hola» */
   { const lg = el.querySelector(".spl-logo"), hs = el.querySelector(".spl-hola"); if (lg && hs) { const ub = () => { const t = hs.getBoundingClientRect().top, h = lg.offsetHeight || 156; lg.style.top = Math.max(8, Math.round(t / 2 - h / 2)) + "px"; }; ub(); requestAnimationFrame(ub); } }
   if (demo) return T;
@@ -3557,9 +3560,13 @@ function paisajeSig() {
   /* Una foto propia recién agregada entra a la ronda actual. */
   try { const vistas = JSON.parse(localStorage.getItem("pya.fotoMiVista") || "[]"); for (const m of TODAS.filter(x => typeof x === "string" && !vistas.includes(x) && !cola.includes(x))) cola.unshift(m); localStorage.setItem("pya.fotoMiVista", JSON.stringify(TODAS.filter(x => typeof x === "string"))); } catch (_) {}
   if (!cola.length) { cola = TODAS.slice(); for (let k = cola.length - 1; k > 0; k--) { const m = Math.floor(Math.random() * (k + 1)); [cola[k], cola[m]] = [cola[m], cola[k]]; } if (String(cola[0]) === String(ult) && cola.length > 1) [cola[0], cola[1]] = [cola[1], cola[0]]; }
+  /* La foto que ya se mostró al abrir (anotada la vez anterior) sale primero, para que no cambie. */
+  try { const p = JSON.parse(localStorage.getItem("pya.fotoPre") || "null"); if (p) { const k = cola.findIndex(x => String(x) === String(p.id)); if (k > 0) cola.unshift(cola.splice(k, 1)[0]); } } catch (_) {}
   const id = cola.shift();
   try { localStorage.setItem("pya.fotoCola", JSON.stringify(cola)); localStorage.setItem("pya.fotoUlt", String(id)); } catch (_) {}
   const sig = cola[0]; if (sig) setTimeout(() => { const im = new Image(); im.src = paisajeUrl(sig); }, 6000);
+  /* La próxima foto (y su movimiento) queda anotada para mostrarla apenas se abra la app, antes de que cargue todo. */
+  try { if (sig && !(typeof sig === "string")) localStorage.setItem("pya.fotoPre", JSON.stringify({ id: sig, u: paisajeUrlPx(sig), mv: natMov() })); else localStorage.removeItem("pya.fotoPre"); } catch (_) {}
   return id;
 }
 /* Tipo de usuario en la pantalla de bloqueo (cliente: según su tipo, Local comercial o Particular). */
@@ -4058,7 +4065,7 @@ function renderView() {
   const ses = S.ses[k];
   /* Al actualizar la página estando dentro de la app: solo se recarga la página, sin foto ni pantalla de bloqueo. */
   if (!LOCK.hecho) { let recarga = false; try { recarga = sessionStorage.getItem("pya.dentro") === "1" && ((performance.getEntriesByType("navigation")[0] || {}).type === "reload"); } catch (_) {} if (recarga) LOCK.hecho = true; }
-  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(true); } /* por ahora solo la foto, sin la animación de bienvenida */ }
+  if (!LOCK.hecho) { LOCK.hecho = true; if (LOCK_PORT.includes(k) && !(LOCK_AVISO && ses && !pinTiene())) { lockMostrar(); splashMostrar(true); } setTimeout(() => { const fp = document.getElementById("foto-pre"); if (fp && !document.getElementById("splash")) fp.remove(); }, 300); /* por ahora solo la foto, sin la animación de bienvenida */ }
   if (!ses) v.innerHTML = vistaAuth(k);
   else v.innerHTML = k === "cliente" ? vistaCliente() : k === "repartidor" ? vistaRep() : k === "agua" ? vistaAgua() : k === "papas" ? vistaPapas() : k === "prov" ? vistaProv() : k === "pos" ? vistaPos() : k === "utfsm" ? vistaUtfsm() : vistaAdmin();
   if (k === "pos" && ses) { asegurarAdmin(); renderPos(); }
@@ -14610,10 +14617,9 @@ function vistaPos() {
 function renderPos() {
   const el = $("#pos-panel"); if (!el) return;
   const a = document.activeElement, fid = a && el.contains(a) && a.id ? a.id : "", pos = fid && a.selectionStart != null ? a.selectionStart : null;
-  if (POS.xl === undefined) { try { POS.xl = localStorage.getItem("pya.posXL") === "1"; } catch (_) { POS.xl = false; } }
-  el.classList.toggle("pos-grande", !!POS.xl); document.body.classList.toggle("pos-xl", !!POS.xl);
-  { let bar = el.previousElementSibling; if (!bar || !bar.classList.contains("pos-xl-bar")) { bar = document.createElement("div"); bar.className = "pos-xl-bar"; el.parentNode.insertBefore(bar, el); }
-    bar.innerHTML = `<button type="button" class="btn ${POS.xl ? "primario" : "suave"} pos-xl-btn" data-act="pos-xl" aria-pressed="${!!POS.xl}">${POS.xl ? "🔎 Tamaño normal" : "🔍 Aumentar tamaño"}</button>`; }
+  /* Sin botón «Aumentar tamaño»: el punto de venta siempre en tamaño normal. */
+  POS.xl = false; el.classList.remove("pos-grande"); document.body.classList.remove("pos-xl");
+  { const bar = el.previousElementSibling; if (bar && bar.classList.contains("pos-xl-bar")) bar.remove(); }
   posTabNorm();
   el.innerHTML = POS.tab === "pcli" ? posCliSubHTML() : POS.tab === "cons" ? posConsHTML() : POS.tab === "inv" ? posInvHTML() : POS.tab === "insumos" ? posInsHTML() : POS.tab === "capt" ? posCaptHTML() : POS.tab === "captados" ? posCaptadosHTML() : POS.tab === "ventas" ? posVentasHTML() : posVenderHTML();
   if (POS.tab === "vender") posResumen();
