@@ -1348,7 +1348,7 @@ body.cli-part .tabs.rep-tabs.cli-tabs{overflow-x:hidden!important}
 .ini-row{display:flex;gap:8px;margin:0 0 10px;align-items:stretch}.ini-row[hidden]{display:none!important}.ini-row>.ini-tit{flex:1 1 auto;margin:0!important;min-width:0}
 body[data-perfil="1"] .ini-row{display:none!important}
 .nav-volver{display:flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;min-width:104px;min-height:58px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
-.nav-volver[hidden]{display:none!important}.nav-volver .rep-ti{display:grid;place-items:center;color:#2563eb}.nav-volver svg{width:22px;height:22px}
+.nav-volver[hidden]{display:none!important}.bar-volver.bar-volver{display:none!important}body[data-barsec="1"] .bar-volver.bar-volver:not([hidden]){display:inline-flex!important;position:fixed;z-index:1001;top:calc(env(safe-area-inset-top,0px) + 80px);left:12px;min-width:0;min-height:46px;margin:0;padding:0 18px 0 10px;border-radius:999px;gap:4px;color:#2563eb;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px -6px rgba(15,23,42,.45)}body.lock-on .bar-volver,body[data-portal="admin"] .bar-volver,body[data-perfil="1"] .bar-volver{display:none!important}body[data-barsec="1"] .bar-volver span{color:var(--ink)}.nav-volver .rep-ti{display:grid;place-items:center;color:#2563eb}.nav-volver svg{width:22px;height:22px}
 .tabs.cv-uno.cv-uno.cv-uno>.cv-volver{display:flex!important}
 .local-switch.ls-uno.ls-uno.ls-uno>.ls-volver{display:flex!important;min-width:0;gap:10px}
 #cli-sec-tit .ini-row{margin:0 0 10px}
@@ -2724,12 +2724,12 @@ function bidPrestados() {
 function bidVaciosInvHTML(c) {
   const pr = bidPrestados(), en = t => Number(c[VAC_INS[t]]) || 0;
   return `<h3 class="sec">Bidones vacíos</h3>
-    <p class="muted-s">Al entregar un pedido de agua, cada bidón vacío devuelto entra al stock. Los que no se devuelven quedan como <b>prestados</b> al cliente que los debe.</p>
+    
     <div class="tbl-wrap"><table class="tbl inv-tbl ppd-tbl"><thead><tr><th>Bidón</th><th class="r">En stock</th><th class="r">Prestados</th><th class="r">Total</th><th class="r">Eliminados</th></tr></thead><tbody>
       ${TAM_BIDON.map(t => `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(en(t) + pr[t])}</td><td class="r">${fmtN(Number(c["be" + t]) || 0)}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="muted-s">Los bidones dados de baja en <b>Bidones eliminados</b> salen del stock y se cuentan aparte.</p>
-    <p class="muted-s">Los clientes que deben bidones están en <b>Bidones prestados</b>.</p>`;
+    
+    `;
 }
 function bidPendHTML() {
   subBD(); asegurarAdmin();
@@ -10063,7 +10063,7 @@ function vistaAgua() {
   const tabs = tabsAguaUsu();
   if (AG.tab !== "perfil" && !tabs.some(([k]) => k === AG.tab)) AG.tab = tabs[0][0];
   const pv = tabs.find(([k]) => k === "pv"); /* Punto de venta, Modo carrusel, Modo oscuro y Salir van en la barra de abajo. */
-  return `${conPerfil(tabsProd("agua-tab", tabs, AG.tab), "agua-tab", "agua", AG.tab).replace('class="tabs rep-tabs ico-tabs"', 'class="tabs rep-tabs ico-tabs ag-main-tabs"').replace(/<\/div>$/, `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button></div>`)}<nav class="ad-barra ag-barra" data-main=".ag-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.agua)}${[["agregar", "Ingresar producción"], ["pdped", "Pedidos diarios"], ["stock", "Inventario producción"]].filter(([k]) => tabs.some(([t]) => t === k)).map(([k, l]) => `<button role="tab" data-act="agua-tab" data-t="${k}" aria-selected="${AG.tab === k}"><span class="rep-ti" aria-hidden="true">${TI[(TAB_ICO["agua-tab"] || {})[k]] || TI.lista}</span><span class="rep-tt">${l}</span></button>`).join("")}${salirTabBtn("agua").replace('data-k="agua"', 'data-k="agua" data-sin-oscuro="1"')}</nav><div id="agua-panel"></div>`;
+  return `${conPerfil(tabsProd("agua-tab", tabs, AG.tab), "agua-tab", "agua", AG.tab).replace('class="tabs rep-tabs ico-tabs"', 'class="tabs rep-tabs ico-tabs ag-main-tabs"').replace(/<\/div>$/, `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button></div>`)}<nav class="ad-barra ag-barra" data-main=".ag-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.agua)}${[["agregar", "Ingresar producción"], ["pdped", "Pedidos diarios"], ["stock", "Stock disponible"]].filter(([k]) => tabs.some(([t]) => t === k)).map(([k, l]) => `<button role="tab" data-act="agua-tab" data-t="${k}" aria-selected="${AG.tab === k}"><span class="rep-ti" aria-hidden="true">${TI[(TAB_ICO["agua-tab"] || {})[k]] || TI.lista}</span><span class="rep-tt">${l}</span></button>`).join("")}${salirTabBtn("agua").replace('data-k="agua"', 'data-k="agua" data-sin-oscuro="1"')}</nav><div id="agua-panel"></div>`;
 }
 function asegurarAgua() {
   if (AG.subs || !S.db) return;
@@ -10185,7 +10185,7 @@ const aciUni = k => INS_CAJA[k] ? "cajas" : INS_UNI[k] ? INS_UNI[k][1] : "unidad
 /* Consumo de insumos de Local agua, total por insumo y ordenado igual que el Inventario insumos. */
 function aguaConsResHTML(movs) {
   const sum = {}; for (const x of movs) for (const [k, v] of Object.entries(x.items || {})) sum[k] = (sum[k] || 0) + Math.abs(Number(v) || 0);
-  return `<h3 class="sec">Consumido por insumo</h3>${INS_CLASES.filter(([g]) => /^Descuento manual/.test(g)).map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl inv-tbl insc-tbl"><thead><tr><th>Insumo</th><th class="num">Consumido</th></tr></thead><tbody>${ks.map(k => `<tr class="${sum[k] ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num">${sum[k] ? `<b>−${insTxt(k, sum[k])}</b>` : `<span class="muted">0</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("")}<p class="muted-s">Aquí solo se registran los insumos de descuento manual. Los de descuento automático se descuentan solos con cada pedido y los permanentes no se descuentan.</p>`;
+  return `<h3 class="sec">Consumido por insumo</h3>${INS_CLASES.filter(([g]) => /^Descuento manual/.test(g)).map(([g, ks]) => `<h4 class="ins-clase">${esc(g)}</h4><div class="tbl-wrap"><table class="tbl inv-tbl insc-tbl"><thead><tr><th>Insumo</th><th class="num">Consumido</th></tr></thead><tbody>${ks.map(k => `<tr class="${sum[k] ? "" : "pz-cero"}"><td>${esc(INS_NOM[k] || k)}</td><td class="num">${sum[k] ? `<b>−${insTxt(k, sum[k])}</b>` : `<span class="muted">0</span>`}</td></tr>`).join("")}</tbody></table></div>`).join("")}`;
 }
 function aguaConsInsHTML(d, c) {
   const f = ACI, disp = k => insTxt(k, c[k]);
@@ -10194,7 +10194,7 @@ function aguaConsInsHTML(d, c) {
   if (ACI.item && !INS_MANUAL.includes(ACI.item)) ACI.item = "";
   const L = insMovs("agua").filter(x => x.tipo === "sal" && Object.keys(x.items || {}).some(k => INS_MANUAL.includes(k)) && (!INSM.filtro || Object.keys(x.items || {}).includes(INSM.filtro)));
   const adm = S.portal === "admin" && S.ses.admin;
-  return `<p class="lead-sm">Registra lo que se usa de los insumos de <b>descuento manual</b> (sal y filtros): se descuenta del <b>Stock disponible (insumos)</b>. Los de descuento automático se descuentan solos con cada pedido.</p>
+  return `
     <section class="card pz-nueva">
       <h2 class="h2">Descontar insumos</h2>
       <div class="pz-form">
@@ -10280,15 +10280,15 @@ function insumosHTML() {
     ${tipo === "sal" ? insConsResHTML(lista, sum, todo) : Object.keys(sum).length ? `<p class="muted insm-sum">Ingresado: ${INSUMOS.filter(([k]) => sum[k]).map(([k]) => insItTxt(k, sum[k])).join(" · ")}</p>` : ""}
     <h3 class="sec">${tipo === "ing" ? "Historial de ingresos" : "Historial de consumos"} <small>${fmtN(lista.length)}</small></h3>
     <ul class="log">${d === undefined || !INSM.cargado ? `<li class="vacio-li">Cargando…</li>` : lista.length ? lista.slice(0, 200).map(x => `<li><time>${esc(cuandoISO(x.t))}</time><div><p class="who">${Object.entries(x.items || {}).map(([k, v]) => `${tipo === "ing" ? "+" : "−"}${insItTxt(k, v)}`).join(" · ")}</p><p class="what">${tipo === "ing" ? "Ingresó" : "Registró"} ${esc(x.nombre || "")}</p>${x.motivo ? `<p class="ped-nota">📝 ${esc(x.motivo)}</p>` : ""}</div></li>`).join("") : `<li class="vacio-li">${tipo === "ing" ? "Aún no hay ingresos" : "Aún no hay consumos"}${todo ? "" : " en este período"}.</li>`}</ul>`;
-    if (t === "ainv") return `<p class="lead-sm">Stock actual de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo consumido se descuenta y queda en <b>Consumo de insumos</b>.</p>
+    if (t === "ainv") return `${loc === "agua" ? "" : `<p class="lead-sm">Stock actual de cada insumo y todo lo ingresado desde <b>Ingresar insumos</b>. Lo consumido se descuenta y queda en <b>Consumo de insumos</b>.</p>`}
     <h3 class="sec">Stock disponible <small>${fmtN(tot)} ${tot === 1 ? "unidad" : "unidades"}${c.sal ? " + sal" : ""}${c.tapas ? " + tapas" : ""}</small></h3>
     ${tabla}
     ${loc === "agua" ? bidVaciosInvHTML(c) : ""}
     ${loc === "agua" ? `<button type="button" class="btn suave grande ainv-hist-b" data-act="ainv-hist" aria-expanded="${!!INSM.verHist}">${INSM.verHist ? "▲ Esconder historial de ingresos" : "📜 Ver historial de ingresos"}</button>${INSM.verHist ? hist : ""}` : hist}`;
-    return `<p class="lead-sm">Registro de todo lo que sale del inventario de Local agua: ventas y pedidos del punto de venta con dispensadores, mantenciones de la osmosis inversa (filtros y sal), ajustes del Inventario general y otros consumos.</p>
+    return `
     ${hist}`;
   }
-  return `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.`}</p>
+  return `${loc === "agua" ? "" : `<p class="lead-sm">${enAd ? `Ingresa los insumos que llegan. Se suman al stock de insumos de Local agua y quedan en <b>Inventario general</b> de Administrador y en Local agua › <b>Stock disponible (insumos)</b>.` : `Registra los insumos que llegan a ${loc === "papas" ? "Local papas" : "Local agua"}. Cada ingreso queda guardado en <b>Stock disponible (insumos)</b>.`}</p>`}
     ${loc === "agua" ? `<div class="ins-secs" role="tablist" aria-label="Secciones">${INS_SECS.map(([g, n]) => `<button type="button" role="tab" class="ins-sec-b" data-act="ins-sec" data-g="${esc(g)}" aria-selected="${insSec() === g}"><small>Sección ${n}</small>${esc(g)}${(INS_GRUPOS.find(x => x[0] === g) || [, []])[1].some(k => Number(INS.pend[k]) > 0) ? ` <i class="ins-sec-dot" aria-label="con cantidades por ingresar"></i>` : ""}</button>`).join("")}</div>` : ""}
     ${INS_GRUPOS.filter(([g]) => loc !== "agua" || g === insSec()).map(([g, ks]) => `<h3 class="sec ins-g">${esc(g)}</h3><div class="pgrid ${loc === "papas" ? "col-papa" : "col-pur"} ins-grid">${ks.map(k => { const l = INS_NOM[k]; return contadorHTML("ins", k, INS_CAJA[k] ? `${l} (por caja de ${fmtN(INS_CAJA[k])})` : INS_PASO[k] ? `${l} (de ${fmtN(INS_PASO[k])} en ${fmtN(INS_PASO[k])})` : INS_UNI[k] ? `${l} (por ${INS_UNI[k][0]})` : l, `En stock: <b>${insTxt(k, c[k])}</b>`, INS.pend[k]); }).join("")}</div>`).join("")}
     <label class="campo full ag-nota"><span>Nota <em>opcional</em></span><textarea id="ins-nota" rows="2" maxlength="200" placeholder="Ej.: llegó el pedido del proveedor">${esc(INSM.nota)}</textarea></label>
@@ -10612,7 +10612,7 @@ function aguaAgregarHTML() {
   return `<div class="tipo-switch" role="radiogroup" aria-label="Tipo de agua producida">
       ${Object.entries(AGUA_TIPOS).map(([k, l]) => `<button type="button" role="radio" class="tipo-btn t-${k}" data-act="agua-tipo" data-t="${k}" aria-checked="${AG.tipo === k}">${ICO.agua}${l}</button>`).join("")}
     </div>
-    <p class="lead-sm">Elige el tipo de agua, cuenta lo que se produjo y toca <b>Confirmar ingreso</b>. Se suma al <b>Stock disponible (producción)</b> y al pago de producción. Cada bidón de 20 o 10 lt descuenta 1 bidón vacío, 1 tapa y 1 sello de Inventario insumos. El <b>Inventario producción</b> de cada producto es lo ingresado menos el consumo producción (ventas y pedidos).</p>
+    
     ${S.portal === "admin" && S.ses.admin ? `<div class="prod-top"><label class="campo"><span>Fecha de producción</span><input type="date" id="ag-fecha" value="${esc(AG.fechaProd || hoy())}" max="${hoy()}">${(AG.fechaProd || hoy()) !== hoy() ? `<small class="pos-vf-nota otra">⚠️ Se registrará el ${esc(fmtFecha(AG.fechaProd, true))}</small>` : `<small class="pos-vf-nota">Hoy</small>`}</label></div>` : ""}
     <div class="pgrid ${AG.tipo === "alcalina" ? "col-alc" : "col-pur"}">
       ${AGUA_PRODS.map(p => contadorHTML("agua", p.id, p.nombre, `Stock disponible: <b id="ag-st-${p.id}">${agDispTxt(dm, p.id)}</b>${VACIOS.includes(p.id) ? `<br><span class="ag-vac">🫙 Vacíos para rellenar: <b id="ag-vac-${p.id}">${vacDispTxt(p.id)}</b></span>` : ""}`, AG.pend[p.id])).join("")}
@@ -10798,7 +10798,7 @@ function aguaBelimHTML() {
   const lista = BEL.docs.slice().sort((a, b) => (b.en || 0) - (a.en || 0)), n = BEL.q[20] + BEL.q[10];
   const step = t => `<div class="bel-card"><div><b>Bidón ${t} lt</b><small>En stock: ${d === undefined ? "…" : fmtN(Number(c["b" + t]) || 0)} · eliminados: ${d === undefined ? "…" : fmtN(Number(c["be" + t]) || 0)}</small></div>
       <div class="ctrl"><button type="button" class="c-menos" data-act="bel-q" data-t="${t}" data-d="-1" aria-label="Quitar uno" ${BEL.q[t] > 0 ? "" : "disabled"}>−</button><input class="bel-in" data-t="${t}" inputmode="numeric" autocomplete="off" value="${BEL.q[t]}" aria-label="Bidones de ${t} lt eliminados"><button type="button" class="c-mas" data-act="bel-q" data-t="${t}" data-d="1" aria-label="Agregar uno">+</button></div></div>`;
-  return `<p class="lead-sm">Registra los bidones vacíos que se dan de baja (rotos, sucios o en mal estado). Se descuentan del stock de <b>bidones vacíos</b> y quedan en el inventario como <b>bidones eliminados</b>.</p>
+  return `
     <div class="bel-res"><div><small>Eliminados 20 lt</small><b>${d === undefined ? "…" : fmtN(Number(c.be20) || 0)}</b></div><div><small>Eliminados 10 lt</small><b>${d === undefined ? "…" : fmtN(Number(c.be10) || 0)}</b></div><div><small>Vacíos disponibles</small><b>${d === undefined ? "…" : fmtN((Number(c.b20) || 0) + (Number(c.b10) || 0))}</b></div></div>
     <div class="bel-grid">${step(20)}${step(10)}</div>
     <div class="pg-2"><label class="campo"><span>Fecha</span><input type="date" id="bel-fecha" value="${esc(BEL.fecha)}" max="${hoy()}"></label><label class="campo"><span>Motivo <em>opcional</em></span><input id="bel-nota" maxlength="120" value="${esc(BEL.nota)}" placeholder="Ej.: rotos, con mal olor"></label></div>
@@ -10951,7 +10951,7 @@ function aguaPagoCaptHTML() {
       <details class="pcap-det" ${CAPT.abiertos && CAPT.abiertos[g.k] ? "open" : ""} data-k="${esc(g.k)}"><summary>Ver clientes</summary><ul class="insc-desg pcap-lista">${g.docs.map(d => `<li><b>${esc(d.nombre || "Sin nombre")}</b><span>${esc(pzFY(d.fecha))}${d.celular ? " · " + esc(d.celular) : ""} · ${clp(PAGO_CAPT)}${pag(d) ? " · ✓ pagado" : ""}</span>${adm ? (CAPT.delP === d.id ? `<div class="acciones pcap-del"><span class="estado-txt">¿Eliminar a ${esc(d.nombre || "este cliente")}? Se descuentan ${clp(PAGO_CAPT)}.</span><button type="button" class="btn chico peligro" data-act="pcap-del-si" data-id="${esc(d.id)}">Sí, eliminar</button><button type="button" class="btn chico suave" data-act="pcap-del-no">No</button></div>` : `<button type="button" class="btn chico suave pcap-del-btn" data-act="pcap-del" data-id="${esc(d.id)}" data-k="${esc(g.k)}">🗑️ Eliminar</button>`) : ""}</li>`).join("")}</ul></details>
     </section>`;
   };
-  return `<p class="lead-sm">Se pagan <b>${clp(PAGO_CAPT)}</b> por cada cliente guardado en <b>Punto de venta › Captación de clientes</b>. Los clientes captados desde la pestaña UTFSM no suman pago.</p>
+  return `
     ${segHTML("pcap-per", todo ? "" : per)}
     <div class="fecha-nav prod-nav"><button class="btn suave ico-btn" data-act="pcap-mover" data-d="-1" aria-label="Período anterior" ${todo ? "disabled" : ""}>‹</button><input type="date" id="pcap-fecha" value="${AG.pcRef}" aria-label="Fecha"><button class="btn suave ico-btn" data-act="pcap-mover" data-d="1" aria-label="Período siguiente" ${todo ? "disabled" : ""}>›</button><button class="btn suave" data-act="pcap-hoy">Hoy</button><button class="btn suave" data-act="pcap-todo" aria-pressed="${todo}">Todos</button></div>
     <p class="rango-lbl">${todo ? "Todas las captaciones" : esc(etiquetaPeriodo(per, rg[0], rg[1]))}</p>
@@ -10989,7 +10989,7 @@ function aguaProdDiaHTML() {
   let U = 0, Lt = 0;
   const filas = AGUA_PRODS.map(p => { const a = tot.purificada[p.id], b = tot.alcalina[p.id]; U += a + b; Lt += (a + b) * p.litros; return `<tr class="${a + b ? "" : "pz-cero"}"><td>${esc(p.nombre)}</td><td class="r">${fmtN(a)}</td><td class="r">${fmtN(b)}</td><td class="r"><b>${fmtN(a + b)}</b></td></tr>`; }).join("");
   const cargando = !AG.prodAll;
-  return `<p class="lead-sm">Producción ingresada en <b>Ingresar producción</b>, organizada por día, semana, mes o año.</p>
+  return `
     ${segHTML("pda-per", todo ? "" : per)}
     <div class="fecha-nav prod-nav"><button class="btn suave ico-btn" data-act="pda-mover" data-d="-1" aria-label="Período anterior" ${todo ? "disabled" : ""}>‹</button><input type="date" id="pda-fecha" value="${AG.pdRef}" aria-label="Fecha"><button class="btn suave ico-btn" data-act="pda-mover" data-d="1" aria-label="Período siguiente" ${todo ? "disabled" : ""}>›</button><button class="btn suave" data-act="pda-hoy">Hoy</button><button class="btn suave" data-act="pda-todo" aria-pressed="${todo}">Todos</button></div>
     <p class="rango-lbl">${todo ? "Toda la producción" : esc(etiquetaPeriodo(per, rg[0], rg[1]))}</p>
@@ -11011,7 +11011,7 @@ function stockDispAguaHTML() {
   const tabla = t => { const rows = AGUA_PRODS.map(p => fila(t, p)).join(""); return rows ? `<h4 class="agd-t c-${t === "purificada" ? "pur" : "alc"}">Agua ${t}</h4><div class="tbl-wrap"><table class="tbl agd-tbl"><thead><tr><th>Producto</th><th class="r">Ingresado</th><th class="r">Ajustes</th><th class="r">Consumo</th><th class="r">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""; };
   const html = tabla("purificada") + tabla("alcalina");
   return `<section class="card agd-card"><h3 class="h2">Stock disponible (producción)</h3>
-    <p class="muted-s"><b>Ingresado</b>: lo ingresado en <b>Producción diaria</b>. <b>Consumo</b>: todos los pedidos de agua, incluidos los del punto de venta (los cancelados no se cuentan). <b>Ajustes</b>: lo sumado o quitado con ± Ajustar en Administrador › Inventario general. <b>Disponible</b> = Ingresado + Ajustes − Consumo. Se cuenta desde el 1 de octubre de 2026.</p>
+    
     <p class="big-num agd-tot"><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b><span>unidades disponibles · ${fmtS(totL)} litros</span></p>
     <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div>${totA ? `<div><small>Ajustes</small><b>${totA > 0 ? "+" : ""}${fmtS(totA)}</b></div>` : ""}<div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div></div>
     ${html || `<p class="muted">Aún no hay producción ni pedidos de agua.</p>`}</section>`;
@@ -11838,6 +11838,10 @@ function iniTitAplicar() {
   if (row.hidden !== ocultar) row.hidden = ocultar;
   const escGrid = !!BARSEC[S.portal];
   if (t.classList.contains("barsec-ocu") !== escGrid) t.classList.toggle("barsec-ocu", escGrid);
+  /* Sección abierta desde la barra inferior: botón «Volver» arriba, regresa a la sección anterior. */
+  const mv = document.querySelector("main#view");
+  if (mv && !mv.querySelector(":scope > .bar-volver")) { const bv = document.createElement("button"); bv.type = "button"; bv.className = "nav-volver bar-volver"; bv.dataset.act = "nav-volver"; bv.hidden = true; bv.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Volver</span>`; mv.prepend(bv); navVolverPintar(); }
+  const bsv = escGrid ? "1" : ""; if ((document.body.dataset.barsec || "") !== bsv) document.body.dataset.barsec = bsv;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("button[data-act]"); if (!b) return;
@@ -14665,7 +14669,7 @@ function osmHTML() {
   }).join("");
   const hist = OSM.docs.filter(d => !OSM.filtro || d.tarea === OSM.filtro).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || (b.en || 0) - (a.en || 0));
   return `<div class="card ad-card"><h2 class="h2">Registro mantención osmosis</h2>
-      <p class="muted-s">Registra cada mantención de la máquina. Cada tarea avisa cuándo toca la próxima según su frecuencia. Los filtros 1, 2 y 3 y la sal se descuentan de Insumos (quedan en Local agua › Consumo de inventario).</p>
+      
       <div class="tiles3 pinv-t"><div><span>Al día</span><b class="osm-n-ok">${fmtN(n("ok"))}</b><small>tareas</small></div><div><span>Por hacer</span><b class="osm-n-pronto">${fmtN(n("pronto"))}</b><small>tareas</small></div><div><span>Vencidas</span><b class="osm-n-atr">${fmtN(n("atr"))}</b><small>tareas</small></div></div>
     </div>
     <div class="osm-grid">${cards}</div>
