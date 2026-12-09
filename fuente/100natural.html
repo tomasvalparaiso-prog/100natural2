@@ -7154,7 +7154,8 @@ function cliIniPintar() {
   if (pi && ini) {
     let src = [...bar.children].filter(b => b.tagName === "BUTTON" && !b.hidden && !b.classList.contains("bar-inicio") && !b.classList.contains("bar-volver")); /* «Muro de comentarios» está oculto (hidden) por ahora */
     /* Clientes particulares: orden fijo de los primeros botones; los demás van después, en su orden. */
-    const part = document.body.classList.contains("cli-part");
+    /* Particular = cliente que no es local comercial (no depende de clases del body, que cambian al recargar la sesión). */
+    const cuP = (S.ses && (S.ses.cliente || S.ses.cfd)) || null, part = !/local|comercial|empresa/i.test(String((cuP && cuP.tipo) || ""));
     /* Clientes particulares: «Mis puntos» y «Mis suscripciones» (botón, título de la sección y barra). */
     { const NOMP = { "cli-puntos": ["Puntos", "Mis puntos"], "cli-tab:prog": ["Suscripción", "Mis suscripciones"] };
       for (const [k, [a0, a1]] of Object.entries(NOMP)) { const [act, t] = k.split(":"); const b = bar.querySelector(`:scope > [data-act="${act}"]${t ? `[data-t="${t}"]` : ""}`), tt = b && b.querySelector(".rep-tt"); if (tt) { const n = part ? a1 : a0; if (tt.textContent !== n) tt.textContent = n; } } }
