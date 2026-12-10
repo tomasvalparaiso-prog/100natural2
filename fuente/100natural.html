@@ -14965,9 +14965,11 @@ function invAdHTML() {
         return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(etiqueta(p))}<small>${esc(detalle(p))}</small></td><td class="num inv-v">${carg ? "…" : t > 0 ? `<b>${fmtN(t)}</b>` : t < 0 ? `<b class="neg-t">${fmtN(t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${carg ? "" : det(a, b)}</td></tr>`; }).join("");
       return `<h3 class="sec inv-cat">${ICO.agua || ""}${esc(c.titulo)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Total</th></tr></thead><tbody>${filas}</tbody></table></div>`;
     }).join("");
-    const insT = INS_GRUPOS.map(([g, ks]) => {
+    const NOMT = { b20: "Bidón 20 lt", b10: "Bidón 10 lt", b5: "Botellón 5 lt", b3: "Botella 3 lt", v1: "Botella 1 lt vidrio", p1: "Botella 1 lt", c500: "Botella 500 cc", sal: "Sal osmosis" };
+    const GT = [["Envases retornables", ["b20", "b10", "v1"]], ["Envases desechables", ["b5", "b3", "p1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Tapas y sellos", ["tapas", "sellos"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]], ["Otros", ["sal"]], ["Accesorios", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
+    const insT = GT.map(([g, ks]) => {
       const filas = ks.filter(k => INS_NOM[k]).map(k => { const a = Number(ca[k]) || 0, b = Number(cp[k]) || 0, t = a + b;
-        return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(INS_NOM[k])}</td><td class="num inv-v">${cargI ? "…" : t > 0 ? `<b>${insTxt(k, t)}</b>` : t < 0 ? `<b class="neg-t">${insTxt(k, t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${cargI ? "" : det(a, b, v => insTxt(k, v))}</td></tr>`; }).join("");
+        return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(NOMT[k] || INS_NOM[k])}</td><td class="num inv-v">${cargI ? "…" : t > 0 ? `<b>${insTxt(k, t)}</b>` : t < 0 ? `<b class="neg-t">${insTxt(k, t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${cargI ? "" : det(a, b, v => insTxt(k, v))}</td></tr>`; }).join("");
       return `<h3 class="sec inv-cat">${ICO.caja}${esc(g)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Total</th></tr></thead><tbody>${filas}</tbody></table></div>`;
     }).join("");
     return bloque("Agua · total de ambos locales", "Local agua + Local papas. Para ajustar, entra a cada local.", aguaT) + bloque("Insumos · total de ambos locales", "", insT);
