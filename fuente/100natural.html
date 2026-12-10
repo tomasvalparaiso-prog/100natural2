@@ -10139,7 +10139,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["invloc", "Inventario local agua"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["capt", "Captación clientes"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["bidvend", "Bidones vendidos"], ["sueldo", "Mi sueldo"]]; /* «Captación clientes» al lado de «Pago captación» */
+const TABS_AGUA = [["pv", "Punto de venta"], ["invloc", "Stock disponible local agua"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["capt", "Captación clientes"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["bidvend", "Bidones vendidos"], ["sueldo", "Mi sueldo"]]; /* «Captación clientes» al lado de «Pago captación» */
 
 function introAgua() {
   return `
@@ -11444,7 +11444,7 @@ const KG_SACO = 25;
 const PROVEEDORES = ["Sra Josefina", "Angelo"];
 /* Local papas: secciones que van en la barra inferior (no en la página de inicio). */
 const PA_BARRA = ["ped", "prod", "ing"];
-const TABS_PAPAS = [["pv", "Punto de venta"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"], ["capt", "Captación de clientes"]]; /* «Captación de clientes» al final: queda al lado de Perfil */
+const TABS_PAPAS = [["pv", "Punto de venta"], ["stockag", "Stock disponible agua"], ["ult", "Últimos pedidos"], ["ped", "Pedidos diarios"], ["mprod", "Modo producción"], ["pedloc", "Pedidos por local"], ["prod", "Ingresar producción"], ["hist", "Producción diaria"], ["disp", "Stock disponible (producción)"], ["ing", "Ingresar sacos"], ["stock", "Inventario sacos"], ["csac", "Consumo sacos"], ["merma", "Ingresar merma"], ["sacos", "Pago sacos extras"], ["lav", "Ingresar lavado cajas"], ["lavpago", "Pago lavado cajas"], ["piezas", "Ingresar insumos"], ["pinv", "Stock disponible (insumos)"], ["pcons", "Descontar insumos"], ["vac", "Vacaciones"], ["sueldo", "Mi sueldo"], ["capt", "Captación de clientes"]]; /* «Captación de clientes» al final: queda al lado de Perfil */
 const PP = { merma: [], cargadoM: false, mForm: { sacos: "", tipo: "grande", motivo: "Podrida", nota: "", fecha: "" }, tab: "ped", pend: {}, fecha: hoy(), prov: "", bq: 0, bfecha: hoy(), prod: [], bodega: [], cargadoP: false, cargadoB: false, subs: false, gStock: "dia", gPrv: "dia", prvSel: PROVEEDORES[0], guardando: false, gHist: "dia", histUsr: "", confDel: null, pagos: {}, cargadoPag: false, pagosSem: {}, cargadoPS: false, semRef: lunesDe(hoy()) };
 CORTES.forEach(([k]) => { PP.pend[k] = 0; });
 /* Sacos de pedidos a proveedores ya entregados (Proveedores) que no vienen de Ingresar sacos: también suman al inventario. */
@@ -12088,6 +12088,7 @@ function renderPapasPanel() {
   const el = $("#papas-panel");
   if (!el) return;
   const t = PP.tab;
+  if (t === "stockag") { if (!el.querySelector('#inv-ad-panel.inv-solo[data-loc="papa"]')) el.innerHTML = `<div id="inv-ad-panel" class="inv-solo" data-loc="papa"></div>`; renderInvAd(true); return; }
   if (t === "pv" || t === "capt") { const cap = t === "capt"; if (!el.querySelector(".pos-emb-papas") || !!el.querySelector(".pos-capt-sola") !== cap) { el.innerHTML = posAguaHTML("papas", cap); } else POS.loc = "papas"; asegurarAdmin(); renderPos(); return; }
   perfilMarcar();
   if (t !== "perfil") PP.tabPrev = t;
@@ -14978,8 +14979,8 @@ function invAdHTML() {
   }).join("");
   const sacSt = PP.cargadoP && PP.cargadoB ? saldoSacos() : null, sac = sacSt ? sacSt.saldo : null;
   /* Página Local agua › «Inventario local agua»: la misma vista de Local agua de Inventario general, sin las pestañas. */
-  const solo = !!document.querySelector("#inv-ad-panel.inv-solo");
-  const tot = !solo && fam === "total", loc = solo ? "agua" : tot ? "total" : fam === "agua" ? "agua" : "papa"; if (!solo) INVAD.fam = loc;
+  const soloEl = document.querySelector("#inv-ad-panel.inv-solo"), solo = !!soloEl, soloL = soloEl && soloEl.dataset.loc === "papa" ? "papa" : "agua";
+  const tot = !solo && fam === "total", loc = solo ? soloL : tot ? "total" : fam === "agua" ? "agua" : "papa"; if (!solo) INVAD.fam = loc;
   /* Inventario total: productos de agua de Local agua + Local papas sumados. */
   const totalHTML = () => {
     subIns("agua"); subIns("papas");
@@ -15025,7 +15026,7 @@ function invAdHTML() {
     : bloque("Stock disponible (producción)", "Agua: producción de Local agua menos los pedidos y ventas, más los ajustes.", catK(["purificada", "alcalina"]))
       + bloque("Stock disponible (insumos)", "Dispensadores, envases vacíos, materiales y filtros de Local agua.", catK(["dispensadores"]) + invAdInsHTML("agua"));
   const cuerpo = tot ? totalHTML() : (loc === "agua" ? "" : subBtns) + (sub === "papas" ? papasDe : aguaDe);
-  if (solo) return `<div class="inv-gen inv-gen-agua"><section class="inv-loc inv-loc-agua">${aguaDe}</section></div>${S.portal === "admin" ? invAjHistHTML() : ""}`;
+  if (solo) return `<div class="inv-gen inv-gen-${soloL}"><section class="inv-loc inv-loc-${soloL}">${aguaDe}</section></div>${S.portal === "admin" ? invAjHistHTML() : ""}`;
   return `<div class="inv-gen inv-gen-${loc}">
     <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
     <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
