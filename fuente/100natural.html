@@ -14966,7 +14966,7 @@ function invAdHTML() {
       return `<h3 class="sec inv-cat">${ICO.agua || ""}${esc(c.titulo)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Total</th></tr></thead><tbody>${filas}</tbody></table></div>`;
     }).join("");
     const NOMT = { b20: "Bidón 20 lt", b10: "Bidón 10 lt", b5: "Botellón 5 lt", b3: "Botella 3 lt", v1: "Botella 1 lt vidrio", p1: "Botella 1 lt", c500: "Botella 500 cc", sal: "Sal osmosis" };
-    const GT = [["Envases retornables", ["b20", "b10", "v1"]], ["Envases desechables", ["b5", "b3", "p1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Tapas y sellos", ["tapas", "sellos"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]], ["Otros", ["sal"]], ["Accesorios", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
+    const GT = [["Envases retornables (vacíos)", ["b20", "b10", "v1"]], ["Envases desechables", ["b5", "b3", "p1", "c500"]], ["Dispensadores", ["dusb", "dllave"]], ["Tapas y sellos", ["tapas", "sellos"]], ["Filtros", ["filtro1", "filtro2", "filtro3"]], ["Otros", ["sal"]], ["Accesorios", ["rack", "manillas", "pistola", "cepillo", "pechera"]]];
     const insT = GT.map(([g, ks]) => {
       const filas = ks.filter(k => INS_NOM[k]).map(k => { const a = Number(ca[k]) || 0, b = Number(cp[k]) || 0, t = a + b;
         return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(NOMT[k] || INS_NOM[k])}</td><td class="num inv-v">${cargI ? "…" : t > 0 ? `<b>${insTxt(k, t)}</b>` : t < 0 ? `<b class="neg-t">${insTxt(k, t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${cargI ? "" : det(a, b, v => insTxt(k, v))}</td></tr>`; }).join("");
@@ -14987,7 +14987,8 @@ function invAdHTML() {
   const bloque = (t, sub, html) => `<section class="inv-bloque"><h2 class="inv-bloque-h">${t}</h2>${sub ? `<p class="muted-s">${sub}</p>` : ""}${html}</section>`;
   /* Local papas ordenado en dos partes: todo lo de papas y todo lo de agua. */
   /* Botones Papas / Agua dentro de cada local: muestran solo lo de papas o solo lo de agua. */
-  const sub = INVAD.sub && INVAD.sub[loc] || (loc === "papa" ? "papas" : "agua");
+  /* Local agua: solo agua (sin botón Papas). */
+  const sub = loc === "agua" ? "agua" : INVAD.sub && INVAD.sub[loc] || "papas";
   const subBtns = `<div class="inv-sub" role="group" aria-label="Ver por producto">${[["papas", "🥔 Papas"], ["agua", "💧 Agua"]].map(([k, l]) => `<button type="button" class="inv-sub-b" data-act="invad-sub" data-g="${k}" aria-pressed="${sub === k}">${l}</button>`).join("")}</div>`;
   const papasDe = loc === "papa"
     ? bloque("Papas por corte", "Cada corte de Local papas › Ingresar producción (ingresado − consumo producción). ± Ajustar suma o quita kilos.", cortesHTML.replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
@@ -14998,7 +14999,7 @@ function invAdHTML() {
       + bloque("Dispensadores", "Lo ingresado en Local papas › <b>Ingresar insumos</b> menos lo consumido.", invAdInsHTML("papas").replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
     : bloque("Stock disponible (producción)", "Agua: producción de Local agua menos los pedidos y ventas, más los ajustes.", catK(["purificada", "alcalina"]))
       + bloque("Stock disponible (insumos)", "Dispensadores, envases vacíos, materiales y filtros de Local agua.", catK(["dispensadores"]) + invAdInsHTML("agua"));
-  const cuerpo = tot ? totalHTML() : subBtns + (sub === "papas" ? papasDe : aguaDe);
+  const cuerpo = tot ? totalHTML() : (loc === "agua" ? "" : subBtns) + (sub === "papas" ? papasDe : aguaDe);
   return `<div class="inv-gen inv-gen-${loc}">
     <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
     <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
