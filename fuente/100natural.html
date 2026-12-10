@@ -22983,6 +22983,12 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
 /* ===== Radio: música en vivo para todos los usuarios (estaciones de radio-browser.info) ===== */
 #rad-btn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 186px);z-index:60;width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.35rem;box-shadow:0 10px 24px -12px var(--shadow);cursor:pointer;display:grid;place-items:center}
 #rad-btn[hidden]{display:none}
+#musrec{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;background:rgba(15,23,20,.45);animation:musrecIn .25s ease}
+#musrec .musrec-box{max-width:360px;width:100%;background:var(--surface);color:var(--ink);border-radius:22px;padding:22px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#musrec .musrec-ico{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:2rem;background:#ede9fe}
+#musrec h2{font-size:1.2rem;margin:0 0 8px}#musrec p{margin:0 0 16px;color:var(--muted);line-height:1.4}
+#musrec .musrec-acc{display:grid;gap:8px}#musrec .musrec-acc .btn.primario{background:#7c3aed;border-color:#7c3aed}
+@keyframes musrecIn{from{opacity:0}to{opacity:1}}
 #rad-btn.on{background:#7c3aed;color:#fff;border-color:transparent}
 #rad-btn .rad-eq{display:flex;align-items:flex-end;gap:2px;height:18px}#rad-btn .rad-eq i{width:4px;background:currentColor;border-radius:2px;animation:radEq 1s ease-in-out infinite}#rad-btn .rad-eq i:nth-child(2){animation-delay:-.3s}#rad-btn .rad-eq i:nth-child(3){animation-delay:-.6s}
 @keyframes radEq{0%,100%{height:5px}50%{height:18px}}
@@ -23181,6 +23187,29 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
 
   /* «Mi música» (botón en Inicio de Clientes) abre el panel en una pestaña. */
   window.pyaRadio = { abrir(tab) { if (tab) R.tab = tab; abrir(); if (R.tab === "cl") cargar("cl", rutaCL); if (R.tab === "fav" && !cfg.favs.length && cfg.rec.length) { R.tab = "rec"; pintar(); } } };
+
+  /* Recordatorio: cada 5 ingresos (al abrir la página con sesión o al iniciar sesión) se avisa que existe «Mi música» con radio. */
+  (function () {
+    let antes = false, pend = false;
+    const tapado = () => [...document.querySelectorAll("#splash, #lock, #ctour, #rad-pan, #msj-pan, [aria-modal='true'], .modal-fondo, .inst-av")].some(x => !x.closest("[hidden]") && x.getClientRects().length && getComputedStyle(x).visibility !== "hidden" && x.id !== "musrec");
+    function mostrar() {
+      if (document.getElementById("musrec")) return;
+      const d = document.createElement("div"); d.id = "musrec"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Recordatorio Mi música");
+      d.innerHTML = `<div class="musrec-box"><div class="musrec-ico" aria-hidden="true">🎵</div><h2>¿Sabías que tienes «Mi música»?</h2><p>La página tiene una sección <b>Mi música</b> con <b>radio disponible</b>: escucha tus radios favoritas mientras la usas.</p><div class="musrec-acc"><button type="button" class="btn primario" data-musrec="abrir">🎵 Abrir Mi música</button><button type="button" class="btn suave" data-musrec="no">Ahora no</button></div></div>`;
+      d.addEventListener("click", e => { const b = e.target.closest("[data-musrec]"); if (!b && e.target !== d) return; d.remove(); if (b && b.dataset.musrec === "abrir") window.pyaRadio.abrir("fav"); });
+      document.body.appendChild(d);
+    }
+    function esperar(n) { if (!sesion()) { pend = false; return; } if (tapado() && n < 120) { setTimeout(() => esperar(n + 1), 1000); return; } pend = false; if (!tapado()) mostrar(); }
+    function ver() {
+      const ahora = sesion();
+      if (ahora && !antes) {
+        let c = 0; try { c = (Number(localStorage.getItem("pya.musRecN")) || 0) + 1; localStorage.setItem("pya.musRecN", String(c)); } catch (_) {}
+        if (c > 0 && c % 5 === 0 && !pend) { pend = true; setTimeout(() => esperar(0), 2500); }
+      }
+      antes = ahora;
+    }
+    setTimeout(ver, 1500); setInterval(ver, 2000);
+  })();
 
   /* Clientes: al entrar suena la última radio que escucharon (se puede apagar en el panel).
      Los navegadores no dejan sonar sin un toque: si se bloquea, suena con el primer toque en la página. */
