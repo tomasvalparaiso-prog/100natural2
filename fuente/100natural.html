@@ -2716,17 +2716,36 @@ function bidonesPedidoHTML(p, rep, sinMonto) {
 function bidPrestados() {
   subBD();
   const m = new Map(), add = (id, nom, t, q) => { if (!q) return; const g = m.get(id) || { nombre: nom || "Cliente", 20: 0, 10: 0 }; g[t] += q; m.set(id, g); };
-  for (const p of S.pedidos || []) if (p.estado === "entregado" && p.bidones) for (const t of TAM_BIDON) { const b = p.bidones[t]; if (b) add(p.clienteId, p.clienteNombre, t, (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0)); }
+  for (const p of S.pedidos || []) if (p.estado === "entregado" && p.bidones && !bidCobrado(p)) for (const t of TAM_BIDON) { const b = p.bidones[t]; if (b) add(p.clienteId, p.clienteNombre, t, (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0)); }
   for (const d of BD.docs) if (d.clienteId) { add(d.clienteId, d.clienteNombre, 20, Number(d.b20) || 0); add(d.clienteId, d.clienteNombre, 10, Number(d.b10) || 0); }
   const lista = [...m.values()].map(g => Object.assign(g, { 20: Math.max(0, g[20]), 10: Math.max(0, g[10]) })).filter(g => g[20] || g[10]).sort((a, b) => (b[20] + b[10]) - (a[20] + a[10]) || a.nombre.localeCompare(b.nombre, "es"));
   return { lista, 20: lista.reduce((a, g) => a + g[20], 0), 10: lista.reduce((a, g) => a + g[10], 0) };
 }
+/* Bidones no devueltos: si el cliente los pagó en el pedido (cargo por bidón) son «vendidos»; si no, «prestados». */
+const bidCobrado = p => (Number(p && p.bidones && p.bidones.cargo) || 0) > 0;
+function bidVendidos() {
+  subPVT();
+  const m = new Map(), add = (id, nom, tipo, t, q, f) => { if (!q || q < 0) return; const g = m.get(id) || { nombre: nom || "Cliente", tipo: tipo || "", 20: 0, 10: 0, ult: "" }; g[t] += q; if (f && String(f) > g.ult) g.ult = String(f); m.set(id, g); };
+  for (const p of S.pedidos || []) if (p.estado === "entregado" && p.bidones && bidCobrado(p)) for (const t of TAM_BIDON) { const b = p.bidones[t]; if (b) add(p.clienteId, p.clienteNombre, tipoCli(p), t, (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0), p.fechaEntrega); }
+  for (const v of PVT.docs || []) if (v.bidones && bidCobrado(v)) for (const t of TAM_BIDON) { const b = v.bidones[t]; if (b) add("pv:" + (v.cliente || v.id), v.cliente ? v.cliente + " (punto de venta)" : "Venta en local", "", t, (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0), v.fecha); }
+  const lista = [...m.values()].filter(g => g[20] || g[10]).sort((a, b) => (b[20] + b[10]) - (a[20] + a[10]) || a.nombre.localeCompare(b.nombre, "es"));
+  return { lista, 20: lista.reduce((a, g) => a + g[20], 0), 10: lista.reduce((a, g) => a + g[10], 0) };
+}
+function bidVendHTML() {
+  const v = bidVendidos();
+  return `<div class="tiles3"><div><span>Bidón 20 L</span><b>${fmtN(v[20])}</b><small>vendidos</small></div><div><span>Bidón 10 L</span><b>${fmtN(v[10])}</b><small>vendidos</small></div><div><span>Total</span><b>${fmtN(v[20] + v[10])}</b><small>vendidos</small></div></div>
+    <h3 class="sec">Bidones vendidos por cliente</h3>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cliente</th><th class="r">20 L</th><th class="r">10 L</th></tr></thead>
+      <tbody>${!S.cargado ? `<tr><td colspan="3" class="z">Cargando pedidos…</td></tr>` : v.lista.length ? v.lista.map(g => `<tr><td><b>${esc(g.nombre)}</b>${g.tipo ? `<br>${tipoChip(g.tipo)}` : ""}${g.ult ? `<br><small class="muted-s">Último: ${esc(fmtFecha(g.ult))}</small>` : ""}</td><td class="r">${fmtN(g[20])}</td><td class="r">${fmtN(g[10])}</td></tr>`).join("") : `<tr><td colspan="3" class="z">Aún no hay bidones vendidos.</td></tr>`}</tbody>
+      <tfoot><tr><td>Total</td><td class="r">${fmtN(v[20])}</td><td class="r">${fmtN(v[10])}</td></tr></tfoot></table></div>
+    <p class="muted nota-disp">Bidones vacíos que el cliente no devolvió y pagó en el pedido (cargo por bidón). No vuelven al local, por eso no se cuentan en «Bidones prestados» ni en el total de bidones.</p>`;
+}
 function bidVaciosInvHTML(c) {
-  const pr = bidPrestados(), en = t => Number(c[VAC_INS[t]]) || 0;
+  const pr = bidPrestados(), vd = bidVendidos(), en = t => Number(c[VAC_INS[t]]) || 0;
   return `<h3 class="sec">Bidones totales</h3>
     
-    <div class="tbl-wrap"><table class="tbl inv-tbl ppd-tbl"><thead><tr><th>Bidón</th><th class="r">Stock</th><th class="r">Prestados</th><th class="r">Eliminados</th><th class="r">Total</th></tr></thead><tbody>
-      ${TAM_BIDON.map(t => { const el = Number(c["be" + t]) || 0; return `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(el)}</td><td class="r"><b>${fmtN(Math.max(0, en(t) + pr[t] - el))}</b></td></tr>`; }).join("")}
+    <div class="tbl-wrap"><table class="tbl inv-tbl ppd-tbl"><thead><tr><th>Bidón</th><th class="r">Stock</th><th class="r">Prestados</th><th class="r">Eliminados</th><th class="r">Total</th><th class="r">Vendidos</th></tr></thead><tbody>
+      ${TAM_BIDON.map(t => { const el = Number(c["be" + t]) || 0; return `<tr><td>Bidón ${t} lt</td><td class="r"><b>${fmtN(en(t))}</b></td><td class="r">${fmtN(pr[t])}</td><td class="r">${fmtN(el)}</td><td class="r"><b>${fmtN(Math.max(0, en(t) + pr[t] - el))}</b></td><td class="r">${fmtN(vd[t])}</td></tr>`; }).join("")}
     </tbody></table></div>
     
     `;
@@ -2735,7 +2754,7 @@ function bidPendHTML() {
   subBD(); asegurarAdmin();
   const m = new Map();
   for (const p of S.pedidos || []) {
-    if (p.estado === "cancelado" || !p.bidones) continue;
+    if (p.estado === "cancelado" || !p.bidones || bidCobrado(p)) continue; /* los pagados van en «Bidones vendidos» */
     const g = m.get(p.clienteId) || { id: p.clienteId, nombre: p.clienteNombre || "Cliente", tipo: tipoCli(p), e: { 20: 0, 10: 0 }, x: { 20: 0, 10: 0 }, ult: "" };
     for (const t of TAM_BIDON) { const b = p.bidones[t]; if (!b) continue; const q = (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0); if (p.estado === "entregado") g.e[t] += q; else g.x[t] += q; }
     if (p.estado === "entregado" && String(p.fechaEntrega) > g.ult) g.ult = String(p.fechaEntrega);
@@ -10120,7 +10139,7 @@ const pickAgua = o => Object.fromEntries(AGUA_PRODS.map(p => [p.id, Math.max(0, 
 const normCant = c => ({ purificada: pickAgua((c || {}).purificada), alcalina: pickAgua((c || {}).alcalina) });
 const litrosDe = items => Object.entries(items || {}).reduce((a, [k, v]) => a + (AGUA_BY[k] ? AGUA_BY[k].litros * (Number(v) || 0) : 0), 0);
 const resumenAgua = items => Object.entries(items || {}).filter(([k, v]) => AGUA_BY[k] && v > 0).map(([k, v]) => `${AGUA_BY[k].nombre} × ${fmtN(v)}`).join(" · ");
-const TABS_AGUA = [["pv", "Punto de venta"], ["invloc", "Inventario local agua"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["capt", "Captación clientes"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["sueldo", "Mi sueldo"]]; /* «Captación clientes» al lado de «Pago captación» */
+const TABS_AGUA = [["pv", "Punto de venta"], ["invloc", "Inventario local agua"], ["ult", "Últimos pedidos"], ["pdped", "Pedidos diarios"], ["agregar", "Ingresar producción"], ["pdiaria", "Producción diaria"], ["stock", "Stock disponible (producción)"], ["pago", "Pago producción"], ["pcapt", "Pago captación"], ["capt", "Captación clientes"], ["insumos", "Ingresar insumos"], ["ainv", "Stock disponible (insumos)"], ["acons", "Descontar insumos"], ["belim", "Bidones eliminados"], ["bidpend", "Bidones prestados"], ["bidvend", "Bidones vendidos"], ["sueldo", "Mi sueldo"]]; /* «Captación clientes» al lado de «Pago captación» */
 
 function introAgua() {
   return `
@@ -10674,7 +10693,7 @@ function renderAguaPanel() {
   if (t === "osm") { el.innerHTML = `<div id="osm-panel"></div>`; subOsm(); asegurarAdmin(); renderOsm(); return; }
   if (t === "invloc") { if (!el.querySelector("#inv-ad-panel.inv-solo")) el.innerHTML = `<div id="inv-ad-panel" class="inv-solo"></div>`; renderInvAd(true); return; }
   if (t === "pv" || t === "capt") { const cap = t === "capt"; if (!el.querySelector(".pos-emb-agua") || !!el.querySelector(".pos-capt-sola") !== cap) { el.innerHTML = posAguaHTML("agua", cap); } else POS.loc = "agua"; asegurarAdmin(); renderPos(); return; }
-  el.innerHTML = t === "ult" ? aguaUltimosHTML() : t === "retiro" ? aguaRetiroHTML() : t === "belim" ? aguaBelimHTML() : t === "pdped" ? aguaPedDiaHTML() : t === "pcapt" ? aguaPagoCaptHTML() : t === "pdiaria" ? aguaProdDiaHTML() : t === "agregar" ? aguaAgregarHTML() : t === "stock" ? aguaStockHTML() : t === "pago" ? aguaPagoHTML() : t === "vacios" ? aguaVaciosHTML() : t === "lavado" ? lavHTML("bidones") : t === "lavpago" ? lavPagoHTML("bidones") : t === "bidpend" ? bidPendHTML() : t === "ventas" ? ventasLocalHTML() : t === "dstock" ? dspStockHTML() : t === "insumos" || t === "ainv" || t === "acons" ? insumosHTML() : t === "pedidos" ? aguaPedidosHTML() : t === "cvacios" ? aguaCVaciosHTML() : aguaSVaciosHTML();
+  el.innerHTML = t === "bidvend" ? bidVendHTML() : t === "ult" ? aguaUltimosHTML() : t === "retiro" ? aguaRetiroHTML() : t === "belim" ? aguaBelimHTML() : t === "pdped" ? aguaPedDiaHTML() : t === "pcapt" ? aguaPagoCaptHTML() : t === "pdiaria" ? aguaProdDiaHTML() : t === "agregar" ? aguaAgregarHTML() : t === "stock" ? aguaStockHTML() : t === "pago" ? aguaPagoHTML() : t === "vacios" ? aguaVaciosHTML() : t === "lavado" ? lavHTML("bidones") : t === "lavpago" ? lavPagoHTML("bidones") : t === "bidpend" ? bidPendHTML() : t === "ventas" ? ventasLocalHTML() : t === "dstock" ? dspStockHTML() : t === "insumos" || t === "ainv" || t === "acons" ? insumosHTML() : t === "pedidos" ? aguaPedidosHTML() : t === "cvacios" ? aguaCVaciosHTML() : aguaSVaciosHTML();
   if (t === "agregar") barraAgua();
   if (t === "vacios") barraVac();
   if (t === "ventas") barraVL();
@@ -11089,7 +11108,7 @@ function stockDispAguaHTML() {
   return `<section class="card agd-card"><h3 class="h2">Stock disponible (producción)</h3>
     
     <p class="big-num agd-tot"><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b><span>unidades disponibles · ${fmtS(totL)} litros</span></p>
-    <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div>${totA ? `<div><small>Ajustes</small><b>${totA > 0 ? "+" : ""}${fmtS(totA)}</b></div>` : ""}<div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div></div>${totP ? `<p class="agd-enpap-n">🥔 Además hay <b>${fmtN(totP)}</b> ${totP === 1 ? "unidad" : "unidades"} de agua en <b>Local papas</b> (salieron de Local agua; se muestran entre paréntesis en cada producto).</p>` : ""}
+    <div class="agd-res"><div><small>Ingresado</small><b>${fmtN(totI)}</b></div>${totA ? `<div><small>Ajustes</small><b>${totA > 0 ? "+" : ""}${fmtS(totA)}</b></div>` : ""}<div><small>Consumo</small><b>−${fmtN(totC)}</b></div><div><small>Disponible</small><b class="${totU < 0 ? "neg-t" : ""}">${fmtS(totU)}</b></div>${totP ? `<div><small>Global (+ Local papas)</small><b>${fmtS(totU + totP)}</b></div>` : ""}</div>${totP ? `<p class="agd-enpap-n">🥔 Además hay <b>${fmtN(totP)}</b> ${totP === 1 ? "unidad" : "unidades"} de agua en <b>Local papas</b> (salieron de Local agua; se muestran entre paréntesis en cada producto).</p>` : ""}
     ${html || `<p class="muted">Aún no hay producción ni pedidos de agua.</p>`}</section>`;
 }
 function aguaStockHTML() {
