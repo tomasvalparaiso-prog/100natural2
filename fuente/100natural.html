@@ -14953,7 +14953,9 @@ function renderInvAd(forzar) {
   INVAD_T = setTimeout(() => { const e = $("#inv-ad-panel"); if (!e) return; const h = invAdHTML(); if (!forzar && e.dataset.h === String(h.length) + ":" + hashTxt(h)) return; const y = window.scrollY; e.innerHTML = h; e.dataset.h = String(h.length) + ":" + hashTxt(h); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }, forzar ? 0 : 120);
 }
 function invAdHTML() {
-  const m = posStockMap(), fam = INVAD.fam; let INVAD_PAG = null;
+  /* Dispensadores de Local agua: siempre desde los insumos de Local agua (posStockMap usa el local elegido en Punto de venta, que puede ser Local papas). */
+  const m = Object.assign({}, posStockMap()), fam = INVAD.fam;
+  { subIns("agua"); const dA = INS.doc.agua; for (const [id, k] of Object.entries(PCO_DSP)) { if (dA) m[id] = { n: Number((dA.cantidades || {})[k]) || 0 }; else delete m[id]; } } let INVAD_PAG = null;
   const cargA = !(AG.prodAll && S.cargado), cargP = !(PP.cargadoP && S.cargado);
   let con = 0, sin = 0;
   const catHTML = c => {
