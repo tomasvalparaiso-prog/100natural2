@@ -7211,7 +7211,7 @@ function cliIniPintar() {
     /* Particular = cliente que no es local comercial (no depende de clases del body, que cambian al recargar la sesión). */
     const cuP = (S.ses && (S.ses.cliente || S.ses.cfd)) || null, part = !/local|comercial|empresa/i.test(String((cuP && cuP.tipo) || ""));
     /* Clientes particulares: «Mis puntos» y «Mis suscripciones» (botón, título de la sección y barra). */
-    { const NOMP = { "cli-puntos": ["Puntos", "Mis puntos"], "cli-tab:prog": ["Suscripción", "Mis suscripciones"] };
+    { const NOMP = { "cli-puntos": ["Puntos", "Mis puntos"], "cli-tab:prog": ["Mis suscripciones", "Mis suscripciones"] }; /* «Mis suscripciones» también para locales comerciales */
       for (const [k, [a0, a1]] of Object.entries(NOMP)) { const [act, t] = k.split(":"); const b = bar.querySelector(`:scope > [data-act="${act}"]${t ? `[data-t="${t}"]` : ""}`), tt = b && b.querySelector(".rep-tt"); if (tt) { const n = part ? a1 : a0; if (tt.textContent !== n) tt.textContent = n; } } }
     if (part) { const ORD = ["cli-tab:nuevo", "cli-tab:mis", "cli-favs", "cli-musica", "cli-puntos", "cli-tab:prog", "cli-tab:pag", "cli-tab:perf"], k = b => (b.dataset.act || "") + (b.dataset.t ? ":" + b.dataset.t : ""), pos = b => { const i = ORD.indexOf(k(b)); return i < 0 ? ORD.length : i; }; src = src.map((b, i) => [b, i]).sort((x, y) => pos(x[0]) - pos(y[0]) || x[1] - y[1]).map(x => x[0]); }
     const firma = (part ? "part|" : "") + "intro|" + src.map(b => (b.dataset.act || "") + (b.dataset.t || "") + b.textContent).join("|");
