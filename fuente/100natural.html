@@ -150,7 +150,7 @@ body.pos-xl .tabs.rep-tabs [data-act="pos-tab"]{font-size:1.05rem}body.pos-xl .t
 .tabs.rep-tabs .cnt{position:absolute;top:5px;right:6px;margin:0}
 .tabs.rep-tabs .cnt:empty{display:none}
 .inv-gen{margin:6px 0 14px}
-.inv-gen-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative;z-index:1}
+.inv-gen-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;position:relative;z-index:1}
 .inv-gen-t{--c:#c58a1c;display:flex;align-items:center;gap:10px;min-width:0;padding:12px 14px 13px;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;background:var(--surface-2);color:var(--muted);font:inherit;text-align:left;cursor:pointer;margin-bottom:-1px;transition:background .15s,color .15s}
 .inv-gen-t-agua{--c:#1f8ac0}
 .inv-gen-t:hover{color:var(--ink)}
@@ -14943,7 +14943,24 @@ function invAdHTML() {
     return `<h3 class="sec inv-cat">${ICO.agua || ""}${esc(c.titulo)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Disponible</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }).join("");
   const sacSt = PP.cargadoP && PP.cargadoB ? saldoSacos() : null, sac = sacSt ? sacSt.saldo : null;
-  const loc = fam === "agua" ? "agua" : "papa"; INVAD.fam = loc;
+  const tot = fam === "total", loc = tot ? "total" : fam === "agua" ? "agua" : "papa"; INVAD.fam = loc;
+  /* Inventario total: productos de agua de Local agua + Local papas sumados. */
+  const totalHTML = () => {
+    subIns("agua"); subIns("papas");
+    const da = INS.doc.agua, dp = INS.doc.papas, ca = (da && da.cantidades) || {}, cp = (dp && dp.cantidades) || {}, cargI = da === undefined || dp === undefined;
+    const det = (a, b, fa = fmtN) => `<small>Agua ${fa(a)} · Papas ${fa(b)}</small>`;
+    const aguaT = CATALOGO.filter(c => c.key === "purificada" || c.key === "alcalina").map(c => {
+      const filas = c.items.map(([id]) => { const p = PROD[id]; if (!p) return ""; const x = m[id], a = x ? Number(x.n) || 0 : 0, b = Number(pa[id]) || 0, t = a + b, carg = cargA || cargPA;
+        return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(etiqueta(p))}<small>${esc(detalle(p))}</small></td><td class="num inv-v">${carg ? "…" : t > 0 ? `<b>${fmtN(t)}</b>` : t < 0 ? `<b class="neg-t">${fmtN(t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${carg ? "" : det(a, b)}</td></tr>`; }).join("");
+      return `<h3 class="sec inv-cat">${ICO.agua || ""}${esc(c.titulo)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Total</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    }).join("");
+    const insT = INS_GRUPOS.map(([g, ks]) => {
+      const filas = ks.filter(k => INS_NOM[k]).map(k => { const a = Number(ca[k]) || 0, b = Number(cp[k]) || 0, t = a + b;
+        return `<tr class="${t > 0 ? "" : "pz-cero"}"><td>${esc(INS_NOM[k])}</td><td class="num inv-v">${cargI ? "…" : t > 0 ? `<b>${insTxt(k, t)}</b>` : t < 0 ? `<b class="neg-t">${insTxt(k, t)}</b>` : `<b class="inv-sin">Sin stock</b>`}${cargI ? "" : det(a, b, v => insTxt(k, v))}</td></tr>`; }).join("");
+      return `<h3 class="sec inv-cat">${ICO.caja}${esc(g)}</h3><div class="tbl-wrap"><table class="tbl inv-tbl"><thead><tr><th>Producto</th><th class="num">Total</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    }).join("");
+    return bloque("Agua · total de ambos locales", "Local agua + Local papas. Para ajustar, entra a cada local.", aguaT) + bloque("Insumos · total de ambos locales", "", insT);
+  };
   const catK = keys => CATALOGO.filter(c => keys.includes(c.key)).map(catHTML).join("");
   /* Papas por corte, igual que en Local papas › Ingresar producción (kg = ingresado − consumo). */
   const cortesHTML = (() => {
@@ -14968,10 +14985,10 @@ function invAdHTML() {
       + bloque("Dispensadores", "Lo ingresado en Local papas › <b>Ingresar insumos</b> menos lo consumido.", invAdInsHTML("papas").replace(/<h3 class="sec inv-cat">[\s\S]*?<\/h3>/, ""))
     : bloque("Stock disponible (producción)", "Agua: producción de Local agua menos los pedidos y ventas, más los ajustes.", catK(["purificada", "alcalina"]))
       + bloque("Stock disponible (insumos)", "Dispensadores, envases vacíos, materiales y filtros de Local agua.", catK(["dispensadores"]) + invAdInsHTML("agua"));
-  const cuerpo = subBtns + (sub === "papas" ? papasDe : aguaDe);
+  const cuerpo = tot ? totalHTML() : subBtns + (sub === "papas" ? papasDe : aguaDe);
   return `<div class="inv-gen inv-gen-${loc}">
-    <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
-    <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
+    <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
+    <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
     ${invAjHistHTML()}`;
 }
 const invAjNom = id => { if (String(id).startsWith("kg:")) { const c = CORTE_DE[String(id).slice(3)]; const l = (CORTES.find(([k]) => k === c) || [])[1]; return (l || "Papas") + " (kilos)"; } if (String(id).startsWith("pa:")) { const p = PROD[String(id).slice(3)]; return p ? `${etiqueta(p)} · ${detalle(p)} (Local papas)` : id; } if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return (INS_NOM[k] || k) + (String(id).startsWith("insp:") ? " (Local papas)" : ""); } const p = PROD[id]; return p ? `${etiqueta(p)} · ${detalle(p)}` : id; };
