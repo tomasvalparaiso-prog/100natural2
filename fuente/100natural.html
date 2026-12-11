@@ -18895,7 +18895,7 @@ document.addEventListener("click", e => {
   else if (a === "usu-crear") { US.crear = true; renderUsuCrear(); const n = $("#adu-r-nombre"); const c = $("#usu-crear"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (a === "prov-crear") { PV.crear = true; renderProvCrear(); const n = $("#adpprov-r-nombre"); if (n) n.focus(); }
   else if (a === "prov-crear-no") { PV.crear = false; renderProvCrear(); }
-  else if (a === "ad-cli-reciente") { const sel = $("#ad-cli"); if (sel) { AD.clienteId = id; sel.innerHTML = adOpcionesCli(); sel.value = id; sel.dispatchEvent(new Event("change", { bubbles: true })); } }
+  else if (a === "ad-cli-reciente") { const sel = $("#ad-cli"); if (sel) { AD.clienteId = id; sel.innerHTML = adOpcionesCli(); sel.value = id; sel.dispatchEvent(new Event("change", { bubbles: true })); } /* Cliente frecuente: pasa al tiro a los productos. */ if (AD.clienteId === id && adwOn() && ADW.paso === 2) adwIr(3); }
   else if (a === "usu-crear-no") { if ($("#adu-modal")) { cerrarAgregarUsu(); return; } US.crear = false; renderUsuCrear(); }
   else if (a === "ad-lista-usu") abrirListaUsu(b.dataset.tipo);
   else if (a === "adl-cerrar") { const m = $("#adl-modal"); if (m) m.remove(); }
