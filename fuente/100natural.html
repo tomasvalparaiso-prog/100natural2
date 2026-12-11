@@ -3280,7 +3280,7 @@ function renderAviso() {
 const LOCK = { hecho: false, t: null, tn: null, oculto: 0, bat: null };
 const LOCK_PORT = ["cliente", "repartidor", "admin", "agua", "papas"];
 const FOTO_VOLVER_MS = 10 * 60e3; /* al cambiar de app y volver: la foto de bienvenida solo si estuvo fuera 10 minutos o más */
-const LOCK_VOLVER_MS = 2 * 60e3; /* tiempo fuera de la página para volver a mostrarla */
+const LOCK_VOLVER_MS = 5 * 60e3; /* tiempo fuera de la página para volver a mostrarla */
 const lockHace = ts => { const m = Math.round((Date.now() - (Number(ts) || Date.now())) / 6e4); if (m < 1) return "ahora"; if (m < 60) return `hace ${m} min`; const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`; return h < 48 ? "ayer" : new Date(Number(ts)).toLocaleDateString("es-CL", { day: "numeric", month: "short" }); };
 /* Notificaciones de la sesión (las mismas de la campana de cada página). */
 function lockNotis() {
@@ -4152,7 +4152,7 @@ document.addEventListener("visibilitychange", () => {
   if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) { lockMostrar(); if (Date.now() - LOCK.oculto >= FOTO_VOLVER_MS) volverFoto(); }
   LOCK.oculto = 0;
 });
-window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { lockMostrar(); let fuera = Infinity; try { const t = Number(sessionStorage.getItem("pya.ocultoEn")) || 0; if (t) fuera = Date.now() - t; } catch (_) {} if (fuera >= FOTO_VOLVER_MS) volverFoto(); } });
+window.addEventListener("pageshow", e => { let deNoticia = false; try { deNoticia = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; sessionStorage.removeItem("pya.notSale"); } catch (_) {} if (e.persisted && !deNoticia && LOCK_PORT.includes(S.portal)) { let fuera = Infinity; try { const t = Number(sessionStorage.getItem("pya.ocultoEn")) || 0; if (t) fuera = Date.now() - t; } catch (_) {} if (fuera < LOCK_VOLVER_MS) return; /* bloqueo solo tras 5 min fuera */ lockMostrar(); if (fuera >= FOTO_VOLVER_MS) volverFoto(); } });
 window.addEventListener("pagehide", () => { try { sessionStorage.setItem("pya.ocultoEn", String(Date.now())); } catch (_) {} });
 /* Al volver a abrir la app instalada: primero la foto de fondo (con su sonido) y después la pantalla de bloqueo, igual que al abrirla. */
 function volverFoto() { try { if (typeof instEsApp === "function" && instEsApp() && !document.getElementById("prot")) splashMostrar(true); } catch (_) {} } /* al volver sin cerrar la app: solo la foto con sonido, sin «hola» */
