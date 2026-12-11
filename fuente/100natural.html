@@ -16891,7 +16891,7 @@ function pedAdmCardHTML(p, o) {
     return `<article class="ped ${codigo(p.id) === q ? "bus-exacto" : ""}${S.repNuevo === p.id ? " ped-recien" : ""}${o && o.sinFac ? " ped-ult" : ""}" data-pid="${esc(p.id)}">
       <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(cliAct(p).nombre || p.clienteNombre || "Cliente")}${cliAct(p).nombre && p.clienteNombre && norm(cliAct(p).nombre) !== norm(p.clienteNombre) ? `<small class="bus-antes"> (en el pedido: ${esc(p.clienteNombre)})</small>` : ""}<br>${tipoChip(tipoCli(p) || "Sin tipo")}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
-      <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${p.telefono ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
+      <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${p.telefono && !enRep ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
       ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
