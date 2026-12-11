@@ -117,7 +117,7 @@ body[data-portal="admin"][data-local="papas"],body[data-portal="papas"]{ --accen
 .perf-stats>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;min-width:0}
 .perf-stats b{font-size:1.4rem;line-height:1.15}.perf-stats small{color:var(--muted);font-size:.8rem}
 .perf-stats .perf-wide{grid-column:1/-1}
-.perf-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-width:0}
+.perf-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-width:0}.prf-card .muted-s{margin:0 0 10px}.prf-l{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}.prf-it{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}.prf-it.act{border-color:#0d9488;box-shadow:0 0 0 2px rgba(13,148,136,.18)}.prf-av{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#0d9488;color:#fff;font-weight:800;font-size:1.05rem}.prf-tx{flex:1;min-width:0;display:grid}.prf-tx small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prf-acc{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.prf-en{font-size:.75rem;font-weight:800;color:#0d9488}.prf-form{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}.prf-form-t{margin:0;display:grid;gap:2px}.prf-form-t small{color:var(--muted)}.prf-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.prf-form-a{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}.prf-borrar{margin-right:auto;color:#dc2626}.prf-modal{position:fixed;inset:0;z-index:100050;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px}.prf-m-box{background:var(--surface);color:var(--ink);border-radius:22px;padding:22px 18px;width:min(420px,100%);max-height:85vh;overflow:auto;text-align:center;display:grid;gap:12px}.prf-m-box h2{margin:0}.prf-m-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.prf-m-b{display:grid;justify-items:center;gap:4px;padding:12px 8px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}.prf-m-b.act{border-color:#0d9488}.prf-m-b .prf-av{width:52px;height:52px;font-size:1.3rem}.prf-m-b small{color:var(--muted);font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .perf-card h3{margin:0 0 6px;font-size:1.08rem}
 .perf-card dl{margin:0}
 .perf-f{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line);min-width:0}
@@ -3018,7 +3018,7 @@ function perfil(id, d) {
   return { id, usuario: String(d.usuario || id), nombre: nomOk(String(d.nombre || id)), telefono: String(d.telefono || ""), direccion: String(d.direccion || ""), depto: String(d.depto || ""), comuna: String(d.comuna || ""), email: String(d.email || ""), tipo: String(d.tipo || ""),
     ocultos: Array.isArray(d.ocultos) ? d.ocultos.filter(x => PROD[x]) : [],
     favoritos: Array.isArray(d.favoritos) ? d.favoritos.filter(x => PROD[x] && !PROX_IDS.has(x)) : [],
-    precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "" };
+    perfiles: Array.isArray(d.perfiles) ? d.perfiles.filter(x => x && x.id && x.nombre) : [], precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "" };
 }
 /* Precio del producto para el cliente con sesión (sus precios especiales, sea local o particular). */
 const precioMio = id => { const c = S.ses.cliente; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : PROD[id].precio; };
@@ -3220,7 +3220,7 @@ function renderUsuBar() {
   const ini = String(u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   if (PERF_COL[S.portal]) subPerfil(S.portal);
   const fotoU = PERF_COL[S.portal] ? fotoDe(S.portal) : "";
-  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span><span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>${climaHTML()}${nomP ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
+  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${climaHTML()}${nomP ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
   w.hidden = false; pintarNotisUB();
 }
 function renderHeader() {
@@ -4442,7 +4442,7 @@ function limpiarPedidoCli() {
 function iniciarSesion(k, p) {
   S.ses[k] = p; guardarSesion(); regSesion(k, p);
   if (S.authTab && S.authTab[k]) S.authTab[k] = "entrar";
-  if (k === "cliente") { S.cliTab = "inicio"; limpiarPedidoCli(); }
+  if (k === "cliente") { S.cliTab = "inicio"; limpiarPedidoCli(); PRF.form = null; if (perfilesCli().length) setTimeout(prfElegirAbrir, 400); }
   else if (k === "repartidor") S.repTab = "tdisp";
   else if (k === "agua") { AG.tab = "agregar"; AG.pdpFecha = hoy(); AG.pdpEst = false; }
   else if (k === "papas") PP.tab = "prod";
@@ -5622,7 +5622,7 @@ function vistaCliente() {
     ${cpwOn() ? `<div id="cpw-head">${cpwHeadHTML()}</div><div id="cpw-p1" data-wz="1">${cpwPaso1HTML()}</div>` : ""}
     <div id="catalogo" data-wz="2">${catalogoHTML()}</div>
     ${cpwOn() ? `<div id="cpw-nav2" data-wz="2">${cpwNav2HTML()}</div>` : ""}
-    ${entregaHTML(c)}
+    ${entregaHTML(cliEf() || c)}
     ${cpwOn() ? `<div id="cpw-fin" data-wz="5">${CPW.paso === 5 ? cpwFinHTML() : ""}</div>` : ""}
   </div>
   <div id="panel-mis" ${S.cliTab !== "mis" ? "hidden" : ""}><div id="lista-mis" class="lista"></div></div>
@@ -5670,7 +5670,7 @@ CAT_SV.fr_pizzalista = CAT_SV.pizzascong;
 const cli2Corto = t => String(t).replace(/^Papas naturales /, "Papas ").replace(/^Agua purificada$/, "Agua").replace(/^Agua /, "");
 function cli2Frecuentes() {
   const cli = S.ses.cliente, oc = new Set(ocultos()), m = new Map();
-  for (const p of S.pedidos || []) if (cli && p.clienteId === cli.id && p.estado !== "cancelado") for (const i of items(p)) if (PROD[i.id] && !oc.has(i.id)) m.set(i.id, (m.get(i.id) || 0) + (Number(i.cant) || 0));
+  for (const p of S.pedidos || []) if (cli && p.clienteId === cli.id && pedDelPerfil(p) && p.estado !== "cancelado") for (const i of items(p)) if (PROD[i.id] && !oc.has(i.id)) m.set(i.id, (m.get(i.id) || 0) + (Number(i.cant) || 0));
   let ids = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   for (const id of ["ap20", "aa20", "p5b12", "p5gc", "ap10", "p1g"]) if (!ids.includes(id) && PROD[id] && !oc.has(id)) ids.push(id);
   return { ids: ids.slice(0, 8), propios: m.size > 0 };
@@ -5689,7 +5689,7 @@ const perfNom = id => { const p = PROD[id], e = etiqueta(p), m = p.medida || "";
 const DIR_NOMS = ["Casa", "Trabajo", "Casa de mis papás", "Otra"];
 const dirNorm = d => busqNorm([d.direccion, d.depto, d.comuna].join(" ")).replace(/\s+/g, " ").trim();
 function dirsCli(c) {
-  c = c || S.ses.cliente || {}; const r = [];
+  c = c || cliEf() || {}; const r = [];
   if (c.direccion) r.push({ id: "principal", nombre: c.dirNombre || "Principal", direccion: c.direccion, depto: c.depto || "", comuna: c.comuna || "", principal: true });
   for (const d of Array.isArray(c.direcciones) ? c.direcciones : []) if (d && d.direccion && !r.some(x => dirNorm(x) === dirNorm(d))) r.push(Object.assign({ depto: "", comuna: "" }, d));
   return r;
@@ -5697,7 +5697,7 @@ function dirsCli(c) {
 const dirIco = n => /trabajo|oficina/i.test(n || "") ? "💼" : /pap|mam|famil/i.test(n || "") ? "👪" : /casa|hogar|princip/i.test(n || "") ? "🏠" : "📍";
 const eDirAct = () => ({ direccion: (($("#e-dir") || {}).value || "").trim(), depto: (($("#e-depto") || {}).value || "").trim(), comuna: (($("#e-comuna") || {}).value || "").trim() });
 function eDirsHTML() {
-  const c = S.ses.cliente; if (!c || esLocal() || S.editPedido) return "";
+  const c = cliEf(); if (!c || esLocal() || S.editPedido) return "";
   const ds = dirsCli(c), act = $("#e-dir") ? dirNorm(eDirAct()) : dirNorm(ds[0] || {}), nueva = !!act && !ds.some(d => dirNorm(d) === act);
   return `<div class="e-dirs" role="group" aria-label="Mis direcciones"><span class="e-dirs-t">Enviar a:</span>${ds.map(d => `<button type="button" class="busq-chip" data-act="edir-usar" data-id="${esc(d.id)}" aria-pressed="${dirNorm(d) === act}"><span aria-hidden="true">${dirIco(d.nombre)}</span>${esc(d.nombre)}</button>`).join("")}<button type="button" class="busq-chip" data-act="edir-nueva" aria-pressed="${nueva}">➕ Otra dirección</button></div>
     ${nueva ? `<div class="e-dir-guardar"><label class="chk"><input type="checkbox" id="e-dir-g" ${S.eDirG === false ? "" : "checked"}> Guardar en mis direcciones como</label><input id="e-dir-gn" list="dir-noms" placeholder="Ej.: Trabajo" value="${esc(S.eDirGn || "")}"><datalist id="dir-noms">${DIR_NOMS.map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>` : ""}`;
@@ -5715,6 +5715,21 @@ document.addEventListener("click", e => {
 });
 /* Al enviar un pedido: guarda la dirección nueva (si el cliente lo pidió). La principal no se reemplaza. */
 async function guardarDirPedido(cli, d, tel) {
+  const prfD = perfilAct();
+  if (prfD) { /* Perfil: la dirección y el teléfono nuevos se guardan en el perfil, no en la cuenta. */
+    const ce = cliEf(), n = dirNorm(d), up = {};
+    if (tel && tel !== ce.telefono) up.telefono = tel;
+    if (!prfD.direccion) Object.assign(up, { direccion: d.direccion, depto: d.depto, comuna: d.comuna });
+    else if (!dirsCli(ce).some(x => dirNorm(x) === n) && (esLocal() || S.eDirG !== false)) {
+      if (esLocal()) Object.assign(up, { direccion: d.direccion, depto: d.depto, comuna: d.comuna });
+      else up.direcciones = [...(Array.isArray(prfD.direcciones) ? prfD.direcciones : []), { id: "d" + Date.now().toString(36), nombre: (S.eDirGn || "").trim() || "Otra dirección", direccion: d.direccion, depto: d.depto, comuna: d.comuna }];
+    }
+    S.eDirGn = ""; S.eDirG = true;
+    if (!Object.keys(up).length) return;
+    Object.assign(prfD, up);
+    try { await S.db.doc("clientes/" + cli.id).update({ perfiles: perfilesCli() }); guardarSesion(); } catch (_) {}
+    return;
+  }
   const up = {}, ds = dirsCli(cli), n = dirNorm(d);
   if (tel && tel !== cli.telefono) up.telefono = tel;
   if (!cli.direccion) Object.assign(up, { direccion: d.direccion, depto: d.depto, comuna: d.comuna });
@@ -5807,7 +5822,7 @@ function perfilCliHTML() {
   perfilExtra();
   const d = (PERF_EXTRA && PERF_EXTRA.id === c0.id && PERF_EXTRA.d) || {};
   const c = { ...c0, ...(d.nombre ? perfil(c0.id, d) : {}) };
-  const mios = (S.pedidos || []).filter(p => p.clienteId === c.id);
+  const mios = (S.pedidos || []).filter(p => p.clienteId === c.id && pedDelPerfil(p));
   const validos = mios.filter(p => p.estado !== "cancelado");
   const ent = validos.filter(p => p.estado === "entregado"), act = validos.filter(p => p.estado === "pendiente" || p.estado === "en_camino");
   const ult = validos.slice().sort((a, b) => (b.creado || 0) - (a.creado || 0))[0];
@@ -5828,6 +5843,7 @@ function perfilCliHTML() {
         ${creado ? `<small>Cliente desde el ${esc(fmtFecha(ymd(new Date(creado))))}</small>` : ""}
         <div class="perf-foto-acc"><span class="avisos-slot">${avisosBtnHTML()}</span><label class="link">${PERF.ocupado ? "Guardando foto…" : fotoDe("cliente") ? "📷 Cambiar foto" : "📷 Subir foto de perfil"}<input type="file" accept="image/*" class="pf-foto-in" data-k="cliente" hidden ${PERF.ocupado ? "disabled" : ""}></label>${fotoDe("cliente") && !PERF.ocupado ? `<button type="button" class="link" data-act="pf-quitar" data-k="cliente">Quitar foto</button>` : ""}</div></div>
     </section>
+    ${prfCardHTML()}
     <div class="perf-stats">
       <div><b>${fmtN(validos.length)}</b><small>Pedidos</small></div>
       <div><b>${fmtN(ent.length)}</b><small>Entregados</small></div>
@@ -5904,7 +5920,93 @@ function catChipsHTML(cats) {
 }
 const ocultos = () => (S.ses.cliente && Array.isArray(S.ses.cliente.ocultos) ? S.ses.cliente.ocultos : []);
 /* Favoritos del cliente: marca con un corazón los productos que más le gustan (se guardan en su cuenta). */
-const favoritos = () => (S.ses.cliente && Array.isArray(S.ses.cliente.favoritos) ? S.ses.cliente.favoritos.filter(x => PROD[x] && !PROX_IDS.has(x)) : []);
+/* ---------- Clientes › Perfiles dentro de una misma cuenta ----------
+   Cada perfil tiene su nombre, teléfono, dirección de despacho, favoritos y pedidos; los precios son siempre los de la cuenta.
+   Se guardan en «perfiles» del cliente [{ id, nombre, telefono, direccion, depto, comuna, direcciones, favoritos }].
+   El perfil en uso queda en este equipo (S.ses.cliente.perfilId; "" = la cuenta principal, que ve todos los pedidos). */
+const PRF = { form: null, err: "", ocupado: false };
+const perfilesCli = () => { const c = S.ses.cliente; return c && Array.isArray(c.perfiles) ? c.perfiles.filter(p => p && p.id && p.nombre) : []; };
+const perfilAct = () => { const c = S.ses.cliente; return c && c.perfilId ? perfilesCli().find(p => p.id === c.perfilId) || null : null; };
+/* Datos de entrega del perfil en uso (sin dirección propia usa la de la cuenta). */
+function cliEf() {
+  const c = S.ses.cliente, p = perfilAct(); if (!c || !p) return c;
+  const conDir = !!p.direccion;
+  return Object.assign({}, c, { telefono: p.telefono || c.telefono, direccion: conDir ? p.direccion : c.direccion, depto: conDir ? (p.depto || "") : c.depto, comuna: conDir ? (p.comuna || "") : c.comuna, dirNombre: conDir ? (p.dirNombre || "Principal") : c.dirNombre, direcciones: Array.isArray(p.direcciones) ? p.direcciones : [], favoritos: Array.isArray(p.favoritos) ? p.favoritos : [] });
+}
+/* Pedidos que ve el perfil en uso: la cuenta principal ve todos; cada perfil, solo los suyos. */
+const pedDelPerfil = p => { const a = perfilAct(); return !a || p.perfilId === a.id; };
+async function prfGuardar(lista, msg) {
+  const c = S.ses.cliente; if (!c || !S.db) return false;
+  if (c.demo) { toast("Prueba de interfaces: aquí no se guardan cambios."); return false; }
+  PRF.ocupado = true; renderPerfilCli();
+  try {
+    await conReintento(() => S.db.doc(col("cliente") + "/" + c.id).update({ perfiles: lista }));
+    c.perfiles = lista; if (PERF_EXTRA && PERF_EXTRA.id === c.id && PERF_EXTRA.d) PERF_EXTRA.d.perfiles = lista;
+    if (c.perfilId && !lista.some(x => x.id === c.perfilId)) c.perfilId = "";
+    guardarSesion(); if (msg) toast(msg); return true;
+  } catch (er) { toast(msgError(er)); return false; }
+  finally { PRF.ocupado = false; renderPerfilCli(); }
+}
+function prfUsar(id) {
+  const c = S.ses.cliente; if (!c) return;
+  c.perfilId = id && perfilesCli().some(x => x.id === id) ? id : "";
+  guardarSesion(); prfCerrarModal();
+  const p = perfilAct(); S.eDirGn = ""; S.eDirG = true;
+  renderView(); toast(p ? `👤 Estás usando el perfil «${p.nombre}».` : `👤 Estás usando la cuenta principal.`);
+}
+function prfCardHTML() {
+  const c = S.ses.cliente; if (!c || c.demo) return "";
+  const ps = perfilesCli(), act = c.perfilId || "", f = PRF.form;
+  const it = (id, nom, sub, ed) => `<li class="prf-it${id === act ? " act" : ""}"><span class="prf-av" aria-hidden="true">${esc((nom.trim()[0] || "👤").toUpperCase())}</span><span class="prf-tx"><b>${esc(nom)}</b><small>${esc(sub)}</small></span>
+    <span class="prf-acc">${id === act ? `<span class="prf-en">En uso</span>` : `<button type="button" class="btn suave chico" data-act="prf-usar" data-id="${esc(id)}">Usar</button>`}${ed ? `<button type="button" class="link" data-act="prf-editar" data-id="${esc(id)}">Editar</button>` : ""}</span></li>`;
+  const form = !f ? "" : `<form class="prf-form" id="prf-form" novalidate><p class="prf-form-t"><b>${f.id ? "Editar perfil" : "Nuevo perfil"}</b><small>Los precios son los mismos de la cuenta. Cada perfil tiene su dirección, sus favoritos y sus pedidos.</small></p>
+      <label class="campo"><span>Nombre del perfil</span><input name="nombre" maxlength="40" value="${esc(f.nombre || "")}" placeholder="Ej.: Lorenzo" autocomplete="off"></label>
+      <label class="campo"><span>Teléfono</span><input name="telefono" type="tel" inputmode="tel" value="${esc(f.telefono || "")}" placeholder="${esc(c.telefono || "+569…")}"></label>
+      <label class="campo"><span>Dirección de despacho</span><input name="direccion" value="${esc(f.direccion || "")}" placeholder="${esc(c.direccion ? "Si la dejas vacía usa: " + c.direccion : "Calle y número")}" autocomplete="off"></label>
+      <div class="prf-2"><label class="campo"><span>Casa / Depto</span><input name="depto" value="${esc(f.depto || "")}" placeholder="Opcional"></label><label class="campo"><span>Comuna</span><input name="comuna" value="${esc(f.comuna || "")}" placeholder="${esc(c.comuna || "")}"></label></div>
+      <p class="err" role="alert">${esc(PRF.err || "")}</p>
+      <div class="prf-form-a">${f.id ? `<button type="button" class="link prf-borrar" data-act="prf-borrar" data-id="${esc(f.id)}">Eliminar perfil</button>` : ""}<button type="button" class="btn suave" data-act="prf-cancelar">Cancelar</button><button type="submit" class="btn primario" ${PRF.ocupado ? "disabled" : ""}>${PRF.ocupado ? "Guardando…" : f.id ? "Guardar" : "Crear perfil"}</button></div></form>`;
+  return `<section class="perf-card prf-card" id="prf-card"><h3>👥 Perfiles de la cuenta</h3>
+    <p class="muted-s">Crea un perfil para cada persona que pide con esta cuenta. Cada uno tiene su dirección de despacho, sus favoritos y sus pedidos; los precios son los mismos para todos.</p>
+    <ul class="prf-l">${it("", c.nombre, "Cuenta principal · ve todos los pedidos", false)}${ps.map(p => it(p.id, p.nombre, [p.direccion ? [p.direccion, p.comuna].filter(Boolean).join(", ") : "Dirección de la cuenta", p.telefono].filter(Boolean).join(" · "), true)).join("")}</ul>
+    ${form || `<button type="button" class="btn suave perf-btn" data-act="prf-nuevo">＋ Crear perfil</button>`}</section>`;
+}
+function prfCerrarModal() { const m = document.getElementById("prf-modal"); if (m) m.remove(); }
+/* Al entrar a una cuenta con perfiles: «¿Quién está pidiendo?». */
+function prfElegirAbrir() {
+  const c = S.ses.cliente, ps = perfilesCli(); if (!c || !ps.length || S.portal !== "cliente") return;
+  prfCerrarModal();
+  const b = (id, nom, sub) => `<button type="button" class="prf-m-b${(c.perfilId || "") === id ? " act" : ""}" data-act="prf-usar" data-id="${esc(id)}"><span class="prf-av" aria-hidden="true">${esc((nom.trim()[0] || "👤").toUpperCase())}</span><b>${esc(nom)}</b><small>${esc(sub)}</small></button>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="prf-modal" id="prf-modal" role="dialog" aria-modal="true" aria-label="Elige tu perfil"><div class="prf-m-box"><h2>¿Quién está pidiendo?</h2><p class="muted-s">Elige tu perfil para usar tu dirección, tus favoritos y tus pedidos.</p>
+    <div class="prf-m-l">${b("", c.nombre, "Cuenta principal")}${ps.map(p => b(p.id, p.nombre, p.direccion || "Perfil")).join("")}</div>
+    <button type="button" class="link" data-act="prf-nuevo">＋ Crear perfil nuevo</button></div></div>`);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act^="prf-"]'); if (!b) { if (e.target && e.target.id === "prf-modal") prfCerrarModal(); return; }
+  const a = b.dataset.act, c = S.ses.cliente; if (!c) return;
+  e.preventDefault();
+  if (a === "prf-usar") prfUsar(b.dataset.id || "");
+  else if (a === "prf-nuevo") { prfCerrarModal(); PRF.form = {}; PRF.err = ""; if (S.cliTab !== "perf") cambiarCliTab("perf"); else renderPerfilCli(); setTimeout(() => { const x = document.querySelector("#prf-form [name=nombre]"); if (x) { x.scrollIntoView({ block: "center", behavior: "smooth" }); x.focus({ preventScroll: true }); } }, 150); }
+  else if (a === "prf-editar") { const p = perfilesCli().find(x => x.id === b.dataset.id); if (p) { PRF.form = Object.assign({}, p); PRF.err = ""; renderPerfilCli(); } }
+  else if (a === "prf-cancelar") { PRF.form = null; PRF.err = ""; renderPerfilCli(); }
+  else if (a === "prf-borrar") { const p = perfilesCli().find(x => x.id === b.dataset.id); if (!p || !confirm(`¿Eliminar el perfil «${p.nombre}»? Sus pedidos anteriores se mantienen en la cuenta.`)) return; prfGuardar(perfilesCli().filter(x => x.id !== p.id), "Perfil eliminado.").then(ok => { if (ok) { PRF.form = null; renderView(); } }); }
+});
+document.addEventListener("submit", e => {
+  if (!e.target || e.target.id !== "prf-form") return;
+  e.preventDefault();
+  const fm = e.target, v = n => String((fm.elements[n] || {}).value || "").trim(), f = PRF.form || {};
+  const d = { nombre: v("nombre"), telefono: v("telefono"), direccion: v("direccion"), depto: v("depto"), comuna: v("comuna") };
+  const msg = m => { PRF.err = m; const er = fm.querySelector(".err"); if (er) er.textContent = m; };
+  if (d.nombre.length < 2) return msg("Escribe el nombre del perfil.");
+  if (perfilesCli().some(x => x.id !== f.id && x.nombre.toLowerCase() === d.nombre.toLowerCase())) return msg("Ya hay un perfil con ese nombre.");
+  if (d.telefono && digitos(d.telefono) < 8) return msg("Escribe un teléfono válido o déjalo vacío.");
+  if (d.direccion && !d.comuna) return msg("Escribe la comuna de la dirección.");
+  Object.assign(PRF.form, d);
+  const nuevo = !f.id, id = f.id || "f" + Date.now().toString(36);
+  const lista = nuevo ? [...perfilesCli(), Object.assign({ id, favoritos: [], direcciones: [], creado: Date.now() }, d)] : perfilesCli().map(x => x.id === id ? Object.assign({}, x, d) : x);
+  prfGuardar(lista, nuevo ? `✅ Perfil «${d.nombre}» creado.` : "✅ Perfil actualizado.").then(ok => { if (!ok) return; PRF.form = null; PRF.err = ""; if (nuevo) prfUsar(id); else renderView(); });
+});
+const favoritos = () => { const src = perfilAct() || S.ses.cliente; return src && Array.isArray(src.favoritos) ? src.favoritos.filter(x => PROD[x] && !PROX_IDS.has(x)) : []; };
 const esFav = id => favoritos().includes(id);
 const FAV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 function favBtnHTML(id, enFoto) {
@@ -5920,7 +6022,7 @@ function cambiarFav(id) {
   if (!cli || !PROD[id] || PROX_IDS.has(id)) return;
   const set = new Set(favoritos()), on = !set.has(id);
   if (on) set.add(id); else set.delete(id);
-  cli.favoritos = ORDEN.filter(x => set.has(x));
+  const prfF = perfilAct(); if (prfF) prfF.favoritos = ORDEN.filter(x => set.has(x)); else cli.favoritos = ORDEN.filter(x => set.has(x));
   guardarSesion();
   const n = esc(etiqueta(PROD[id]));
   document.querySelectorAll(`.fav-h[data-id="${id}"]`).forEach(b => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", `${on ? "Quitar de" : "Agregar a"} mis favoritos: ${n}`); if (on) { b.classList.remove("fav-pop"); void b.offsetWidth; b.classList.add("fav-pop"); } });
@@ -5928,7 +6030,7 @@ function cambiarFav(id) {
   if (cpwOn() && CPW.grupo === "fav" && !on) { const c = $("#catalogo"); if (c) { c.innerHTML = catalogoHTML(); updateCarritoUI(); } }
   const t = $("#cpw-p1"); if (t && CPW.paso === 1) t.innerHTML = cpwPaso1HTML();
   clearTimeout(favT);
-  favT = setTimeout(() => { if (!S.db || !S.ses.cliente) return; const lista = favoritos().slice(), cid = S.ses.cliente.id; guardando = guardando.then(() => conReintento(() => S.db.doc("clientes/" + cid).update({ favoritos: lista }))).catch(e => toast(msgError(e))); }, 500);
+  favT = setTimeout(() => { if (!S.db || !S.ses.cliente) return; const lista = favoritos().slice(), cid = S.ses.cliente.id, up = perfilAct() ? { perfiles: perfilesCli() } : { favoritos: lista }; guardando = guardando.then(() => conReintento(() => S.db.doc("clientes/" + cid).update(up))).catch(e => toast(msgError(e))); }, 500);
 }
 /* Compartir un producto con otra persona (WhatsApp, correo, copiar enlace o el menú de compartir del teléfono). */
 const CMP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
@@ -6210,7 +6312,7 @@ function entregaHTML(c) {
         ${S.portal === "cliente" && !S.editPedido ? `<div class="corte-aviso${despuesCorte() ? " tarde" : ""}" role="note"><span aria-hidden="true">⏰</span><div><b>Recibimos pedidos hasta las ${HORA_CORTE_CLI}:00 hrs.</b><small>${despuesCorte() ? `Ya pasaron las ${HORA_CORTE_CLI}:00: tu pedido se entregará el ${esc(fmtFecha(fechaSugerida(), true))}.` : `Los pedidos hechos después de las ${HORA_CORTE_CLI}:00 hrs se entregan al día siguiente.`}</small></div></div>` : ""}
         <div class="campos" data-wz="3">
           ${entModoHTML()}
-          ${esLocal() ? `<label class="campo full"><span>Tu nombre <em>quien hace el pedido</em></span><input id="e-quien" autocomplete="off" value="" placeholder="Ej.: Juan Pérez"></label>` : ""}
+          ${esLocal() ? `<label class="campo full"><span>Tu nombre <em>quien hace el pedido</em></span><input id="e-quien" autocomplete="off" value="${esc((perfilAct() || {}).nombre || "")}" placeholder="Ej.: Juan Pérez"></label>` : ""}
           ${esLocal() ? "" : `<div class="campo full" id="e-dirs">${eDirsHTML()}</div>`}
           ${esLocal() ? `<label class="campo full"><span>Dirección</span><input id="e-dir" autocomplete="address-line1" value="${esc(c.direccion)}"></label>` : `<div class="campo full dir-fila"><label class="campo"><span>Dirección</span><input id="e-dir" autocomplete="address-line1" value="${esc(c.direccion)}"></label><label class="campo"><span>Casa / Depto</span><input id="e-depto" autocomplete="address-line2" value="${esc(c.depto || "")}" placeholder="Opcional"></label></div>`}
           <div class="campo full dir-fila cm-fila"><label class="campo"><span>Comuna</span><input id="e-comuna" autocomplete="off" value="${esc(c.comuna)}"></label>
@@ -6608,7 +6710,7 @@ async function enviarPedido(btn) {
     const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: precioCli(x.p.id, prCli, sinIvaCli, cli.tipo || ""), cant: x.q }));
     const premJg = premiosCarrito(); premJg.forEach(g => its.push({ id: g.prod, nombre: "🎁 " + etiqueta(PROD[g.prod]) + " (premio)", detalle: detalle(PROD[g.prod]), precio: 0, cant: 1, premio: true }));
     const doc = {
-      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: quien, telefono: tel, direccion: retiro ? LOCALES_RETIRO[retiroIdx()].dir : dir, depto: retiro ? "" : depto, comuna: retiro ? LOCALES_RETIRO[retiroIdx()].comuna : comuna,
+      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: quien || (perfilAct() ? perfilAct().nombre : ""), ...(perfilAct() ? { perfilId: perfilAct().id, perfilNombre: perfilAct().nombre } : {}), telefono: tel, direccion: retiro ? LOCALES_RETIRO[retiroIdx()].dir : dir, depto: retiro ? "" : depto, comuna: retiro ? LOCALES_RETIRO[retiroIdx()].comuna : comuna,
       fechaEntrega: fecha, horario, pago, nota, items: its, bidones: bidonesDoc(),
       total: Math.max(0, itSub(its) + 0 + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total - puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total))) + despachoCli() + propinaMonto(),
       ...(propinaMonto() ? { propina: propinaMonto() } : {}),
@@ -17943,7 +18045,7 @@ function renderListas() {
   const lm = $("#lista-mis");
   if (esCliP() && S.ses.cliente) setTimeout(revisarMsgRep, 0);
   if (lm && S.ses.cliente) {
-    const mios = S.pedidos.filter(p => p.clienteId === S.ses.cliente.id).sort((a, b) => (b.creado || 0) - (a.creado || 0));
+    const mios = S.pedidos.filter(p => p.clienteId === S.ses.cliente.id && pedDelPerfil(p)).sort((a, b) => (b.creado || 0) - (a.creado || 0));
     const activos = mios.filter(p => p.estado === "pendiente" || p.estado === "en_camino");
     const cancelados = mios.filter(p => p.estado === "cancelado");
     const entregados = mios.filter(p => p.estado === "entregado").sort((a, b) => (b.entregado || 0) - (a.entregado || 0));
@@ -22524,6 +22626,7 @@ if (S.ses.repartidor && !document.querySelector(`[data-act="rep-tab"][data-t="${
       const snap = await db.doc(cc + "/" + s.id).get();
       if (snap.exists) {
         const np = perfil(s.id, snap.data());
+        if (k === "cliente" && s.perfilId && np.perfiles.some(x => x.id === s.perfilId)) np.perfilId = s.perfilId;
         if (k === "pos" || k === "pizzas" || k === "prueba") np.src = s.src;
         if (k === "cliente" && (JSON.stringify(np.ocultos) !== JSON.stringify(s.ocultos || []) || JSON.stringify(np.precios) !== JSON.stringify(s.precios || {}) || np.sinIva !== !!s.sinIva || (np.tipo || "") !== (s.tipo || "") || (np.pagoFijo || "") !== (s.pagoFijo || ""))) cambio = true;
         S.ses[k] = np;
@@ -22542,6 +22645,7 @@ if (S.ses.repartidor && !document.querySelector(`[data-act="rep-tab"][data-t="${
       try { off = S.db.doc(col("cliente") + "/" + id).onSnapshot(sn => {
         const s = S.ses.cliente; if (!sn.exists || !s || s.id !== id) return;
         const np = perfil(id, sn.data());
+        s.perfiles = np.perfiles; if (s.perfilId && !np.perfiles.some(x => x.id === s.perfilId)) { s.perfilId = ""; guardarSesion(); renderView(); return; }
         if ((np.tipo || "") === (s.tipo || "") && (np.pagoFijo || "") === (s.pagoFijo || "") && np.sinIva === !!s.sinIva && JSON.stringify(np.ocultos) === JSON.stringify(s.ocultos || []) && JSON.stringify(np.precios) === JSON.stringify(s.precios || {})) return;
         const soloLista = (np.tipo || "") === (s.tipo || "");
         Object.assign(s, { tipo: np.tipo, pagoFijo: np.pagoFijo, sinIva: np.sinIva, precios: np.precios, ocultos: np.ocultos });
