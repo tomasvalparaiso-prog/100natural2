@@ -16983,12 +16983,16 @@ function totalPedidosHTML() {
   const [a, b] = rangoPeriodo(TP.per, TP.ref), porMes = TP.per === "anio" || TP.per === "todo";
   const base = (S.pedidos || []).filter(p => p.estado !== "cancelado" && p.fechaEntrega >= a && p.fechaEntrega <= b);
   const esP = i => famDe(i) === "papa", esA = i => PROD[i.id] && famDe(i) !== "papa";
+  /* Agua: se cuenta en envases (bidones y botellas), no en litros. */
+  const envK = i => { const n = String((PROD[i.id] || {}).nombre || ""); return /^(bid[oó]n|botell[oó]n)/i.test(n) ? "bid" : /^botella/i.test(n) ? "bot" : "uni"; };
+  const envSum = its => { const e = { bid: 0, bot: 0, uni: 0 }; for (const i of its) e[envK(i)] += Number(i.cant) || 0; return e; };
+  const envTxt = e => [e.bid ? `${fmtN(e.bid)} ${e.bid === 1 ? "bidón" : "bidones"}` : "", e.bot ? `${fmtN(e.bot)} ${e.bot === 1 ? "botella" : "botellas"}` : "", e.uni ? `${fmtN(e.uni)} ${e.uni === 1 ? "unidad" : "unidades"}` : ""].filter(Boolean).join(" · ") || "0 bidones";
   const f = p => 1;
   const resumen = (fil, papa) => { const ps = base.filter(p => items(p).some(fil)); let q = 0, m = 0; for (const p of ps) { for (const i of items(p).filter(fil)) { q += papa ? kgDe(i) : kgEntrega(i); m += (Number(i.precio) || 0) * (Number(i.cant) || 0) * f(p); } if (!papa) m += cargoBid(p); } return { ps, q, m }; };
   const RP = resumen(esP, true), RA = resumen(esA, false), papa = TP.vista === "papa", R = papa ? RP : RA, fil = papa ? esP : esA, un = papa ? "kg" : "L";
   /* Por producto */
   const prods = new Map();
-  for (const p of R.ps) for (const i of items(p).filter(fil)) { const k = i.id + "|" + (i.detalle || ""), g = prods.get(k) || { nombre: itRen(i).nombre, det: i.detalle || (PROD[i.id] || {}).medida || "", cant: 0, q: 0, m: 0 }; g.cant += Number(i.cant) || 0; g.q += papa ? kgDe(i) : kgEntrega(i); g.m += (Number(i.precio) || 0) * (Number(i.cant) || 0) * f(p); prods.set(k, g); }
+  for (const p of R.ps) for (const i of items(p).filter(fil)) { const k = i.id + "|" + (i.detalle || ""), g = prods.get(k) || { id: i.id, nombre: itRen(i).nombre, det: i.detalle || (PROD[i.id] || {}).medida || "", cant: 0, q: 0, m: 0 }; g.cant += Number(i.cant) || 0; g.q += papa ? kgDe(i) : kgEntrega(i); g.m += (Number(i.precio) || 0) * (Number(i.cant) || 0) * f(p); prods.set(k, g); }
   const filasP = [...prods.values()].sort((x, y) => y.q - x.q || y.m - x.m);
   /* Pedidos por día (o mes) */
   const grupos = new Map();
@@ -16996,7 +17000,7 @@ function totalPedidosHTML() {
   const titG = k => porMes ? cap(etiquetaPeriodo("mes", k + "-01", k + "-01")) : cap(fmtFecha(k, true));
   const parte = p => { const its = items(p).filter(fil); return { its, q: its.reduce((t, i) => t + (papa ? kgDe(i) : kgEntrega(i)), 0), m: its.reduce((t, i) => t + (Number(i.precio) || 0) * (Number(i.cant) || 0), 0) * f(p) + (papa ? 0 : cargoBid(p)) }; };
   const estTxt = p => p.porAprobar && p.estado === "pendiente" ? "Por enviar" : p.estado === "entregado" ? "Entregado" : p.estado === "en_camino" ? "En camino" : "Pendiente";
-  const tile = (k, ico, tit, r, u) => `<button type="button" class="vp-tile vp-${k}" data-act="tp-vista" data-g="${k}" aria-pressed="${TP.vista === k}"><span class="vp-ico" aria-hidden="true">${ico}</span><span class="vp-tt">${tit}</span><b>${fmtL(r.q)} ${u}</b><small>${fmtN(r.ps.length)} ${r.ps.length === 1 ? "pedido" : "pedidos"} · ${clp(Math.round(r.m))}</small></button>`;
+  const tile = (k, ico, tit, r, u) => `<button type="button" class="vp-tile vp-${k}" data-act="tp-vista" data-g="${k}" aria-pressed="${TP.vista === k}"><span class="vp-ico" aria-hidden="true">${ico}</span><span class="vp-tt">${tit}</span><b>${k === "agua" ? envTxt(envSum(r.ps.flatMap(p => items(p).filter(esA)))) : fmtL(r.q) + " " + u}</b><small>${fmtN(r.ps.length)} ${r.ps.length === 1 ? "pedido" : "pedidos"} · ${clp(Math.round(r.m))}</small></button>`;
   return `<p class="lead-sm">Todos los pedidos (sin cancelados) separados por tipo de producto, según su fecha de entrega.</p>
     ${segHTML("tp-per", TP.per)}
     <div class="fecha-nav prod-nav">
@@ -17010,13 +17014,13 @@ function totalPedidosHTML() {
     <div class="vp-tiles" role="group" aria-label="Tipo de producto">${tile("papa", "🥔", "Papas", RP, "kg")}${tile("agua", "💧", "Agua", RA, "L")}</div>
     ${!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : !R.ps.length ? vacio(`Sin pedidos de ${papa ? "papas" : "agua"} en este período`, "Usa las flechas, el selector de fecha o el botón Hoy para cambiar el período.") : `
     <h3 class="sec">Por producto</h3>
-    <div class="tbl-wrap"><table class="tbl vp-tbl"><thead><tr><th>Producto</th><th class="r">Cant.</th><th class="r">${papa ? "Kilos" : "Litros"}</th><th class="r">Monto</th></tr></thead>
-      <tbody>${filasP.map(g => `<tr><td>${esc(g.nombre)}${g.det ? ` <small class="muted-s">${esc(g.det)}</small>` : ""}</td><td class="r">${fmtN(g.cant)}</td><td class="r">${g.q ? fmtL(g.q) + " " + un : "—"}</td><td class="r">${clp(Math.round(g.m))}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td>Total</td><td class="r">${fmtN(filasP.reduce((t, g) => t + g.cant, 0))}</td><td class="r">${fmtL(R.q)} ${un}</td><td class="r">${clp(Math.round(filasP.reduce((t, g) => t + g.m, 0)))}</td></tr></tfoot></table></div>
+    <div class="tbl-wrap"><table class="tbl vp-tbl"><thead><tr><th>Producto</th><th class="r">Cant.</th>${papa ? `<th class="r">Kilos</th>` : ""}<th class="r">Monto</th></tr></thead>
+      <tbody>${filasP.map(g => `<tr><td>${esc(g.nombre)}${g.det ? ` <small class="muted-s">${esc(g.det)}</small>` : ""}</td><td class="r">${papa ? fmtN(g.cant) : envTxt(envSum([{ id: g.id, cant: g.cant }]))}</td>${papa ? `<td class="r">${g.q ? fmtL(g.q) + " " + un : "—"}</td>` : ""}<td class="r">${clp(Math.round(g.m))}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td><td class="r">${papa ? fmtN(filasP.reduce((t, g) => t + g.cant, 0)) : envTxt(envSum(R.ps.flatMap(p => items(p).filter(fil))))}</td>${papa ? `<td class="r">${fmtL(R.q)} ${un}</td>` : ""}<td class="r">${clp(Math.round(filasP.reduce((t, g) => t + g.m, 0)))}</td></tr></tfoot></table></div>
     <h3 class="sec">Pedidos de ${papa ? "papas" : "agua"} por ${porMes ? "mes" : "día"}</h3>
     <div class="vp-grupos">${[...grupos.entries()].map(([k, ps]) => { const tq = ps.reduce((t, p) => t + parte(p).q, 0), tm = ps.reduce((t, p) => t + parte(p).m, 0);
-      return `<section class="vp-g"><p class="vp-gh"><b>${esc(titG(k))}</b><span>${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${fmtL(tq)} ${un} · ${clp(Math.round(tm))}</span></p>
-      <ul class="vloc-peds vp-peds">${ps.map(p => { const x = parte(p); return `<li><div><b>${esc(p.clienteNombre || "Cliente")}</b> <small>#${esc(codigo(p.id))}${porMes ? " · " + esc(fmtFecha(p.fechaEntrega)) : ""}${tipoCli(p) ? " · " + esc(tipoCli(p)) : ""}</small><span>${esc(x.its.map(i => `${fmtN(Number(i.cant) || 0)}× ${itRen(i).nombre}${i.detalle ? " " + i.detalle : ""}`).join(" · "))}</span></div><span class="efe-m"><b>${clp(Math.round(x.m))}</b><em class="${p.estado === "entregado" ? "ok" : ""}">${estTxt(p)}</em>${x.q ? `<small class="vloc-est">${fmtL(x.q)} ${un}</small>` : ""}</span></li>`; }).join("")}</ul></section>`; }).join("")}</div>`}`;
+      return `<section class="vp-g"><p class="vp-gh"><b>${esc(titG(k))}</b><span>${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · ${papa ? fmtL(tq) + " " + un : envTxt(envSum(ps.flatMap(p => parte(p).its)))} · ${clp(Math.round(tm))}</span></p>
+      <ul class="vloc-peds vp-peds">${ps.map(p => { const x = parte(p); return `<li><div><b>${esc(p.clienteNombre || "Cliente")}</b> <small>#${esc(codigo(p.id))}${porMes ? " · " + esc(fmtFecha(p.fechaEntrega)) : ""}${tipoCli(p) ? " · " + esc(tipoCli(p)) : ""}</small><span>${esc(x.its.map(i => `${fmtN(Number(i.cant) || 0)}× ${itRen(i).nombre}${i.detalle ? " " + i.detalle : ""}`).join(" · "))}</span></div><span class="efe-m"><b>${clp(Math.round(x.m))}</b><em class="${p.estado === "entregado" ? "ok" : ""}">${estTxt(p)}</em>${papa ? (x.q ? `<small class="vloc-est">${fmtL(x.q)} ${un}</small>` : "") : `<small class="vloc-est">${envTxt(envSum(x.its))}</small>`}</span></li>`; }).join("")}</ul></section>`; }).join("")}</div>`}`;
 }
 /* Total pedidos general · vista Agua: pedidos con agua por día, mostrando solo sus productos de agua. */
 function tpAguaHTML(lista, tarjeta, titDia) {
