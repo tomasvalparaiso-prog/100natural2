@@ -5950,7 +5950,7 @@ async function prfGuardar(lista, msg) {
 function prfUsar(id) {
   const c = S.ses.cliente; if (!c) return;
   c.perfilId = id && perfilesCli().some(x => x.id === id) ? id : "";
-  guardarSesion(); prfCerrarModal();
+  PRF.visto = true; guardarSesion(); prfCerrarModal();
   const p = perfilAct(); S.eDirGn = ""; S.eDirG = true;
   renderView(); toast(p ? `👤 Estás usando el perfil «${p.nombre}».` : `👤 Estás usando la cuenta principal.`);
 }
@@ -5975,12 +5975,26 @@ function prfCerrarModal() { const m = document.getElementById("prf-modal"); if (
 /* Al entrar a una cuenta con perfiles: «¿Quién está pidiendo?». */
 function prfElegirAbrir() {
   const c = S.ses.cliente, ps = perfilesCli(); if (!c || !ps.length || S.portal !== "cliente") return;
-  prfCerrarModal();
+  PRF.visto = true; prfCerrarModal();
   const b = (id, nom, sub) => `<button type="button" class="prf-m-b${(c.perfilId || "") === id ? " act" : ""}" data-act="prf-usar" data-id="${esc(id)}"><span class="prf-av" aria-hidden="true">${esc((nom.trim()[0] || "👤").toUpperCase())}</span><b>${esc(nom)}</b><small>${esc(sub)}</small></button>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="prf-modal" id="prf-modal" role="dialog" aria-modal="true" aria-label="Elige tu perfil"><div class="prf-m-box"><h2>¿Quién está pidiendo?</h2><p class="muted-s">Elige tu perfil para usar tu dirección, tus favoritos y tus pedidos.</p>
     <div class="prf-m-l">${b("", c.nombre, "Cuenta principal")}${ps.map(p => b(p.id, p.nombre, p.direccion || "Perfil")).join("")}</div>
     <button type="button" class="link" data-act="prf-nuevo">＋ Crear perfil nuevo</button></div></div>`);
 }
+/* Al entrar a la página con la sesión ya iniciada: si la cuenta tiene perfiles, se pregunta «¿Quién está pidiendo?» (una vez,
+   después de la pantalla de inicio; al solo actualizar la página no se pregunta). */
+(() => {
+  let recarga = false; try { recarga = sessionStorage.getItem("pya.dentro") === "1" && ((performance.getEntriesByType("navigation")[0] || {}).type === "reload"); } catch (_) {}
+  if (recarga) return;
+  let libre = 0; const t = setInterval(() => {
+    if (PRF.visto || (libre && Date.now() - libre > 30000)) return clearInterval(t);
+    if (document.getElementById("lock") || document.getElementById("splash") || document.getElementById("foto-pre") || document.body.classList.contains("lock-on")) return;
+    if (!libre) libre = Date.now();
+    const c = S.ses && S.ses.cliente;
+    if (S.portal !== "cliente" || !c || c.demo || !perfilesCli().length) return;
+    clearInterval(t); prfElegirAbrir();
+  }, 600);
+})();
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-act^="prf-"]'); if (!b) { if (e.target && e.target.id === "prf-modal") prfCerrarModal(); return; }
   const a = b.dataset.act, c = S.ses.cliente; if (!c) return;
