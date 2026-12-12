@@ -2172,7 +2172,7 @@ body.pos-xl [data-act="pos-tab"]{font-size:1.15rem}
 .tp-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.tp-split>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:2px;min-width:0}.tp-split span{font-size:.8rem;font-weight:700;color:var(--muted)}.tp-split b{font-size:1.25rem;overflow-wrap:anywhere}.tp-split small{color:var(--muted)}
 .pa-stock>div.bajo{border-color:var(--warn);background:var(--warn-soft)}.pa-stock>div.bajo b{color:var(--warn)}.pa-ayuda{margin:0 0 8px}.pa-on{display:grid;gap:6px}.pa-on small{display:block;color:var(--muted);font-weight:400}.pa-sum{margin:6px 0 0;font-size:.9rem;font-weight:700;color:var(--muted)}.pg-modo{margin-bottom:12px}
 .org-tag{display:inline-flex;align-self:flex-start;width:max-content;max-width:100%;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}.org-tag.auto{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}.org-tag.prog{color:var(--accent);border-color:var(--accent)}
-.ed-ped{margin-top:10px}.del-ped{flex-wrap:wrap;gap:6px}
+.ed-ped{margin-top:10px}.ed-mapa{justify-self:start}.del-ped{flex-wrap:wrap;gap:6px}
 .pg-intro{display:grid;gap:10px;margin-bottom:12px}.pg-intro .btn{justify-self:start}.pg-form{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface)}.pg-cat{margin:10px 0 0;font-weight:800;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pg-fila.on .bid-tit{color:var(--accent)}.pg-sub{font-weight:700;font-size:.9rem}.pg-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pg-2>*{min-width:0}.pg-2 input{min-width:0;width:100%;box-sizing:border-box}.usu-tipo.tp-est.pg-dias{display:grid;grid-template-columns:repeat(6,1fr)}.pg-dias button{padding:0 2px!important;min-width:0}.pg-prox{margin:0;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem}.pg-card.pausado{opacity:.7}.pg-tag{font-size:.75rem;font-weight:700;color:var(--accent);white-space:nowrap}.pg-dir{margin:0;font-size:.9rem}.bid-step button:disabled{opacity:.35;cursor:default}
 .rt-kgtot span small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
 :root{--viz-ag:#0A7DA1;--viz-pa:#A0461E;--viz-grid:#E3ECEE}
@@ -7500,6 +7500,43 @@ function dmapAbrir(dir, depto, com) {
     setTimeout(() => { const s = ov.querySelector('[data-dm="si"]'); if (s) s.focus(); }, 50);
   });
 }
+/* Editar pedido: al cambiar la dirección (o la comuna) se abre el mapa para verificar la ubicación; también con «Ver la dirección en el mapa». */
+function edMapaAbrir(fm) {
+  if (!fm || DMAP.abierto) return;
+  const v = n => ((fm.elements[n] || {}).value || "").trim(), dir = v("direccion"), depto = v("depto"), com = v("comuna");
+  if (dir.length < 3) { toast("Escribe la dirección para verla en el mapa."); return; }
+  DMAP.abierto = true; fm.dataset.mapaVisto = dmapClave(dir, com);
+  const q = [distDir(dir), com, "Chile"].filter(Boolean).join(", ");
+  const emb = "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&z=17&output=embed", ext = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+  const ov = document.createElement("div"); ov.className = "dmap"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Verifica la ubicación en el mapa");
+  ov.innerHTML = `<div class="dmap-card">
+    <h3>📍 Verifica la ubicación</h3>
+    <p class="dmap-dir"><b>${esc(dir)}${depto ? ", " + esc(depto) : ""}</b><span>${esc(com || "Sin comuna")}</span></p>
+    <div class="dmap-map"><iframe src="${esc(emb)}" title="Mapa de ${esc(dir)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+    <p class="dmap-ayuda">Revisa que el marcador quede en la casa o edificio del cliente. Si no, corrige la calle, el número o la comuna antes de guardar.</p>
+    <a class="dmap-ext" href="${esc(ext)}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>
+    <div class="dmap-acc"><button type="button" class="btn suave" data-dm="no">✏️ Corregir</button><button type="button" class="btn primario" data-dm="si">✅ Ubicación correcta</button></div></div>`;
+  const fin = ok => { ov.remove(); document.body.classList.remove("dmap-on"); DMAP.abierto = false; if (ok === true) toast("📍 Ubicación verificada."); else if (ok === false) setTimeout(() => { const i = fm.elements.direccion; if (i) { i.focus(); i.select && i.select(); } }, 50); };
+  ov.addEventListener("click", e2 => { const b = e2.target.closest("[data-dm]"); if (b) { e2.preventDefault(); e2.stopPropagation(); fin(b.dataset.dm === "si"); } else if (e2.target === ov) fin(null); });
+  ov.addEventListener("keydown", e2 => { if (e2.key === "Escape") fin(null); });
+  document.body.appendChild(ov); document.body.classList.add("dmap-on");
+  setTimeout(() => { const sb = ov.querySelector('[data-dm="si"]'); if (sb) sb.focus(); }, 50);
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="ed-mapa"]'); if (!b) return; e.preventDefault(); edMapaAbrir(b.closest("form")); });
+document.addEventListener("change", e => {
+  const i = e.target, fm = i && i.closest && i.closest("form.ed-ped"); if (!fm || !["direccion", "comuna", "depto"].includes(i.name)) return;
+  clearTimeout(DMAP.te);
+  DMAP.te = setTimeout(() => {
+    const v = n => ((fm.elements[n] || {}).value || "").trim(), dir = v("direccion"), com = v("comuna"), k = dmapClave(dir, com);
+    if (!document.body.contains(fm) || dir.length < 4 || fm.dataset.mapaVisto === k) return;
+    if (!fm.dataset.mapaIni) return; /* solo si la dirección cambió respecto de la original */
+    if (fm.dataset.mapaIni === k) return;
+    const a = document.activeElement; if (a && fm.contains(a) && (a.name === "direccion" || a.name === "comuna")) return; /* aún escribiendo */
+    edMapaAbrir(fm);
+  }, 600);
+});
+/* Guarda la dirección original de cada formulario de edición para saber si cambió. */
+document.addEventListener("focusin", e => { const fm = e.target && e.target.closest && e.target.closest("form.ed-ped"); if (fm && !fm.dataset.mapaIni) { const v = n => ((fm.elements[n] || {}).value || "").trim(); fm.dataset.mapaIni = dmapClave(v("direccion"), v("comuna")); } });
 /* Al escribir la dirección de envío (dirección + comuna), se abre el mapa para confirmarla. */
 document.addEventListener("change", e => {
   if (S.portal !== "cliente" || !S.ses.cliente || S.ses.admin) return;
@@ -17911,6 +17948,7 @@ function edPedHTML(p) {
     <div class="pg-2"><label class="campo"><span>Entregar desde</span><input type="time" name="hDesde" value="${esc(f.hDesde)}" step="900"></label><label class="campo"><span>Hasta</span><input type="time" name="hHasta" value="${esc(f.hHasta)}" step="900"></label></div>
     <label class="campo"><span>Dirección</span><input name="direccion" value="${esc(f.direccion)}" maxlength="120"></label>
     <div class="pg-2"><label class="campo"><span>Depto / oficina</span><input name="depto" value="${esc(f.depto)}" maxlength="40"></label><label class="campo"><span>Comuna</span><input name="comuna" value="${esc(f.comuna)}" maxlength="60"></label></div>
+    <button type="button" class="btn suave chico ed-mapa" data-act="ed-mapa">📍 Ver la dirección en el mapa</button>
     <label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(f.telefono)}" maxlength="20" inputmode="tel"></label>
     <label class="campo"><span>Nota</span><input name="nota" value="${esc(f.nota)}" maxlength="200"></label>
     <label class="campo ed-cup"><span>🎟️ Cupón de descuento <em>opcional</em></span><input name="cupon" value="${esc(f.cupon || "")}" maxlength="30" placeholder="Código del cupón" autocapitalize="characters" autocomplete="off" spellcheck="false"><small class="muted-s">El descuento se calcula sobre los productos al guardar. Déjalo vacío para quitar el cupón.</small></label>
