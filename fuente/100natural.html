@@ -970,35 +970,64 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ubq-det{margin:4px 0 8px 44px;padding:8px 12px;border-left:3px solid var(--line);font-size:.88rem;display:grid;gap:3px}.ubq-det p{margin:0}.ubq-det ul{margin:2px 0;padding-left:18px}.ubq-est{font-weight:800}
 #clima-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;display:none}
 html.cf-on{background:var(--bg)}html.cf-on body{background:transparent}html.cf-on #clima-fondo{display:block}
-#clima-fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
+/* Arriba se ve el cielo con fuerza y hacia abajo se funde con el fondo de la página (los botones se leen igual). */
+#clima-fondo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,transparent 45%,var(--bg) 100%);opacity:.65;z-index:3}
+/* En la página de inicio los botones quedan como vidrio esmerilado: se ve el clima detrás sin perder la lectura. */
+html.cf-on #view .tabs.ini>button,html.cf-on #view .local-switch>.local-btn:not([aria-selected="true"]),html.cf-on #panel-ini .cli-ini-tile,html.cf-on #view .pv-main-tabs>button{background:color-mix(in srgb,var(--surface,#fff) 74%,transparent)!important;-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2)}
 #clima-fondo i{position:absolute;inset:0;display:block}
-.cf-sol{background:linear-gradient(180deg,#38bdf8 0%,#7dd3fc 40%,#bae6fd 70%,#fde68a 100%)}
-.cf-parcial{background:linear-gradient(180deg,#60a5fa 0%,#93c5fd 45%,#dbeafe 100%)}
-.cf-nubes{background:linear-gradient(180deg,#94a3b8 0%,#cbd5e1 55%,#e2e8f0 100%)}
-.cf-lluvia{background:linear-gradient(180deg,#475569 0%,#64748b 50%,#94a3b8 100%)}
-.cf-tormenta{background:linear-gradient(180deg,#1e293b 0%,#334155 55%,#64748b 100%)}
-.cf-nieve{background:linear-gradient(180deg,#cbd5e1 0%,#e2e8f0 50%,#f8fafc 100%)}
-.cf-niebla{background:linear-gradient(180deg,#9ca3af 0%,#d1d5db 50%,#e5e7eb 100%)}
-.cf-noche{background:linear-gradient(180deg,#0b1026 0%,#1e1b4b 55%,#312e81 100%)}
-.cf-noche-nubes{background:linear-gradient(180deg,#111827 0%,#1f2937 55%,#374151 100%)}
-#clima-fondo .cf-sol{background:radial-gradient(circle at 84% 10%,rgba(255,247,180,1) 0,rgba(253,224,71,.85) 7%,rgba(253,224,71,.25) 18%,rgba(253,224,71,0) 34%);animation:cfPulso 7s ease-in-out infinite}
-#clima-fondo .cf-rayos{background:repeating-conic-gradient(from 0deg at 84% 10%,rgba(255,255,255,.22) 0deg 4deg,rgba(255,255,255,0) 4deg 18deg);-webkit-mask:radial-gradient(circle at 84% 10%,#000 0,transparent 60%);mask:radial-gradient(circle at 84% 10%,#000 0,transparent 60%);animation:cfPulso 9s ease-in-out infinite reverse}
-#clima-fondo .cf-nube,#clima-fondo .cf-nube2{right:auto;width:200%;background:radial-gradient(ellipse 140px 46px at 12% 14%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),radial-gradient(ellipse 190px 60px at 30% 26%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(ellipse 120px 40px at 44% 9%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);background-size:50% 100%;background-repeat:repeat-x;animation:cfDeriva 90s linear infinite}
-#clima-fondo .cf-nube2{top:22%;opacity:.7;animation-duration:140s;animation-direction:reverse}
-.cf-lluvia .cf-nube,.cf-tormenta .cf-nube,.cf-noche-nubes .cf-nube{filter:brightness(.72)}
-#clima-fondo .cf-gota{inset:-20% -10%;transform:rotate(12deg);background-image:radial-gradient(1.2px 13px at 50% 50%,rgba(226,238,255,.9),rgba(226,238,255,0)),radial-gradient(1px 10px at 50% 50%,rgba(226,238,255,.7),rgba(226,238,255,0));background-size:38px 64px,57px 91px;background-position:0 0,19px 30px;animation:cfLluvia .7s linear infinite}
-#clima-fondo .cf-rayo{background:#fff;opacity:0;animation:cfRayo 9s infinite}
-#clima-fondo .cf-copo{background-image:radial-gradient(circle 2.6px at 50% 50%,rgba(255,255,255,.95),rgba(255,255,255,0)),radial-gradient(circle 1.8px at 50% 50%,rgba(255,255,255,.85),rgba(255,255,255,0));background-size:70px 70px,43px 53px;background-position:0 0,20px 25px;animation:cfNieve 9s linear infinite}
-#clima-fondo .cf-bruma,#clima-fondo .cf-bruma2{right:auto;width:200%;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 40px,rgba(255,255,255,.55) 80px,rgba(255,255,255,0) 130px);filter:blur(10px);animation:cfDeriva 60s linear infinite}
-#clima-fondo .cf-bruma2{top:60px;opacity:.6;animation-duration:95s;animation-direction:reverse}
-#clima-fondo .cf-estrellas{background-image:radial-gradient(circle 1.2px at 20% 30%,#fff,transparent),radial-gradient(circle 1px at 70% 20%,#fff,transparent),radial-gradient(circle 1.5px at 45% 70%,#fff,transparent),radial-gradient(circle 1px at 85% 60%,#fff,transparent),radial-gradient(circle 1px at 10% 85%,#fff,transparent);background-size:180px 160px;animation:cfTitila 5s ease-in-out infinite}
-#clima-fondo .cf-luna{background:radial-gradient(circle at 82% 11%,#fefce8 0,#fef9c3 4.5%,rgba(254,249,195,.25) 7%,rgba(254,249,195,0) 16%)}
-@keyframes cfPulso{0%,100%{opacity:1}50%{opacity:.72}}
+.cf-sol{background:linear-gradient(180deg,#0ea5e9 0%,#38bdf8 30%,#7dd3fc 58%,#e0f2fe 100%)}
+.cf-parcial{background:linear-gradient(180deg,#3b82f6 0%,#60a5fa 35%,#93c5fd 65%,#e0f2fe 100%)}
+.cf-sol.cf-alba,.cf-parcial.cf-alba{background:linear-gradient(180deg,#60a5fa 0%,#a5b4fc 30%,#fbcfe8 62%,#fde68a 100%)}
+.cf-sol.cf-ocaso,.cf-parcial.cf-ocaso{background:linear-gradient(180deg,#312e81 0%,#7c3aed 28%,#ec4899 55%,#fb923c 80%,#fde68a 100%)}
+.cf-nubes{background:linear-gradient(180deg,#64748b 0%,#94a3b8 40%,#cbd5e1 75%,#e2e8f0 100%)}
+.cf-lluvia{background:linear-gradient(180deg,#1e293b 0%,#334155 35%,#64748b 70%,#94a3b8 100%)}
+.cf-tormenta{background:linear-gradient(180deg,#0b1120 0%,#1e1b4b 35%,#334155 70%,#64748b 100%)}
+.cf-nieve{background:linear-gradient(180deg,#94a3b8 0%,#cbd5e1 40%,#e2e8f0 75%,#f8fafc 100%)}
+.cf-niebla{background:linear-gradient(180deg,#9ca3af 0%,#cbd5e1 45%,#e5e7eb 100%)}
+.cf-noche{background:radial-gradient(ellipse at 80% 0%,#312e81 0%,transparent 55%),linear-gradient(180deg,#020617 0%,#0b1026 40%,#1e1b4b 80%,#312e81 100%)}
+.cf-noche-nubes{background:linear-gradient(180deg,#020617 0%,#111827 45%,#1f2937 80%,#374151 100%)}
+/* Sol y rayos (mismo centro: 34 % desde arriba y 60 px desde la derecha). */
+#clima-fondo .cfl-sol{inset:auto;top:calc(34% - 130px);right:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#fffbeb 0 17%,#fef08a 24%,#fde047 31%,rgba(253,224,71,.45) 44%,rgba(253,224,71,0) 70%);animation:cfPulso 6s ease-in-out infinite;z-index:1}
+#clima-fondo .cfl-rayos{inset:auto;top:calc(34% - 390px);right:-330px;width:780px;height:780px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.3) 0deg 4deg,rgba(255,255,255,0) 4deg 14deg);-webkit-mask:radial-gradient(circle,#000 0 10%,transparent 60%);mask:radial-gradient(circle,#000 0 10%,transparent 60%);animation:cfGiro 90s linear infinite}
+.cf-ocaso .cfl-sol{top:auto;bottom:38%;background:radial-gradient(circle,#fff7ed 0 16%,#fdba74 26%,#f97316 33%,rgba(249,115,22,.4) 46%,rgba(249,115,22,0) 70%)}.cf-ocaso .cfl-rayos{opacity:.35;top:auto;bottom:calc(38% - 260px)}
+#clima-fondo .cfl-brillo{background:radial-gradient(ellipse at 84% 8%,rgba(255,255,255,.35),transparent 45%);mix-blend-mode:soft-light}
+/* Nubes con forma (cuerpo + dos «bultos»), cruzan la pantalla a distinta velocidad. */
+#clima-fondo .cfl-nb{inset:auto;top:var(--t);left:0;width:var(--w);height:calc(var(--w) * .34);border-radius:999px;background:#fff;opacity:var(--op);animation:cfNube var(--dur) linear infinite;animation-delay:var(--del);filter:drop-shadow(0 10px 14px rgba(15,23,42,.18));z-index:2}
+#clima-fondo .cfl-nb::before,#clima-fondo .cfl-nb::after{content:"";position:absolute;background:inherit;border-radius:50%}
+#clima-fondo .cfl-nb::before{width:46%;height:150%;left:14%;bottom:28%}#clima-fondo .cfl-nb::after{width:34%;height:115%;left:50%;bottom:36%}
+#clima-fondo .cfl-nb.g{background:#e2e8f0}#clima-fondo .cfl-nb.o{background:#64748b;filter:drop-shadow(0 12px 18px rgba(2,6,23,.45))}#clima-fondo .cfl-nb.n{background:#334155}
+.cf-ocaso .cfl-nb{background:#fbcfe8}.cf-alba .cfl-nb{background:#fff1f2}
+#clima-fondo .cfl-velo{background:linear-gradient(180deg,rgba(15,23,42,.25),transparent 40%)}
+/* Lluvia en dos planos (lejos: fina y lenta; cerca: gruesa y rápida). */
+#clima-fondo .cfl-gota,#clima-fondo .cfl-gota2{inset:-20% -15%;transform:rotate(14deg);z-index:2}
+#clima-fondo .cfl-gota{background-image:radial-gradient(1.4px 16px at 50% 50%,rgba(226,238,255,.95),rgba(226,238,255,0));background-size:46px 78px;animation:cfLluvia1 .55s linear infinite}
+#clima-fondo .cfl-gota2{background-image:radial-gradient(.9px 9px at 50% 50%,rgba(226,238,255,.6),rgba(226,238,255,0));background-size:23px 41px;background-position:11px 17px;animation:cfLluvia2 .95s linear infinite;opacity:.8}
+#clima-fondo .cfl-vaho{top:auto;height:30%;background:linear-gradient(0deg,rgba(203,213,225,.35),transparent);z-index:2}
+#clima-fondo .cfl-rayo{background:#e0e7ff;opacity:0;animation:cfRayo 8s infinite;z-index:4;mix-blend-mode:screen}
+#clima-fondo .cfl-chispa{inset:auto;top:4%;left:30%;width:70px;height:260px;opacity:0;background:linear-gradient(#fff,#fff) 0 0/3px 100% no-repeat;clip-path:polygon(40% 0,60% 0,45% 40%,70% 40%,30% 100%,42% 55%,20% 55%);background:#fefce8;filter:drop-shadow(0 0 12px #c7d2fe);animation:cfRayo 8s infinite;z-index:3}
+/* Nieve en dos planos, con vaivén. */
+#clima-fondo .cfl-copo,#clima-fondo .cfl-copo2{z-index:2}
+#clima-fondo .cfl-copo{background-image:radial-gradient(circle 3px at 50% 50%,#fff,rgba(255,255,255,0));background-size:80px 80px;animation:cfNieve1 9s linear infinite}
+#clima-fondo .cfl-copo2{background-image:radial-gradient(circle 1.8px at 50% 50%,rgba(255,255,255,.85),rgba(255,255,255,0));background-size:47px 53px;background-position:20px 25px;animation:cfNieve2 14s linear infinite;opacity:.8}
+/* Niebla: bancos que se desplazan. */
+#clima-fondo .cfl-bruma,#clima-fondo .cfl-bruma2,#clima-fondo .cfl-bruma3{right:auto;width:200%;filter:blur(14px);z-index:2;background:radial-gradient(ellipse 22% 9% at 15% 20%,rgba(255,255,255,.85),transparent 70%),radial-gradient(ellipse 28% 10% at 55% 34%,rgba(255,255,255,.75),transparent 70%),radial-gradient(ellipse 20% 8% at 85% 12%,rgba(255,255,255,.8),transparent 70%);animation:cfDeriva 70s linear infinite}
+#clima-fondo .cfl-bruma2{top:18%;opacity:.8;animation-duration:110s;animation-direction:reverse}#clima-fondo .cfl-bruma3{top:36%;opacity:.6;animation-duration:150s}
+/* Noche: estrellas que titilan, luna creciente con halo y estrellas fugaces. */
+#clima-fondo .cfl-estrellas,#clima-fondo .cfl-estrellas2{bottom:30%;background-image:radial-gradient(circle 1.2px at 20% 30%,#fff,transparent),radial-gradient(circle 1px at 70% 20%,#fff,transparent),radial-gradient(circle 1.6px at 45% 70%,#fff,transparent),radial-gradient(circle 1px at 85% 60%,#fff,transparent),radial-gradient(circle 1.1px at 10% 85%,#fff,transparent),radial-gradient(circle .9px at 60% 90%,#fff,transparent);background-size:170px 150px;animation:cfTitila 4s ease-in-out infinite}
+#clima-fondo .cfl-estrellas2{background-size:230px 210px;background-position:60px 40px;animation-delay:-2s;animation-duration:6s}
+#clima-fondo .cfl-luna{inset:auto;top:32%;right:40px;width:66px;height:66px;border-radius:50%;box-shadow:inset -17px 8px 0 0 #fef9c3;filter:drop-shadow(0 0 16px rgba(254,249,195,.65));z-index:1}
+#clima-fondo .cfl-fugaz{inset:auto;top:16%;left:-15%;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);opacity:0;animation:cfFugaz 12s ease-in infinite;z-index:1}
+@keyframes cfPulso{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.85;transform:scale(1.04)}}
+@keyframes cfGiro{to{transform:rotate(360deg)}}
+@keyframes cfNube{from{transform:translateX(calc(-1 * var(--w) - 40px))}to{transform:translateX(calc(100vw + 40px))}}
 @keyframes cfDeriva{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@keyframes cfLluvia{from{background-position:0 0,19px 30px}to{background-position:0 64px,19px 121px}}
-@keyframes cfNieve{from{background-position:0 0,20px 25px}to{background-position:35px 700px,0 556px}}
-@keyframes cfRayo{0%,90%,94%,100%{opacity:0}91%,93%{opacity:.55}92%{opacity:.15}}
-@keyframes cfTitila{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes cfLluvia1{to{background-position:0 78px}}
+@keyframes cfLluvia2{to{background-position:11px 58px}}
+@keyframes cfNieve1{0%{background-position:0 0}50%{background-position:18px 320px}100%{background-position:0 640px}}
+@keyframes cfNieve2{0%{background-position:20px 25px}50%{background-position:5px 290px}100%{background-position:20px 555px}}
+@keyframes cfRayo{0%,89%,93%,100%{opacity:0}90%,92%{opacity:.7}91%{opacity:.15}}
+@keyframes cfTitila{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes cfFugaz{0%,84%{opacity:0;transform:translate(0,0) rotate(18deg)}86%{opacity:1}94%,100%{opacity:0;transform:translate(85vw,26vh) rotate(18deg)}}
 @media (prefers-reduced-motion:reduce){#clima-fondo i{animation:none!important}}
 .rsec-ic{background:none;border:0}.rsec-lb{transform:translate(-50%,-100%) translateY(-64px);display:grid;gap:1px;text-align:left;white-space:nowrap;background:var(--c);color:#fff;border:2px solid #fff;border-radius:12px;padding:4px 9px;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.28);cursor:pointer}.rsec-lb small{font-size:.7rem;opacity:.92}.rsec-lb.sel{outline:3px solid rgba(0,0,0,.25)}
 .rsec-hoja{position:fixed;left:0;right:0;bottom:0;z-index:2147482001;max-height:62vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px 20px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.28);padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
@@ -1009,7 +1038,7 @@ html.cf-on{background:var(--bg)}html.cf-on body{background:transparent}html.cf-o
 .rsec-est{margin:4px 0 0;font-size:.86rem;font-weight:700;border-radius:10px;padding:6px 9px;background:#fef3c7;color:#92400e}.rsec-est.e-ok{background:#dcfce7;color:#166534}.rsec-est.e-falta{background:#fee2e2;color:#991b1b}
 .rsec-acc{display:grid;gap:8px}.rsec-acc .btn{min-height:48px}.rsec-acc .link{justify-self:center}
 .rmap-tip{margin:0 0 6px;font-size:.84rem;color:var(--muted);text-align:center}
-.rmap-lb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}.rmap-lb.presiona::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:#7c3aed;animation:rutaCarga 3s linear forwards}
+.rmap-lb,.rmap-modal .leaflet-marker-icon{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rmap-lb{overflow:hidden}.rmap-lb.presiona::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:#7c3aed;animation:rutaCarga 3s linear forwards}
 .rmap-lb.en-ruta{box-shadow:0 0 0 3px var(--rc),0 4px 12px rgba(0,0,0,.25)}.rmap-ruta{display:block;margin:-5px -8px 3px;padding:2px 8px;background:var(--rc);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.02em}
 @keyframes rutaCarga{from{width:0}to{width:100%}}
 .ruta-pt{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--rc);margin-right:6px;vertical-align:middle}
@@ -1028,7 +1057,15 @@ html.cf-on{background:var(--bg)}html.cf-on body{background:transparent}html.cf-o
 .bfav-grid.edit .bfav-b{animation:bfavTiembla .35s ease-in-out infinite alternate}
 .bfav-x{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#dc2626;color:#fff;display:grid;place-items:center;font-size:.85rem;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 @keyframes bfavTiembla{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-.bfav-ayuda{text-align:center;margin:14px 0 0}.bfav-vacio{display:grid;place-items:center;text-align:center;gap:6px;padding:40px 16px;color:var(--muted)}.bfav-vacio span{font-size:44px}.bfav-vacio b{color:var(--ink);font-size:1.05rem}.bfav-vacio p{margin:0;max-width:300px}
+.bfav-ayuda{text-align:center;margin:14px 0 0}
+.bfav-pop{position:fixed;left:10px;right:10px;z-index:2147482500;max-height:62vh;overflow:auto;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 -12px 34px rgba(0,0,0,.25);padding:12px;animation:bfavSube .22s ease-out both}
+.bfav-pop-h{margin:0 0 8px;font-weight:800;text-align:center}.bfav-pop-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bfav-pop-b{display:grid;place-items:center;gap:4px;min-height:84px;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg,#f1f5f9);color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;text-align:center;cursor:pointer;animation:bfavSube .25s ease-out both;animation-delay:var(--d)}
+.bfav-pop-b .bfav-i svg{width:24px;height:24px}.bfav-pop-ed{display:block;margin:10px auto 0}
+.bfav-pop-vacio{margin:0;display:grid;gap:4px;text-align:center;color:var(--muted);padding:10px}.bfav-pop-vacio span{font-size:32px}.bfav-pop-vacio b{color:var(--ink)}
+.bar-bfav svg{color:#eab308}.bar-bfav[aria-expanded="true"]{background:#fef9c3}
+@keyframes bfavSube{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.inv-prest-n{margin:4px 0 0}.bfav-vacio{display:grid;place-items:center;text-align:center;gap:6px;padding:40px 16px;color:var(--muted)}.bfav-vacio span{font-size:44px}.bfav-vacio b{color:var(--ink);font-size:1.05rem}.bfav-vacio p{margin:0;max-width:300px}
 .usu-bar .ub-p.ub-p-ico{display:grid!important;place-items:center;width:44px;height:44px;padding:0;flex:none;color:var(--brand,#0e7490)}.usu-bar .ub-p.ub-p-ico svg{display:block!important;width:26px;height:26px}
 body.con-usu header.top{background:transparent!important;border-bottom:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.peligro-t{color:#b91c1c!important}
 .rq-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}.rq-card{border:1px solid var(--line);border-left:5px solid #d97706;border-radius:14px;padding:12px;background:var(--surface,#fff);display:grid;gap:8px}.rq-card.e-ok{border-left-color:#16a34a}.rq-card.e-falta{border-left-color:#dc2626}
@@ -9481,14 +9518,21 @@ function rutaRefrescar() {
 /* Mantener presionado 3 segundos un pedido del mapa lo agrega a la ruta de despacho activa (o crea una ruta nueva). */
 function rutaHold(el, mk, p) {
   if (!el || el._rutaHold) return; el._rutaHold = true;
-  let t = null, x0 = 0, y0 = 0;
+  /* Con el dedo se usan los eventos táctiles (el mapa captura el puntero y el navegador cancela los «pointer» al mantener presionado):
+     solo se cancela al levantar el dedo o al moverlo más de 14 px. */
+  let t = null, x0 = 0, y0 = 0, tocando = false;
   const lb = () => el.querySelector(".rmap-lb"), fin = () => { clearTimeout(t); t = null; const l = lb(); if (l) l.classList.remove("presiona"); };
-  el.addEventListener("pointerdown", e => {
-    if (e.button > 0) return; el._hecho = false; x0 = e.clientX; y0 = e.clientY; fin(); const l = lb(); if (l) l.classList.add("presiona");
+  const ini = (x, y) => {
+    el._hecho = false; x0 = x; y0 = y; fin(); const l = lb(); if (l) l.classList.add("presiona");
     t = setTimeout(() => { t = null; const l2 = lb(); if (l2) l2.classList.remove("presiona"); el._hecho = true; try { navigator.vibrate && navigator.vibrate(60); } catch (_) {} try { mk.closePopup(); } catch (_) {} rutaAgregar(p); }, 3000);
-  });
-  el.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) fin(); });
-  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, fin));
+  };
+  const mov = (x, y) => { if (t && Math.hypot(x - x0, y - y0) > 14) fin(); };
+  el.addEventListener("touchstart", e => { tocando = true; if (e.touches.length !== 1) { fin(); return; } ini(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  el.addEventListener("touchmove", e => { const q = e.touches[0]; if (q) mov(q.clientX, q.clientY); }, { passive: true });
+  el.addEventListener("touchend", () => { fin(); setTimeout(() => { tocando = false; }, 800); });
+  el.addEventListener("mousedown", e => { if (tocando || e.button > 0) return; ini(e.clientX, e.clientY); });
+  el.addEventListener("mousemove", e => { if (!tocando) mov(e.clientX, e.clientY); });
+  ["mouseup", "mouseleave"].forEach(ev => el.addEventListener(ev, () => { if (!tocando) fin(); }));
   el.addEventListener("click", e => { if (el._hecho) { e.stopImmediatePropagation(); e.preventDefault(); el._hecho = false; } }, true);
   el.addEventListener("contextmenu", e => e.preventDefault());
 }
@@ -14282,7 +14326,7 @@ function vistaAdmin() {
   if (AD.local === "ins") AD.local = "inv"; /* La pestaña Ingreso de stock fue eliminada. */
   return `<div class="ad-top"><button type="button" class="btn suave chico ad-pt-tog" data-act="ad-portales" aria-pressed="${!AD.ocultarPortales}">${AD.ocultarPortales ? "▾ Mostrar páginas" : "▴ Ocultar páginas"}</button></div>
     <div id="ad-aprobar"></div><div id="ad-revision"></div><div id="nv-alertas"></div>
-    <nav class="ad-barra" aria-label="Administración"><button type="button" role="tab" class="local-btn bar-inicio" data-act="ad-local" data-l="inicio" aria-selected="${AD.local === "inicio"}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Inicio</button>${AD_BARRA.map(adBtn).join("")}<button type="button" class="local-btn l-salir" data-act="salir" data-k="admin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Salir</button></nav>
+    <nav class="ad-barra" aria-label="Administración"><button type="button" role="tab" class="local-btn bar-inicio" data-act="ad-local" data-l="inicio" aria-selected="${AD.local === "inicio"}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Inicio</button>${AD_BARRA.map(adBtn).join("")}<button type="button" class="local-btn l-bfav bar-bfav" data-act="bfav-menu" aria-haspopup="menu" aria-expanded="false">${bfavSvg()}Favoritos</button><button type="button" class="local-btn l-salir" data-act="salir" data-k="admin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Salir</button></nav>
     <div class="local-switch ${AD_CERR() ? "ls-uno" : ""}" role="tablist" aria-label="Local">
       ${AD_CERR() ? `<button type="button" class="local-btn ls-volver nav-volver" data-act="nav-volver"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Volver</button>` : ""}
       ${AD_GRUPOS.map(([g, its]) => (AD_CERR() ? "" : `<h3 class="ad-grp-h"><span class="ad-grp-e" aria-hidden="true">${AD_GRP_E[g] || "📁"}</span>${g}</h3>`) + its.map(adBtn).join("")).join("")}
@@ -15936,7 +15980,15 @@ function invAdHTML() {
     const insT = GR.map(([g, ks]) => (cfx = conF && !SIN_F.includes(g), tabla(g, ICO.caja, ks.filter(k => INS_NOM[k]).map(k => { const b = Number(cp[k]) || 0, a = Number(ca[k]) || 0, f = v => k === "tapas" ? fmtN(v) + " u" : insTxt(k, v), nom = esc(NOMI[k] || INS_NOM[k]); /* Tapas: por unidad, no por cajas. */
       const bx = cfx ? furgIns("boxer", k) : 0, ex = cfx ? furgIns("expert", k) : 0;
       return enP ? fila(nom, b, a, cargI, cargI, "insp:" + k, f, bx, ex) : fila(nom, a, b, cargI, cargI, "ins:" + k, f, bx, ex); }).join("")))).join("");
-    return aguaT + insT;
+    /* Inventario total: bajo «Envases retornables (vacíos)», los bidones prestados a clientes (Control de bidones › Bidones prestados). */
+    let insT2 = insT;
+    if (conF) {
+      const pr = bidPrestados(), carg = !S.cargado;
+      const tPr = `<h3 class="sec inv-cat">${ICO.caja}Envases retornables (prestados)</h3><div class="tbl-wrap"><table class="tbl inv-tbl inv-prest"><thead><tr><th>Producto</th><th class="num">Cantidad</th></tr></thead><tbody>${[[20, "Bidón 20"], [10, "Bidón 10"]].map(([t, n]) => `<tr class="${pr[t] > 0 ? "" : "pz-cero"}"><td>${n}</td><td class="num inv-v">${cel(pr[t], carg)}</td></tr>`).join("")}</tbody></table></div><p class="muted-s inv-prest-n">Bidones que tienen los clientes sin devolver (pedidos entregados y deudas cargadas a mano).</p>`;
+      const i0 = insT.indexOf("Envases retornables (vacíos)</h3>"), i1 = i0 < 0 ? -1 : insT.indexOf("</table></div>", i0);
+      insT2 = i1 < 0 ? insT + tPr : insT.slice(0, i1 + 14) + tPr + insT.slice(i1 + 14);
+    }
+    return aguaT + insT2;
   };
   if (solo && soloL !== "total") return `<div class="inv-gen inv-gen-${soloL}"><section class="inv-loc inv-loc-${soloL}">${tablas3(soloL === "papa", soloL !== "papa", true)}</section></div>${S.portal === "admin" ? invAjHistHTML() : ""}`;
   /* Inventario total: la misma tabla Local papas | Local agua | Total, con todos los productos de agua (sin ajustes: se ajusta en cada local). */
@@ -21032,8 +21084,8 @@ const ubqEsCli = () => S.portal === "cliente" || S.portal === "cfd";
 function ubqSecciones() {
   const vistos = new Set(), out = [];
   document.querySelectorAll('[role="tab"][data-act], .ad-barra > button[data-act], .cli-tabs > button[data-act], #panel-ini .cli-ini-tile[data-act], .tab-clima').forEach(b => {
-    if (b.closest("#usu-bar-w, .clima-modal, #rmap-modal, [aria-modal='true']")) return;
-    const a = b.dataset.act; if (!a || UBQ_X.has(a) || /carr/.test(a) || b.classList.contains("pf-volver")) return;
+    if (!b.closest("#view") || b.closest("#usu-bar-w, .clima-modal, #rmap-modal, [aria-modal='true']")) return; /* solo la página donde está el buscador */
+    const a = b.dataset.act; if (!a || a === "portal" || UBQ_X.has(a) || /carr/.test(a) || b.classList.contains("pf-volver")) return;
     const tt = (b.querySelector(".rep-tt") || b).textContent.replace(/\s+/g, " ").trim(); if (!tt || tt.length > 40) return;
     const k = busqNorm(tt); if (vistos.has(k)) return; vistos.add(k);
     const sv = b.querySelector(".rep-ti svg"), ic = b.querySelector(".rep-ti");
@@ -21067,7 +21119,7 @@ function ubqResHTML(Q) {
       det: () => `${x.p.telefono ? `<p>📞 <a href="tel:${esc(String(x.p.telefono).replace(/\s/g, ""))}">${esc(x.p.telefono)}</a></p>` : ""}<p>📍 ${esc(dirTxt(x.p))}${x.p.comuna ? ", " + esc(nomComuna(x.p.comuna)) : ""}</p><p class="ubq-est">Últimos pedidos</p><ul>${peds.filter(p => (p.clienteId || p.clienteNombre) === k).sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 5).map(p => `<li>#${esc(codigo(p.id))} · ${esc(p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "")} · ${esc(est(p))}</li>`).join("")}</ul>` })));
   }
   /* Productos del catálogo. */
-  const prd = f(ORDEN.filter(id => PROD[id] && !PROX_IDS.has(id) && (S.portal !== "agua" || PROD[id].fam === "agua") && (S.portal !== "papas" || PROD[id].fam === "papa")).map(id => { const p = PROD[id]; return { tipo: "prod", id, t: etiqueta(p), s: [...new Set([detalle(p), p.cat].filter(Boolean))].join(" · "), e: p.fam === "papa" ? "🥔" : p.fam === "agua" ? "💧" : "🛒", ir: ubqEsCli(), txt: busqNorm([etiqueta(p), detalle(p), p.cat, p.nombre, p.medida, id].join(" ")) }; }));
+  const prd = ["repartidor", "prov"].includes(S.portal) ? [] : f(ORDEN.filter(id => PROD[id] && !PROX_IDS.has(id) && (S.portal !== "agua" || PROD[id].fam === "agua") && (S.portal !== "papas" || PROD[id].fam === "papa")).map(id => { const p = PROD[id]; return { tipo: "prod", id, t: etiqueta(p), s: [...new Set([detalle(p), p.cat].filter(Boolean))].join(" · "), e: p.fam === "papa" ? "🥔" : p.fam === "agua" ? "💧" : "🛒", ir: ubqEsCli(), txt: busqNorm([etiqueta(p), detalle(p), p.cat, p.nombre, p.medida, id].join(" ")) }; }));
   const html = grupo("Secciones", f(secs)) + grupo(ubqEsCli() ? "Mis pedidos" : "Pedidos", ped) + grupo("Clientes", cli) + grupo("Productos", prd);
   return html || `<div class="busq-nada"><span aria-hidden="true">🔎</span></div><p class="muted cmu-vacio">No encontramos «${esc(Q)}». Prueba con otra palabra.</p>`;
 }
@@ -21162,9 +21214,24 @@ function bfavAbrir() {
 }
 function bfavCerrar(atras) { const m = document.getElementById("bfav-modal"); if (!m) return; m.remove(); BFAV.edit = false; if (!document.getElementById("rmap-modal")) document.body.classList.remove("rmap-on"); if (atras && (history.state || {}).pyaBfav) try { history.back(); } catch (_) {} }
 addEventListener("popstate", () => { if (document.getElementById("bfav-modal") && !(history.state || {}).pyaBfav) bfavCerrar(false); });
+/* Administrador › barra inferior › Favoritos: los botones favoritos se despliegan hacia arriba, sobre la barra. */
+function bfavMenuCerrar() { const p = document.getElementById("bfav-pop"); if (p) p.remove(); document.querySelectorAll('[data-act="bfav-menu"]').forEach(x => x.setAttribute("aria-expanded", "false")); }
+function bfavMenu(btn) {
+  if (document.getElementById("bfav-pop")) { bfavMenuCerrar(); return; }
+  const l = bfavLista(), bar = btn.closest(".ad-barra") || btn, r = bar.getBoundingClientRect();
+  const p = document.createElement("div"); p.id = "bfav-pop"; p.className = "bfav-pop"; p.setAttribute("role", "menu"); p.setAttribute("aria-label", "Botones favoritos");
+  p.style.bottom = Math.max(8, Math.round(innerHeight - r.top + 8)) + "px";
+  p.innerHTML = l.length ? `<p class="bfav-pop-h">⭐ Botones favoritos</p><div class="bfav-pop-l">${l.map((x, i) => `<button type="button" role="menuitem" class="bfav-pop-b" data-act="bfav-ir" data-i="${i}" style="--d:${Math.min(i, 12) * 30}ms"><span class="bfav-i" aria-hidden="true">${x.ico || "⭐"}</span><span class="bfav-n">${esc(x.nom)}</span></button>`).join("")}</div><button type="button" class="link bfav-pop-ed" data-act="bfav-abrir">Editar favoritos</button>`
+    : `<p class="bfav-pop-vacio"><span aria-hidden="true">⭐</span><b>Aún no tienes botones favoritos</b>Mantén presionado 3 segundos un botón de la página de inicio para agregarlo aquí.</p>`;
+  document.body.appendChild(p); btn.setAttribute("aria-expanded", "true");
+}
+document.addEventListener("click", e => { const p = document.getElementById("bfav-pop"); if (p && !(e.target.closest && e.target.closest('#bfav-pop, [data-act="bfav-menu"]'))) bfavMenuCerrar(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") bfavMenuCerrar(); });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-act^="bfav-"]'); if (!b) return;
   e.preventDefault(); e.stopImmediatePropagation(); const a = b.dataset.act;
+  if (a === "bfav-menu") { bfavMenu(b); return; }
+  bfavMenuCerrar();
   if (a === "bfav-abrir") { bfavAbrir(); return; }
   if (a === "bfav-cerrar") { bfavCerrar(true); return; }
   if (a === "bfav-editar") { BFAV.edit = !BFAV.edit; bfavAbrir(); return; }
@@ -21200,16 +21267,36 @@ function cfEnInicio() {
   return false;
 }
 const CF = { t: "", on: false, raf: 0 };
+/* Capas de la escena: sol con rayos que giran, nubes con forma que cruzan a distinta velocidad, lluvia en dos planos,
+   relámpagos, nieve que cae oscilando, bancos de niebla, estrellas que titilan, luna y estrellas fugaces. */
+function cfCapas(t) {
+  const i = c => `<i class="cfl-${c}"></i>`;
+  const nube = (top, w, dur, del, op, cls) => `<i class="cfl-nb${cls ? " " + cls : ""}" style="--t:${top}%;--w:${w}px;--dur:${dur}s;--del:-${del}s;--op:${op}"></i>`;
+  const nubes = (n, cls, op) => [[8, 190, 95, 10], [30, 140, 120, 70], [48, 240, 150, 40], [20, 120, 85, 30], [64, 200, 170, 110], [40, 160, 130, 95]].slice(0, n).map(([tp, w, d, dl], k) => nube(tp, w, d, dl, (op || .92) - k * .06, cls)).join("");
+  const sol = i("rayos") + i("sol");
+  return {
+    sol: sol + nube(12, 120, 160, 60, .55) + i("brillo"),
+    parcial: sol + nubes(4),
+    nubes: i("velo") + nubes(6, "g"),
+    lluvia: i("velo") + nubes(5, "o", .95) + i("gota2") + i("gota") + i("vaho"),
+    tormenta: i("velo") + nubes(6, "o", .95) + i("gota2") + i("gota") + i("rayo") + i("chispa") + i("vaho"),
+    nieve: i("velo") + nubes(4, "g") + i("copo2") + i("copo"),
+    niebla: i("bruma") + i("bruma2") + i("bruma3"),
+    noche: i("estrellas") + i("estrellas2") + i("luna") + i("fugaz"),
+    "noche-nubes": i("estrellas") + i("luna") + nubes(4, "n", .8)
+  }[t] || "";
+}
 function cfAplicar(forzar) {
-  const t = cfTipo(), on = !!t && cfEnInicio();
+  const t0 = cfTipo(), on = !!t0 && cfEnInicio(), h = new Date().getHours();
+  /* Amanecer (6 a 8 h) y atardecer (18 a 21 h): el cielo despejado o parcial cambia de color. */
+  const luz = (t0 === "sol" || t0 === "parcial") ? (h >= 18 ? "ocaso" : h < 8 ? "alba" : "") : "", t = t0 + (luz ? "-" + luz : "");
   if (!forzar && on === CF.on && t === CF.t) return;
   CF.on = on; CF.t = t;
   let el = document.getElementById("clima-fondo");
   if (on && (!el || el.dataset.t !== t)) {
     if (!el) { el = document.createElement("div"); el.id = "clima-fondo"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
-    el.dataset.t = t; el.className = "cf-" + t;
-    const capas = { sol: "sol rayos", parcial: "sol nube", nubes: "nube nube2", lluvia: "nube gota", tormenta: "nube gota rayo", nieve: "nube copo", niebla: "bruma bruma2", noche: "estrellas luna", "noche-nubes": "estrellas nube" }[t] || "";
-    el.innerHTML = capas.split(" ").map(c => `<i class="cf-${c}"></i>`).join("");
+    el.dataset.t = t; el.className = "cf-" + t0 + (luz ? " cf-" + luz : "");
+    el.innerHTML = cfCapas(t0);
   }
   document.documentElement.classList.toggle("cf-on", on);
 }
