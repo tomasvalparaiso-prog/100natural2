@@ -966,6 +966,40 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ins-clase{margin:14px 0 6px;font-size:.88rem;font-weight:800;color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
+.clima-ti{font-size:24px;line-height:1;display:grid;place-items:center}.tab-clima{--ic:#f59e0b}.busq-e svg{width:22px;height:22px}.busq-cat-e svg{width:22px;height:22px}
+.ubq-det{margin:4px 0 8px 44px;padding:8px 12px;border-left:3px solid var(--line);font-size:.88rem;display:grid;gap:3px}.ubq-det p{margin:0}.ubq-det ul{margin:2px 0;padding-left:18px}.ubq-est{font-weight:800}
+#clima-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;display:none}
+html.cf-on{background:var(--bg)}html.cf-on body{background:transparent}html.cf-on #clima-fondo{display:block}
+#clima-fondo::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
+#clima-fondo i{position:absolute;inset:0;display:block}
+.cf-sol{background:linear-gradient(180deg,#38bdf8 0%,#7dd3fc 40%,#bae6fd 70%,#fde68a 100%)}
+.cf-parcial{background:linear-gradient(180deg,#60a5fa 0%,#93c5fd 45%,#dbeafe 100%)}
+.cf-nubes{background:linear-gradient(180deg,#94a3b8 0%,#cbd5e1 55%,#e2e8f0 100%)}
+.cf-lluvia{background:linear-gradient(180deg,#475569 0%,#64748b 50%,#94a3b8 100%)}
+.cf-tormenta{background:linear-gradient(180deg,#1e293b 0%,#334155 55%,#64748b 100%)}
+.cf-nieve{background:linear-gradient(180deg,#cbd5e1 0%,#e2e8f0 50%,#f8fafc 100%)}
+.cf-niebla{background:linear-gradient(180deg,#9ca3af 0%,#d1d5db 50%,#e5e7eb 100%)}
+.cf-noche{background:linear-gradient(180deg,#0b1026 0%,#1e1b4b 55%,#312e81 100%)}
+.cf-noche-nubes{background:linear-gradient(180deg,#111827 0%,#1f2937 55%,#374151 100%)}
+#clima-fondo .cf-sol{background:radial-gradient(circle at 84% 10%,rgba(255,247,180,1) 0,rgba(253,224,71,.85) 7%,rgba(253,224,71,.25) 18%,rgba(253,224,71,0) 34%);animation:cfPulso 7s ease-in-out infinite}
+#clima-fondo .cf-rayos{background:repeating-conic-gradient(from 0deg at 84% 10%,rgba(255,255,255,.22) 0deg 4deg,rgba(255,255,255,0) 4deg 18deg);-webkit-mask:radial-gradient(circle at 84% 10%,#000 0,transparent 60%);mask:radial-gradient(circle at 84% 10%,#000 0,transparent 60%);animation:cfPulso 9s ease-in-out infinite reverse}
+#clima-fondo .cf-nube,#clima-fondo .cf-nube2{right:auto;width:200%;background:radial-gradient(ellipse 140px 46px at 12% 14%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),radial-gradient(ellipse 190px 60px at 30% 26%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(ellipse 120px 40px at 44% 9%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);background-size:50% 100%;background-repeat:repeat-x;animation:cfDeriva 90s linear infinite}
+#clima-fondo .cf-nube2{top:22%;opacity:.7;animation-duration:140s;animation-direction:reverse}
+.cf-lluvia .cf-nube,.cf-tormenta .cf-nube,.cf-noche-nubes .cf-nube{filter:brightness(.72)}
+#clima-fondo .cf-gota{inset:-20% -10%;transform:rotate(12deg);background-image:radial-gradient(1.2px 13px at 50% 50%,rgba(226,238,255,.9),rgba(226,238,255,0)),radial-gradient(1px 10px at 50% 50%,rgba(226,238,255,.7),rgba(226,238,255,0));background-size:38px 64px,57px 91px;background-position:0 0,19px 30px;animation:cfLluvia .7s linear infinite}
+#clima-fondo .cf-rayo{background:#fff;opacity:0;animation:cfRayo 9s infinite}
+#clima-fondo .cf-copo{background-image:radial-gradient(circle 2.6px at 50% 50%,rgba(255,255,255,.95),rgba(255,255,255,0)),radial-gradient(circle 1.8px at 50% 50%,rgba(255,255,255,.85),rgba(255,255,255,0));background-size:70px 70px,43px 53px;background-position:0 0,20px 25px;animation:cfNieve 9s linear infinite}
+#clima-fondo .cf-bruma,#clima-fondo .cf-bruma2{right:auto;width:200%;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 40px,rgba(255,255,255,.55) 80px,rgba(255,255,255,0) 130px);filter:blur(10px);animation:cfDeriva 60s linear infinite}
+#clima-fondo .cf-bruma2{top:60px;opacity:.6;animation-duration:95s;animation-direction:reverse}
+#clima-fondo .cf-estrellas{background-image:radial-gradient(circle 1.2px at 20% 30%,#fff,transparent),radial-gradient(circle 1px at 70% 20%,#fff,transparent),radial-gradient(circle 1.5px at 45% 70%,#fff,transparent),radial-gradient(circle 1px at 85% 60%,#fff,transparent),radial-gradient(circle 1px at 10% 85%,#fff,transparent);background-size:180px 160px;animation:cfTitila 5s ease-in-out infinite}
+#clima-fondo .cf-luna{background:radial-gradient(circle at 82% 11%,#fefce8 0,#fef9c3 4.5%,rgba(254,249,195,.25) 7%,rgba(254,249,195,0) 16%)}
+@keyframes cfPulso{0%,100%{opacity:1}50%{opacity:.72}}
+@keyframes cfDeriva{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes cfLluvia{from{background-position:0 0,19px 30px}to{background-position:0 64px,19px 121px}}
+@keyframes cfNieve{from{background-position:0 0,20px 25px}to{background-position:35px 700px,0 556px}}
+@keyframes cfRayo{0%,90%,94%,100%{opacity:0}91%,93%{opacity:.55}92%{opacity:.15}}
+@keyframes cfTitila{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#clima-fondo i{animation:none!important}}
 .rsec-ic{background:none;border:0}.rsec-lb{transform:translate(-50%,-100%) translateY(-64px);display:grid;gap:1px;text-align:left;white-space:nowrap;background:var(--c);color:#fff;border:2px solid #fff;border-radius:12px;padding:4px 9px;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.28);cursor:pointer}.rsec-lb small{font-size:.7rem;opacity:.92}.rsec-lb.sel{outline:3px solid rgba(0,0,0,.25)}
 .rsec-hoja{position:fixed;left:0;right:0;bottom:0;z-index:2147482001;max-height:62vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px 20px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.28);padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
 .rsec-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}.rsec-top div{display:grid}.rsec-top b{font-size:1.1rem}.rsec-top small{color:var(--muted);font-size:.84rem}.rsec-x{border:0;background:var(--line,#e5e7eb);border-radius:999px;width:34px;height:34px;font-size:1rem;cursor:pointer;color:inherit}
@@ -3179,7 +3213,7 @@ function climaCargar() {
         dias: D.time.map((f, i) => ({ f, cod: D.weather_code[i], max: Math.round(D.temperature_2m_max[i]), min: Math.round(D.temperature_2m_min[i]), pp: D.precipitation_probability_max ? D.precipitation_probability_max[i] : null, viento: D.wind_speed_10m_max ? Math.round(D.wind_speed_10m_max[i]) : null, uv: D.uv_index_max ? D.uv_index_max[i] : null, sale: (D.sunrise || [])[i] || "", pone: (D.sunset || [])[i] || "" })) };
       if (document.getElementById("clima-modal")) climaPintar();
       CLIMA.ts = Date.now(); try { localStorage.setItem(CLIMA_LS, JSON.stringify({ d: CLIMA.d, ts: CLIMA.ts, f: hoy() })); } catch (_) {}
-      renderUsuBar();
+      renderUsuBar(); try { climaTilesPintar(); cfAplicar(true); } catch (_) {}
     }).catch(() => {}).finally(() => { CLIMA.pidiendo = false; if (document.getElementById("clima-modal")) climaPintar(); });
 }
 function climaHTML() {
@@ -3265,7 +3299,7 @@ function renderUsuBar() {
   const ini = String(u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   if (PERF_COL[S.portal]) subPerfil(S.portal);
   const fotoU = PERF_COL[S.portal] ? fotoDe(S.portal) : "";
-  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${S.portal === "admin" ? "" : climaHTML()}${nomP && S.portal !== "admin" ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
+  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${nomP && S.portal !== "admin" ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
   w.hidden = false; pintarNotisUB(); ubbqMontar();
 }
 function renderHeader() {
@@ -7472,7 +7506,7 @@ function cliIniPintar() {
       pi.dataset.f = firma;
       /* Primer botón: «¿Cómo funciona la página?» (abre la introducción). */
       const intro = `<button type="button" class="cli-ini-tile cli-intro-t" data-act="cli-intro"><span class="rep-ti" aria-hidden="true" style="color:#0e7490"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9"/><path d="M12 17.2h.01"/></svg></span><span class="rep-tt">¿Cómo funciona?</span></button>`;
-      pi.innerHTML = intro + src.map(b => { const c = b.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("aria-selected"); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.classList.remove("cli-solo-ini"); c.classList.add("cli-ini-tile"); ["order", "flex", "width", "justify-self", "margin-left", "margin-right"].forEach(k => c.style.removeProperty(k)); delete c.dataset.bw; /* estilos de la barra inferior (orden y ancho) no aplican a la grilla */ const ri = b.querySelector(".rep-ti"), ci = c.querySelector(".rep-ti"); if (ri && ci) { const col = getComputedStyle(ri).color; ci.style.color = b.getAttribute("aria-selected") === "true" ? (getComputedStyle(b).getPropertyValue("--ic").trim() || col) : col; } return c.outerHTML; }).join("");
+      pi.innerHTML = intro + climaTileHTML("cli-ini-tile cli-clima-t") + src.map(b => { const c = b.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("aria-selected"); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.classList.remove("cli-solo-ini"); c.classList.add("cli-ini-tile"); ["order", "flex", "width", "justify-self", "margin-left", "margin-right"].forEach(k => c.style.removeProperty(k)); delete c.dataset.bw; /* estilos de la barra inferior (orden y ancho) no aplican a la grilla */ const ri = b.querySelector(".rep-ti"), ci = c.querySelector(".rep-ti"); if (ri && ci) { const col = getComputedStyle(ri).color; ci.style.color = b.getAttribute("aria-selected") === "true" ? (getComputedStyle(b).getPropertyValue("--ic").trim() || col) : col; } return c.outerHTML; }).join("");
       if (part) { const NOM = { "cli-puntos": "Mis puntos", "cli-tab:prog": "Mis suscripciones" }; pi.querySelectorAll(".cli-ini-tile").forEach(t => { const n = NOM[(t.dataset.act || "") + (t.dataset.t ? ":" + t.dataset.t : "")]; const tt = n && t.querySelector(".rep-tt"); if (tt) tt.textContent = n; }); }
       cliIniPaginar(pi);
     }
@@ -20888,14 +20922,15 @@ function adbqResHTML(q0, sinLim) {
 const UBQ = { q: "", abierto: false };
 function ubbqMontar() {
   const bar = document.getElementById("usu-bar"), w = document.getElementById("usu-bar-w"); if (!bar || !w) return;
-  const adm = S.portal === "admin" && S.ses.admin && !S.ses.admin.demo;
+  const uS = S.ses && S.ses[S.portal], adm = !!(uS && !uS.demo && uS.nombre); /* todas las páginas con sesión */
   w.classList.toggle("ub-con-bq", !!adm);
+  { const q0 = document.getElementById("ubbq-q"); if (q0 && q0.dataset.p !== S.portal) { const pn = document.getElementById("ub-bq"), b0 = document.getElementById("ub-bq-b"); if (pn) pn.remove(); if (b0) b0.remove(); UBQ.abierto = false; UBQ.q = ""; } }
   let b = document.getElementById("ub-bq-b");
   if (!adm) { if (b) b.remove(); const pn = document.getElementById("ub-bq"); if (pn) pn.remove(); UBQ.abierto = false; return; }
   if (!b) bar.insertAdjacentHTML("afterend", `<button type="button" class="ub-bq-b" id="ub-bq-b" data-act="ubbq" aria-label="Buscar en toda la página" aria-expanded="false" aria-controls="ub-bq">${UB_ICO.buscar}</button>
-    <div class="ub-bq" id="ub-bq" hidden><label class="busq-campo"><span class="busq-lupa" aria-hidden="true">${UB_ICO.buscar}</span><input type="search" id="ubbq-q" placeholder="Buscar clientes, pedidos, productos, secciones…" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="busq-x" data-act="ubbq-x" aria-label="Borrar búsqueda" hidden>×</button></label><div class="ub-bq-res" id="ubbq-res"></div></div>`);
+    <div class="ub-bq" id="ub-bq" hidden><label class="busq-campo"><span class="busq-lupa" aria-hidden="true">${UB_ICO.buscar}</span><input type="search" id="ubbq-q" data-p="${esc(S.portal)}" placeholder="${esc(UBQ_PH[S.portal] || "Buscar secciones, pedidos, clientes, productos…")}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="busq-x" data-act="ubbq-x" aria-label="Borrar búsqueda" hidden>×</button></label><div class="ub-bq-res" id="ubbq-res"></div></div>`);
 }
-function ubbqPintar() { const r = document.getElementById("ubbq-res"); if (r) r.innerHTML = adbqResHTML(UBQ.q, true); const x = document.querySelector("#ub-bq .busq-x"); if (x) x.hidden = !UBQ.q; }
+function ubbqPintar() { const r = document.getElementById("ubbq-res"); if (r) r.innerHTML = S.portal === "admin" ? adbqResHTML(UBQ.q, true) : ubqResHTML(UBQ.q); const x = document.querySelector("#ub-bq .busq-x"); if (x) x.hidden = !UBQ.q; }
 function ubbqAbrir(si) {
   const pn = document.getElementById("ub-bq"), b = document.getElementById("ub-bq-b"); if (!pn || !b) return;
   UBQ.abierto = si; pn.hidden = !si; b.setAttribute("aria-expanded", String(si)); b.classList.toggle("on", si);
@@ -20912,6 +20947,125 @@ document.addEventListener("click", e => {
 }, true);
 document.addEventListener("input", e => { if (e.target && e.target.id === "ubbq-q") { UBQ.q = e.target.value; ubbqPintar(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && UBQ.abierto) ubbqAbrir(false); });
+/* ---------- Buscador de cada página (Clientes, Repartidores, Local agua, Local papas, Proveedores…): busca secciones,
+   pedidos, clientes y productos de la página en la que se está. (Administrador usa su buscador completo.) ---------- */
+const UBQ_PH = { cliente: "Buscar secciones, productos o mis pedidos…", cfd: "Buscar secciones, productos o mis pedidos…", repartidor: "Buscar pedidos, clientes, direcciones, secciones…", agua: "Buscar secciones, pedidos, clientes, productos…", papas: "Buscar secciones, pedidos, clientes, productos…", prov: "Buscar secciones y pedidos…" };
+const UBQ_X = new Set(["salir", "ad-oscuro", "ini-portal", "nav-volver", "pv-inicio", "cli-inicio", "usu-bar", "colap-volver", "ubbq", "carr", "ad-carr"]);
+const ubqEsCli = () => S.portal === "cliente" || S.portal === "cfd";
+function ubqSecciones() {
+  const vistos = new Set(), out = [];
+  document.querySelectorAll('[role="tab"][data-act], .ad-barra > button[data-act], .cli-tabs > button[data-act], #panel-ini .cli-ini-tile[data-act], .tab-clima').forEach(b => {
+    if (b.closest("#usu-bar-w, .clima-modal, #rmap-modal, [aria-modal='true']")) return;
+    const a = b.dataset.act; if (!a || UBQ_X.has(a) || /carr/.test(a) || b.classList.contains("pf-volver")) return;
+    const tt = (b.querySelector(".rep-tt") || b).textContent.replace(/\s+/g, " ").trim(); if (!tt || tt.length > 40) return;
+    const k = busqNorm(tt); if (vistos.has(k)) return; vistos.add(k);
+    const sv = b.querySelector(".rep-ti svg"), ic = b.querySelector(".rep-ti");
+    out.push({ tipo: "sec", id: JSON.stringify({ a, t: b.dataset.t || "", l: b.dataset.l || "" }), t: tt, s: "Sección", e: sv ? sv.outerHTML : ic && ic.textContent.trim() ? esc(ic.textContent.trim()) : "📂", eHtml: true, txt: k });
+  });
+  return out;
+}
+const ubqPedTxt = p => busqNorm([codigo(p.id), "#" + codigo(p.id), p.clienteNombre, p.direccion, p.depto, p.comuna, nomComuna(p.comuna), p.telefono, String(p.telefono || "").replace(/\D/g, ""), p.repartidorNombre, p.nota, p.fechaEntrega, p.fechaEntrega ? fmtFecha(p.fechaEntrega) : "", p.estado === "entregado" ? "entregado" : p.estado === "cancelado" ? "cancelado" : p.estado === "en_camino" ? "en camino" : "pendiente por tomar", p.perfilNombre, ...items(p).map(i => PROD[i.id] ? `${etiqueta(PROD[i.id])} ${PROD[i.id].cat} ${PROD[i.id].medida}` : `${i.nombre || ""}`)].join(" | "));
+function ubqPedidos() {
+  const vistos = new Set(); return [...(S.pedidos || []), ...(ubqEsCli() ? S.pedGrupo || [] : [])].filter(p => p && p.id && !vistos.has(p.id) && vistos.add(p.id));
+}
+function ubqResHTML(Q) {
+  const pals = busqNorm(Q).replace(/#/g, " ").split(/\s+/).filter(Boolean), cod = String(Q || "").replace(/[#\s]/g, "").toUpperCase();
+  const det = (tipo, id) => UBQ.det === tipo + ":" + id;
+  const it = r => `<li><button type="button" class="busq-it${det(r.tipo, r.id) ? " on" : ""}" data-act="ubq-ir" data-tipo="${r.tipo}" data-id="${esc(r.id)}"><span class="busq-e" aria-hidden="true">${r.eHtml ? r.e : esc(r.e)}</span><span class="busq-tx"><b>${busqMarcar(r.t, pals)}</b>${r.s ? `<small>${busqMarcar(r.s, pals)}</small>` : ""}</span>${r.pr ? `<span class="busq-pr">${r.pr}</span>` : ""}<span class="busq-fl" aria-hidden="true">${r.tipo === "sec" || r.ir ? "›" : det(r.tipo, r.id) ? "▴" : "▾"}</span></button>${det(r.tipo, r.id) && r.det ? `<div class="ubq-det">${r.det()}</div>` : ""}</li>`;
+  const grupo = (t, xs) => xs.length ? `<h3 class="busq-h">${t} <small>${fmtN(xs.length)}</small></h3><ul class="busq-lista">${xs.map(it).join("")}</ul>` : "";
+  const secs = ubqSecciones();
+  if (!pals.length) return `${secs.length ? `<h3 class="busq-h">Secciones de esta página</h3><div class="busq-cats">${secs.slice(0, 12).map(s => `<button type="button" class="busq-cat" data-act="ubq-ir" data-tipo="sec" data-id="${esc(s.id)}"><span class="busq-cat-e" aria-hidden="true">${s.e}</span><span class="busq-cat-t">${esc(s.t)}</span></button>`).join("")}</div>` : ""}
+    <p class="muted-s adbq-ayuda">${ubqEsCli() ? "Escribe el nombre de un producto, una sección o el código de uno de tus pedidos (#A3F9K)." : "Escribe el nombre o teléfono de un cliente, el código de un pedido (#A3F9K), una dirección, un producto o el nombre de una sección."}</p>`;
+  const f = xs => xs.filter(r => pals.every(w => busqPal(r.txt, w)));
+  const peds = ubqPedidos(), est = p => p.estado === "entregado" ? "Entregado" : p.estado === "cancelado" ? "Cancelado" : p.estado === "en_camino" ? `En camino${p.repartidorNombre ? " · " + p.repartidorNombre : ""}` : "Pendiente";
+  const pedDet = p => `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</p>${p.fechaEntrega ? `<p>📅 ${esc(cap(fmtFecha(p.fechaEntrega)))}${p.horario ? " · 🕒 " + esc(p.horario) : ""}</p>` : ""}${p.telefono && !ubqEsCli() ? `<p>📞 <a href="tel:${esc(String(p.telefono).replace(/\s/g, ""))}">${esc(p.telefono)}</a></p>` : ""}<ul>${items(p).map(i => `<li>${fmtN(Number(i.cant) || 0)}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : i.nombre || i.id)}</li>`).join("")}</ul>${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}<p class="ubq-est">${esc(est(p))}${p.total ? " · " + clp(p.total) : ""}</p>`;
+  const ped = peds.filter(p => (cod.length >= 3 && codigo(p.id).includes(cod)) || pals.every(w => busqPal(ubqPedTxt(p), w))).sort((a, b) => (b.creado || 0) - (a.creado || 0))
+    .map(p => ({ tipo: "ped", id: p.id, t: `#${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, s: [p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "", est(p), [p.direccion, nomComuna(p.comuna)].filter(Boolean).join(", ")].filter(Boolean).join(" · "), e: p.estado === "entregado" ? "✅" : p.estado === "cancelado" ? "❌" : p.estado === "en_camino" ? "🚚" : "🧾", pr: p.total && ubqEsCli() ? clp(p.total) : "", det: () => pedDet(p) }));
+  /* Clientes (a partir de los pedidos de la página). */
+  let cli = [];
+  if (!ubqEsCli()) {
+    const m = new Map(); for (const p of peds) { const k = p.clienteId || p.clienteNombre; if (!k) continue; const x = m.get(k) || { n: 0, p }; x.n++; if ((p.creado || 0) >= (x.p.creado || 0)) x.p = p; m.set(k, x); }
+    cli = f([...m.entries()].map(([k, x]) => ({ tipo: "cli", id: String(k), t: x.p.clienteNombre || "Cliente", s: [[x.p.direccion, nomComuna(x.p.comuna)].filter(Boolean).join(", "), x.p.telefono || "", `${fmtN(x.n)} ${x.n === 1 ? "pedido" : "pedidos"}`].filter(Boolean).join(" · "), e: "👤",
+      txt: busqNorm([x.p.clienteNombre, x.p.direccion, x.p.comuna, nomComuna(x.p.comuna), x.p.telefono, String(x.p.telefono || "").replace(/\D/g, "")].join(" ")),
+      det: () => `${x.p.telefono ? `<p>📞 <a href="tel:${esc(String(x.p.telefono).replace(/\s/g, ""))}">${esc(x.p.telefono)}</a></p>` : ""}<p>📍 ${esc(dirTxt(x.p))}${x.p.comuna ? ", " + esc(nomComuna(x.p.comuna)) : ""}</p><p class="ubq-est">Últimos pedidos</p><ul>${peds.filter(p => (p.clienteId || p.clienteNombre) === k).sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 5).map(p => `<li>#${esc(codigo(p.id))} · ${esc(p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "")} · ${esc(est(p))}</li>`).join("")}</ul>` })));
+  }
+  /* Productos del catálogo. */
+  const prd = f(ORDEN.filter(id => PROD[id] && !PROX_IDS.has(id) && (S.portal !== "agua" || PROD[id].fam === "agua") && (S.portal !== "papas" || PROD[id].fam === "papa")).map(id => { const p = PROD[id]; return { tipo: "prod", id, t: etiqueta(p), s: [...new Set([detalle(p), p.cat].filter(Boolean))].join(" · "), e: p.fam === "papa" ? "🥔" : p.fam === "agua" ? "💧" : "🛒", ir: ubqEsCli(), txt: busqNorm([etiqueta(p), detalle(p), p.cat, p.nombre, p.medida, id].join(" ")) }; }));
+  const html = grupo("Secciones", f(secs)) + grupo(ubqEsCli() ? "Mis pedidos" : "Pedidos", ped) + grupo("Clientes", cli) + grupo("Productos", prd);
+  return html || `<div class="busq-nada"><span aria-hidden="true">🔎</span></div><p class="muted cmu-vacio">No encontramos «${esc(Q)}». Prueba con otra palabra.</p>`;
+}
+function ubqIrSeccion(id) {
+  let o; try { o = JSON.parse(id); } catch (_) { return; }
+  const sel = `[data-act="${CSS.escape(o.a)}"]${o.t ? `[data-t="${CSS.escape(o.t)}"]` : ""}${o.l ? `[data-l="${CSS.escape(o.l)}"]` : ""}`;
+  const bs = [...document.querySelectorAll(sel)].filter(b => !b.closest("#usu-bar-w"));
+  const b = bs.find(x => x.offsetParent) || bs[0]; if (b) { b.click(); setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 60); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('#ub-bq [data-act="ubq-ir"]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const tipo = b.dataset.tipo, id = b.dataset.id;
+  if (tipo === "sec") { ubbqAbrir(false); ubqIrSeccion(id); return; }
+  if (tipo === "prod" && ubqEsCli()) { ubbqAbrir(false); const n = document.querySelector('.cli-tabs [data-act="cli-tab"][data-t="nuevo"]'); if (n) n.click(); return; }
+  if (tipo === "prod") return;
+  UBQ.det = UBQ.det === tipo + ":" + id ? "" : tipo + ":" + id; ubbqPintar();
+}, true);
+/* ---------- Botón Clima en la página de inicio de cada página ---------- */
+function climaTileHTML(cls) {
+  try { climaCargar(); } catch (_) {}
+  const d = CLIMA.d, [ic, txt] = d ? climaTipo(d.cAhora != null ? d.cAhora : d.cod, d.dia) : ["🌤️", "Clima"];
+  return `<button type="button" class="${cls || "tab-clima"}" data-act="ad-clima" aria-label="Clima en Viña del Mar${d ? `: ${esc(txt)}, ${d.t} grados` : ""}"><span class="rep-ti clima-ti" aria-hidden="true">${ic}</span><span class="rep-tt">${d ? `Clima · ${d.t}°` : "Clima"}</span></button>`;
+}
+function climaTilesPintar() {
+  const d = CLIMA.d; if (!d) return;
+  const [ic, txt] = climaTipo(d.cAhora != null ? d.cAhora : d.cod, d.dia);
+  document.querySelectorAll(".tab-clima, .cli-clima-t").forEach(b => { const i = b.querySelector(".clima-ti"), t = b.querySelector(".rep-tt"); if (i && i.textContent !== ic) i.textContent = ic; const tx = `Clima · ${d.t}°`; if (t && t.textContent !== tx) t.textContent = tx; b.setAttribute("aria-label", `Clima en Viña del Mar: ${txt}, ${d.t} grados`); });
+  document.querySelectorAll(".l-clima").forEach(b => { const h = adClimaBtnHTML(); if (b.outerHTML !== h) b.outerHTML = h; });
+}
+/* Local agua, Local papas, Repartidores y Proveedores: el botón Clima va junto a los botones de la página de inicio. */
+function climaTilesAsegurar() {
+  if (!S.ses || !S.ses[S.portal]) return;
+  document.querySelectorAll(".ag-main-tabs, .pa-main-tabs, .rep-main-tabs, .pv-main-tabs").forEach(g => {
+    if (g.querySelector(":scope > .tab-clima")) return;
+    const o = g.querySelector(":scope > .tab-oscuro, :scope > .bar-perfil");
+    if (o) o.insertAdjacentHTML("beforebegin", climaTileHTML()); else g.insertAdjacentHTML("beforeend", climaTileHTML());
+  });
+}
+/* ---------- Fondo de la página de inicio según el clima de este momento (lluvia, sol, nubes, noche…) ---------- */
+function cfTipo() {
+  const d = CLIMA.d; if (!d) return "";
+  const c = Number(d.cAhora != null ? d.cAhora : d.cod), dia = d.dia !== false;
+  if (c >= 95) return "tormenta";
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "lluvia";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "nieve";
+  if (c === 45 || c === 48) return "niebla";
+  if (c === 3) return dia ? "nubes" : "noche-nubes";
+  if (c === 2) return dia ? "parcial" : "noche-nubes";
+  return dia ? "sol" : "noche";
+}
+function cfEnInicio() {
+  const k = S.portal, u = S.ses && S.ses[k]; if (!u || u.demo) return false;
+  if (k === "admin") return AD.local === "inicio";
+  if (INI_GRID[k]) return !!INI[k];
+  if (k === "prov") return PV.adTab === "inicio";
+  if (k === "cliente" || k === "cfd") return S.cliTab === "inicio";
+  return false;
+}
+const CF = { t: "", on: false, raf: 0 };
+function cfAplicar(forzar) {
+  const t = cfTipo(), on = !!t && cfEnInicio();
+  if (!forzar && on === CF.on && t === CF.t) return;
+  CF.on = on; CF.t = t;
+  let el = document.getElementById("clima-fondo");
+  if (on && (!el || el.dataset.t !== t)) {
+    if (!el) { el = document.createElement("div"); el.id = "clima-fondo"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
+    el.dataset.t = t; el.className = "cf-" + t;
+    const capas = { sol: "sol rayos", parcial: "sol nube", nubes: "nube nube2", lluvia: "nube gota", tormenta: "nube gota rayo", nieve: "nube copo", niebla: "bruma bruma2", noche: "estrellas luna", "noche-nubes": "estrellas nube" }[t] || "";
+    el.innerHTML = capas.split(" ").map(c => `<i class="cf-${c}"></i>`).join("");
+  }
+  document.documentElement.classList.toggle("cf-on", on);
+}
+new MutationObserver(() => { if (CF.raf) return; CF.raf = requestAnimationFrame(() => { CF.raf = 0; try { climaTilesAsegurar(); cfAplicar(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "hidden"] });
+setInterval(() => { try { cfAplicar(); } catch (_) {} }, 3000);
 /* Administrador › Inicio: botón Clima (el clima salió de la barra del usuario). */
 function adClimaBtnHTML() {
   try { climaCargar(); } catch (_) {}
