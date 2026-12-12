@@ -9215,7 +9215,7 @@ ranking: REP_SVG('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M
    Cada etiqueta muestra cliente y productos; el color indica el estado. La ubicación sale de la dirección (se busca y se guarda
    en este equipo); mientras no se encuentra, la etiqueta queda en una posición aproximada (borde punteado). */
 const RMAP = { f: "todos", mapa: null, capa: null, yo: null, geoCola: [], geoAndando: false, cache: null };
-const RMAP_GEO = "pya.geoPed1";
+const RMAP_GEO = "pya.geoPed2"; /* v2: se descartan ubicaciones antiguas mal encontradas */
 function rmapCache() { if (!RMAP.cache) { try { RMAP.cache = JSON.parse(localStorage.getItem(RMAP_GEO) || "{}") || {}; } catch (_) { RMAP.cache = {}; } } return RMAP.cache; }
 const rmapClave = p => rNorm(`${distDir(p.direccion)}|${nomComuna(p.comuna)}`);
 function rmapCargarLeaflet() {
@@ -9264,7 +9264,7 @@ function rmapPintar() {
   const ps = rmapPedidos(), c = rmapCache(), pts = [];
   RMAP.capa.clearLayers(); let aprox = 0;
   for (const p of ps) {
-    const g = c[rmapClave(p)], pos = g && g.lat != null ? g : rutaPos(p), ap = !(g && g.lat != null);
+    const vg = vinaGrid(p), g = vg ? null : c[rmapClave(p)], pos = vg || (g && g.lat != null ? g : rutaPos(p)), ap = !vg && !(g && g.lat != null);
     if (ap) { aprox++; if (!(g && g.no)) RMAP.geoCola.push(p); }
     const ic = L.divIcon({ className: "rmap-ic", html: rmapEtiqueta(p, ap), iconSize: null, iconAnchor: [0, 0] });
     L.marker([pos.lat, pos.lng], { icon: ic, riseOnHover: true }).bindPopup(rmapPopup(p, ap), { maxWidth: 280 }).addTo(RMAP.capa);
@@ -9281,7 +9281,9 @@ async function rmapGeocodificar() {
     const c = rmapCache(), vistos = new Set(); let cambio = false;
     while (RMAP.geoCola.length && document.getElementById("rmap-modal")) {
       const p = RMAP.geoCola.shift(), k = rmapClave(p); if (vistos.has(k) || (c[k] && (c[k].lat != null || c[k].no))) continue; vistos.add(k);
-      const g = await distGeo(p.direccion, nomComuna(p.comuna));
+      let g = await distGeo(p.direccion, nomComuna(p.comuna));
+      /* Si el buscador devuelve un punto lejos de la comuna del pedido, no se usa. */
+      const cc = rutaCom(p.comuna); if (g && cc && kmEntre(g, { lat: cc[2], lng: cc[3] }) > 8) g = null;
       c[k] = g ? { lat: g.lat, lng: g.lng, en: Date.now() } : { no: 1, en: Date.now() }; cambio = true;
       try { localStorage.setItem(RMAP_GEO, JSON.stringify(c)); } catch (_) {}
       await new Promise(r => setTimeout(r, 1100));
@@ -9839,9 +9841,23 @@ function comunaFiltro(lista) {
 const RUTA_COM = [["curauma", "Curauma", -33.118, -71.556], ["placilla", "Placilla", -33.115, -71.58], ["valparaiso", "Valparaíso", -33.045, -71.62], ["vina del mar", "Viña del Mar", -33.016, -71.552], ["renaca", "Reñaca", -32.972, -71.538], ["concon", "Concón", -32.928, -71.515], ["quilpue", "Quilpué", -33.047, -71.443], ["villa alemana", "Villa Alemana", -33.042, -71.373], ["quintero", "Quintero", -32.783, -71.53]];
 const rNorm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const rutaCom = c => { const n = rNorm(c); return RUTA_COM.find(([k]) => n === k || n.includes(k) || (k === "vina del mar" && /^vina\b/.test(n))) || null; };
+/* Viña del Mar, calles «N Norte / N Oriente / N Poniente»: posición calculada con la grilla real de la ciudad
+   (ajustada con direcciones verificadas en Google Maps; error típico de 20 a 50 m). Los buscadores gratuitos suelen
+   ubicar mal estas direcciones (no tienen la numeración), por eso aquí se usa la grilla. */
+function vinaGrid(p) {
+  const c = rutaCom(p.comuna) || rutaCom(p.direccion); if (!c || c[0] !== "vina del mar") return null;
+  const NUM = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18 };
+  const d = rNorm(p.direccion).replace(/\b(una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho)\b/g, w => String(NUM[w]));
+  /* «7 norte 3 poniente 599»: se usa la calle que va justo antes del número (3 Poniente 599). */
+  const m = d.match(/\b(\d{1,2})\s*(norte|nte|oriente|ote|poniente|pte)\b\.?[^\d]{0,12}?(\d{1,5})\b(?!\s*(norte|nte|oriente|ote|poniente|pte)\b)/); if (!m) return null;
+  const k = Number(m[1]), t = m[2][0], y = Number(m[3]); let N, x;
+  if (t === "n") { N = k; x = y; } else if (t === "o") { x = 700 + 115 * k; N = y / 100 + 1.3; } else { x = 720 - 107 * k; N = y / 100 + 0.82; }
+  return { lat: -33.0221718 + 0.00101532 * N - 0.0000019161 * x, lng: -71.5601165 + 0.000261136 * N + 0.0000116229 * x, ok: true, grilla: true };
+}
 function rutaPos(p) {
   const c = rutaCom(p.comuna) || rutaCom(p.direccion), d = rNorm(p.direccion);
   if (!c) return { lat: -33.016, lng: -71.552, ok: false };
+  const vg = vinaGrid(p); if (vg) return vg;
   let lat = c[2], lng = c[3];
   if (c[0] === "vina del mar") {
     const m = d.match(/(\d{1,2})\s*(norte|oriente|poniente|sur)\b\D*(\d{1,5})?/);
