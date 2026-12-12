@@ -24260,6 +24260,9 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
 .rad-tx{min-width:0;display:grid}.rad-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rad-tx small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.8rem}
 .rad-fav{flex:none;width:40px;height:40px;border:0;background:none;color:#f59e0b;font-size:1.3rem;cursor:pointer;border-radius:50%}
 .rad-msg{padding:24px 16px;text-align:center;color:var(--muted)}
+.rad-fondo-cfg{display:grid;gap:4px;margin:2px 8px 8px;padding:10px 12px;border-radius:14px;background:var(--accent-soft,#ede9fe)}.rad-fondo-cfg label{display:flex;align-items:center;gap:8px;cursor:pointer}.rad-fondo-cfg input{width:20px;height:20px;accent-color:#7c3aed}.rad-fondo-cfg small{color:var(--muted);font-size:.8rem}
+.rad-ic-rx{background:linear-gradient(135deg,#ede9fe,#dcfce7)!important;font-size:1.3rem}
+.rad-fondo{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.1rem;cursor:pointer;filter:grayscale(1);opacity:.55}.rad-fondo.on{filter:none;opacity:1;background:#ede9fe;border-color:#7c3aed}
 .rad-auto{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.85rem;opacity:.95}.rad-auto input{width:18px;height:18px;accent-color:#fff}
 .rad-tabs button{font-size:.82rem;padding:0 6px}.rad-tabs{flex-wrap:wrap}.rad-tabs button{flex:1 1 30%}.yt-ic{width:64px!important;height:42px!important}
 #yt-mini{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:61;width:200px;border-radius:14px;overflow:hidden;background:#111;color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}#yt-mini[hidden]{display:none}.ytm-v{width:200px;height:113px}.ytm-v iframe{display:block}.ytm-b{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 8px}.ytm-t{flex:1;min-width:0;font-size:.72rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ytm-b button{width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:.8rem;cursor:pointer}html:has(#rad-pan:not([hidden])) #yt-mini{z-index:1006;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}html:has(#yt-mini:not([hidden])) #rad-pan .rad-box{max-height:calc(100vh - 180px - env(safe-area-inset-top,0px))}
@@ -24278,6 +24281,22 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (_) {} };
   if (!Array.isArray(cfg.rec)) cfg.rec = [];
   if (cfg.auto === undefined) cfg.auto = true;
+  /* Música de fondo: radios tranquilas y relajantes, sin publicidad (transmisiones https). Al entrar a una página, si no hay
+     música sonando, suena una al azar de las marcadas con 🎵 (se puede apagar en Mi música › Relajante). */
+  const RELAX = [
+    { id: "rx-gs", name: "Groove Salad", tags: "Chill y downtempo suave", url: "https://ice2.somafm.com/groovesalad-128-mp3", e: "🥗" },
+    { id: "rx-mellow", name: "Radio Paradise · Mellow", tags: "Canciones tranquilas, acústico", url: "https://stream.radioparadise.com/mellow-128", e: "🌅" },
+    { id: "rx-bossa", name: "Bossa Beyond", tags: "Bossa nova y jazz suave", url: "https://ice2.somafm.com/bossa-128-mp3", e: "🌴" },
+    { id: "rx-lush", name: "Lush", tags: "Voces suaves y electrónica tranquila", url: "https://ice2.somafm.com/lush-128-mp3", e: "🌸" },
+    { id: "rx-drone", name: "Drone Zone", tags: "Ambiente para concentrarse", url: "https://ice2.somafm.com/dronezone-128-mp3", e: "🌌" },
+    { id: "rx-space", name: "Deep Space One", tags: "Ambiente espacial y relajante", url: "https://ice2.somafm.com/deepspaceone-128-mp3", e: "🪐" },
+    { id: "rx-gsc", name: "Groove Salad Classic", tags: "Chill clásico de los 2000", url: "https://ice2.somafm.com/gsclassic-128-mp3", e: "🎧" },
+    { id: "rx-fluid", name: "Fluid", tags: "Instrumental, lo-fi y hip hop suave", url: "https://ice2.somafm.com/fluid-128-mp3", e: "💧" },
+    { id: "rx-synph", name: "Synphaera", tags: "Electrónica ambiental", url: "https://ice2.somafm.com/synphaera-128-mp3", e: "✨" },
+    { id: "rx-sonic", name: "Sonic Universe", tags: "Jazz instrumental", url: "https://ice2.somafm.com/sonicuniverse-128-mp3", e: "🎷" }
+  ].map(x => Object.assign({ logo: "", pais: "" }, x));
+  if (!Array.isArray(cfg.fondo)) cfg.fondo = ["rx-gs", "rx-mellow", "rx-bossa", "rx-lush"];
+  if (cfg.fondoOn === undefined) cfg.fondoOn = true;
   const R = { tab: "cl", q: "", lista: {}, cargando: false, err: "", actual: cfg.ult, estado: "parado" };
   const audio = new Audio(); audio.preload = "none"; audio.volume = cfg.vol;
   /* ---------- Artistas (YouTube): buscar un artista y escuchar sus canciones completas mientras se navega ---------- */
@@ -24360,7 +24379,7 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   }
   const rutaCL = "/json/stations/search?countrycode=CL&order=clickcount&reverse=true&limit=80&hidebroken=true&is_https=true";
   const rutaQ = q => `/json/stations/search?name=${encodeURIComponent(q)}&order=clickcount&reverse=true&limit=50&hidebroken=true&is_https=true`;
-  const listaActual = () => R.tab === "fav" ? cfg.favs : R.tab === "rec" ? cfg.rec : R.tab === "q" ? (R.lista["q:" + R.q] || []) : (R.lista.cl || []);
+  const listaActual = () => R.tab === "rx" ? RELAX : R.tab === "fav" ? cfg.favs : R.tab === "rec" ? cfg.rec : R.tab === "q" ? (R.lista["q:" + R.q] || []) : (R.lista.cl || []);
 
   /* ---------- Reproducción ---------- */
   function tocar(st) {
@@ -24396,6 +24415,9 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     /* Mientras escribe en el buscador solo se cambia la lista, para no cerrar el teclado. */
     const ul = pan.querySelector(".rad-lista");
     if (foco != null && ul && (R.tab === "q" || R.tab === "yt")) { ul.innerHTML = listaH; return; }
+    /* Pestaña Relajante: cada radio se puede marcar 🎵 para que suene de fondo al entrar a la página. */
+    const rxH = R.tab !== "rx" ? "" : `<li class="rad-fondo-cfg"><label><input type="checkbox" id="rad-fondo" ${cfg.fondoOn ? "checked" : ""}> <b>Música de fondo al entrar a la página</b></label><small>Si no hay música sonando, al entrar suena una de las radios marcadas con 🎵 (al azar). Toca 🎵 para elegir cuáles.</small></li>` + RELAX.map(st => { const act = R.actual && R.actual.id === st.id, f = cfg.fondo.includes(st.id);
+      return `<li class="rad-it${act ? " act" : ""}"><button type="button" class="rad-sel" data-rad="tocar" data-id="${esc(st.id)}"><span class="rad-ic rad-ic-rx" aria-hidden="true">${st.e}</span><span class="rad-tx"><b>${esc(st.name)}</b><small>${act && R.estado === "sonando" ? "🔊 Sonando · " : ""}${esc(st.tags)}</small></span></button><button type="button" class="rad-fondo${f ? " on" : ""}" data-rad="fondo" data-id="${esc(st.id)}" aria-pressed="${f}" aria-label="${f ? "Quitar de" : "Usar como"} música de fondo: ${esc(st.name)}">🎵</button></li>`; }).join("");
     pan.innerHTML = `<div class="rad-box" role="dialog" aria-modal="true" aria-label="Radio">
       <div class="rad-top"><b>🎵 Mi música</b><button type="button" class="rad-x" data-rad="cerrar" aria-label="Cerrar">✕</button></div>
       <div class="rad-now"><span class="rad-logo" ${a && a.logo ? `style="background-image:url('${esc(a.logo)}')"` : ""} aria-hidden="true">${a && a.logo ? "" : "📻"}</span>
@@ -24403,14 +24425,14 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
         <button type="button" class="rad-play" data-rad="play" aria-label="${est === "parado" ? "Reproducir" : "Pausar"}" ${a ? "" : "disabled"}>${est === "parado" ? "▶" : est === "cargando" ? "⏳" : "⏸"}</button>
         <label class="rad-vol"><span aria-hidden="true">🔈</span><input type="range" id="rad-vol" min="0" max="1" step="0.05" value="${audio.volume}" aria-label="Volumen"><span aria-hidden="true">🔊</span></label>
         ${esCliente() ? `<label class="rad-auto"><input type="checkbox" id="rad-auto" ${cfg.auto ? "checked" : ""}> Sonar mi última radio al entrar</label>` : ""}</div>
-      <div class="rad-tabs" role="group" aria-label="Lista de radios"><button type="button" data-rad="tab" data-t="cl" aria-pressed="${R.tab === "cl"}">🇨🇱 Chile</button><button type="button" data-rad="tab" data-t="fav" aria-pressed="${R.tab === "fav"}">★ Mis radios</button><button type="button" data-rad="tab" data-t="rec" aria-pressed="${R.tab === "rec"}">🕘 Recientes</button><button type="button" data-rad="tab" data-t="q" aria-pressed="${R.tab === "q"}">🔎 Radios</button><button type="button" data-rad="tab" data-t="yt" aria-pressed="${R.tab === "yt"}">🎤 Artistas</button></div>
+      <div class="rad-tabs" role="group" aria-label="Lista de radios"><button type="button" data-rad="tab" data-t="rx" aria-pressed="${R.tab === "rx"}">🌿 Relajante</button><button type="button" data-rad="tab" data-t="cl" aria-pressed="${R.tab === "cl"}">🇨🇱 Chile</button><button type="button" data-rad="tab" data-t="fav" aria-pressed="${R.tab === "fav"}">★ Mis radios</button><button type="button" data-rad="tab" data-t="rec" aria-pressed="${R.tab === "rec"}">🕘 Recientes</button><button type="button" data-rad="tab" data-t="q" aria-pressed="${R.tab === "q"}">🔎 Radios</button><button type="button" data-rad="tab" data-t="yt" aria-pressed="${R.tab === "yt"}">🎤 Artistas</button></div>
       ${R.tab === "q" ? `<div class="rad-buscar"><input type="search" id="rad-q" placeholder="Nombre de la radio" value="${esc(R.q)}" autocomplete="off"></div>` : ""}${R.tab === "yt" ? `<div class="rad-buscar"><input type="search" id="rad-yq" placeholder="Artista o canción" value="${esc(Y.q)}" autocomplete="off" enterkeyhint="search"></div>` : ""}
-      <ul class="rad-lista">${listaH}</ul></div>`;
+      <ul class="rad-lista">${R.tab === "rx" ? rxH : listaH}</ul></div>`;
     if (foco != null) { const q = document.getElementById(R.tab === "yt" ? "rad-yq" : "rad-q"); if (q) { q.focus(); try { q.setSelectionRange(foco, foco); } catch (_) {} } }
   }
   function abrir() { pan.hidden = false; pintar(); if (R.tab === "cl") cargar("cl", rutaCL); }
   function cerrar() { pan.hidden = true; pintarBtn(); }
-  const buscarSt = id => [...Object.values(R.lista).flat(), ...cfg.favs, ...(R.actual ? [R.actual] : [])].find(x => x.id === id);
+  const buscarSt = id => [...RELAX, ...Object.values(R.lista).flat(), ...cfg.favs, ...(R.actual ? [R.actual] : [])].find(x => x.id === id);
 
   btn.addEventListener("click", abrir);
   pan.addEventListener("click", e => {
@@ -24421,12 +24443,14 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     else if (a === "play") { if (R.fuente === "yt") { ytPausaToggle(); return; } if (R.estado === "parado") tocar(R.actual); else pausar(); }
     else if (a === "yt") { const i = Number(b.dataset.i); if (R.fuente === "yt" && Y.i === i && Y.estado !== "parado") ytPausaToggle(); else ytTocar(i); }
     else if (a === "tocar") { const st = buscarSt(b.dataset.id); if (st) { if (R.actual && R.actual.id === st.id && R.estado !== "parado") pausar(); else tocar(st); } }
+    else if (a === "fondo") { const id = b.dataset.id; cfg.fondo = cfg.fondo.includes(id) ? cfg.fondo.filter(x => x !== id) : [...cfg.fondo, id]; guardar(); pintar(); }
     else if (a === "fav") { const st = buscarSt(b.dataset.id); if (!st) return; cfg.favs = esFav(st) ? cfg.favs.filter(x => x.id !== st.id) : [...cfg.favs, st].slice(-40); guardar(); pintar(); }
     else if (a === "tab") { R.tab = b.dataset.t; pintar(); if (R.tab === "cl") cargar("cl", rutaCL); if (R.tab === "q" || R.tab === "yt") { const q = document.getElementById(R.tab === "yt" ? "rad-yq" : "rad-q"); if (q) q.focus(); } }
   });
   let qT = null;
   pan.addEventListener("input", e => {
     if (e.target.id === "rad-auto") { cfg.auto = e.target.checked; guardar(); return; }
+    if (e.target.id === "rad-fondo") { cfg.fondoOn = e.target.checked; guardar(); return; }
     if (e.target.id === "rad-vol") { audio.volume = Number(e.target.value); cfg.vol = audio.volume; guardar(); try { Y.player && Y.listo && Y.player.setVolume(Math.round(audio.volume * 100)); } catch (_) {} return; }
     if (e.target.id === "rad-yq") { Y.q = e.target.value; cfg.yq = Y.q; guardar(); clearTimeout(qT); const q = Y.q.trim(); if (q.length < 2) { Y.items = []; Y.err = ""; pintar(); return; } qT = setTimeout(() => ytBuscar(q), 700); return; }
     if (e.target.id === "rad-q") { R.q = e.target.value; clearTimeout(qT); const q = R.q.trim(); if (q.length < 2) { pintar(); return; } qT = setTimeout(() => cargar("q:" + R.q, rutaQ(q)), 450); }
@@ -24459,23 +24483,28 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     setTimeout(ver, 1500); setInterval(ver, 2000);
   })();
 
-  /* Clientes: al entrar suena la última radio que escucharon (se puede apagar en el panel).
+  /* Al entrar a una página (cualquier página, con sesión): si no hay música sonando, suena música de fondo.
+     Clientes con «Sonar mi última radio al entrar»: su última radio. Si no, una radio relajante marcada con 🎵 (al azar).
      Los navegadores no dejan sonar sin un toque: si se bloquea, suena con el primer toque en la página. */
   let autoHecho = "";
   function autoplay() {
     if (!sesion() && R.estado !== "parado") { pausar(); autoHecho = ""; }
-    const S = window.S, id = S && S.portal === "cliente" && S.ses && S.ses.cliente && S.ses.cliente.id;
+    const S = window.S, u = S && S.portal && S.ses && S.ses[S.portal], id = u && !u.demo ? S.portal + ":" + (u.id || u.usuario || "") : "";
     if (!id || autoHecho === id) return;
     autoHecho = id;
-    if (!cfg.auto || !cfg.ult || R.estado !== "parado") return;
-    const st = cfg.ult;
+    if (R.estado !== "parado" || Y.estado === "sonando" || Y.estado === "cargando") return; /* ya hay música */
+    let st = null;
+    if (S.portal === "cliente" && cfg.auto && cfg.ult) st = cfg.ult;
+    else if (cfg.fondoOn) { const pool = RELAX.filter(x => cfg.fondo.includes(x.id)), l = pool.length ? pool : RELAX; st = l[Math.floor(Math.random() * l.length)]; }
+    if (!st) return;
     R.actual = st; R.estado = "cargando"; audio.src = st.url;
     audio.play().then(() => { pintarBtn(); }).catch(() => {
       R.estado = "parado"; pintarBtn();
-      const al = () => { document.removeEventListener("pointerdown", al, true); document.removeEventListener("keydown", al, true); if (R.estado === "parado" && cfg.auto && window.S && window.S.portal === "cliente") tocar(st); };
+      const al = () => { document.removeEventListener("pointerdown", al, true); document.removeEventListener("keydown", al, true); if (R.estado === "parado" && Y.estado !== "sonando" && sesion()) tocar(st); };
       document.addEventListener("pointerdown", al, true); document.addEventListener("keydown", al, true);
     });
   }
+  window.__radioDbg = () => ({ actual: R.actual && R.actual.id, estado: R.estado, fondo: cfg.fondo.slice(), fondoOn: cfg.fondoOn });
   setInterval(autoplay, 1000);
 })();
 </script>
