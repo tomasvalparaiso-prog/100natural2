@@ -1008,6 +1008,18 @@ html.cf-on{background:var(--bg)}html.cf-on body{background:transparent}html.cf-o
 .rsec-loc{border:1px solid var(--line);border-radius:14px;padding:8px 12px}.rsec-loc h4{margin:0 0 4px;font-size:.95rem}.rsec-loc ul{margin:0 0 4px;padding-left:18px;font-size:.9rem}
 .rsec-est{margin:4px 0 0;font-size:.86rem;font-weight:700;border-radius:10px;padding:6px 9px;background:#fef3c7;color:#92400e}.rsec-est.e-ok{background:#dcfce7;color:#166534}.rsec-est.e-falta{background:#fee2e2;color:#991b1b}
 .rsec-acc{display:grid;gap:8px}.rsec-acc .btn{min-height:48px}.rsec-acc .link{justify-self:center}
+.rmap-tip{margin:0 0 6px;font-size:.84rem;color:var(--muted);text-align:center}
+.rmap-lb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}.rmap-lb.presiona::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:#7c3aed;animation:rutaCarga 3s linear forwards}
+.rmap-lb.en-ruta{box-shadow:0 0 0 3px var(--rc),0 4px 12px rgba(0,0,0,.25)}.rmap-ruta{display:block;margin:-5px -8px 3px;padding:2px 8px;background:var(--rc);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.02em}
+@keyframes rutaCarga{from{width:0}to{width:100%}}
+.ruta-pt{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--rc);margin-right:6px;vertical-align:middle}
+.ruta-act{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;border:2px solid var(--rc);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 10px;font:inherit;font-size:.86rem;cursor:pointer}.ruta-act .ruta-pt{margin:0}.ruta-act span:not(.ruta-pt){color:var(--muted)}.ruta-act em{font-style:normal;font-weight:800;color:var(--rc)}
+#ruta-hoja{max-height:55vh}
+.ruta-chips{display:flex;flex-wrap:wrap;gap:6px}.ruta-chip{border:2px solid var(--rc);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:.82rem;font-weight:800;cursor:pointer}.ruta-chip[aria-pressed="true"]{background:var(--rc);color:#fff}
+.ruta-li{display:flex!important;justify-content:space-between;align-items:center;gap:8px}.ruta-li>span{display:grid;min-width:0}.ruta-tip{margin:0}
+.ruta-acc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.usu-bar .ub-p.ub-p-ico{display:grid!important;place-items:center;width:44px;height:44px;padding:0;flex:none;color:var(--brand,#0e7490)}.usu-bar .ub-p.ub-p-ico svg{display:block!important;width:26px;height:26px}
+body.con-usu header.top{background:transparent!important;border-bottom:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.peligro-t{color:#b91c1c!important}
 .rq-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}.rq-card{border:1px solid var(--line);border-left:5px solid #d97706;border-radius:14px;padding:12px;background:var(--surface,#fff);display:grid;gap:8px}.rq-card.e-ok{border-left-color:#16a34a}.rq-card.e-falta{border-left-color:#dc2626}
 .rq-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq-chip{border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;background:#fef3c7;color:#92400e;white-space:nowrap}.rq-chip.e-ok{background:#dcfce7;color:#166534}.rq-chip.e-falta{background:#fee2e2;color:#991b1b}
 .rq-card p{margin:0}.rq-tbl td.c{text-align:center;width:2em}.rq-card .acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rq-card .acciones .btn{min-height:46px}.rq-resp{font-size:.9rem;font-weight:700}
@@ -3299,7 +3311,9 @@ function renderUsuBar() {
   const ini = String(u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   if (PERF_COL[S.portal]) subPerfil(S.portal);
   const fotoU = PERF_COL[S.portal] ? fotoDe(S.portal) : "";
-  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${nomP && S.portal !== "admin" ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
+  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${(() => { /* Ícono del tipo de usuario, sin texto (el nombre queda como descripción para lectores de pantalla). */
+    const cliL = (S.portal === "cliente" || S.portal === "cfd") && /local|comercial|empresa/i.test(String(u.tipo || "")), svg = cliL ? (() => { try { return TI.tienda; } catch (_) { return ico ? ico.outerHTML : ""; } })() : ico ? ico.outerHTML : "", nom = nomP || "Usuario";
+    return svg ? `<span class="ub-p ub-p-ico" role="img" aria-label="${esc(nom)}" title="${esc(nom)}">${svg}</span>` : ""; })()}`;
   w.hidden = false; pintarNotisUB(); ubbqMontar();
 }
 function renderHeader() {
@@ -9303,7 +9317,8 @@ function rmapPedidos() {
 const RMAP_COL = { pendiente: "#d97706", en_camino: "#2563eb", entregado: "#16a34a" };
 function rmapEtiqueta(p, aprox) {
   const its = items(p), prod = its.map(i => `${Number(i.cant) || 0}× ${PROD[i.id] ? etiqueta(PROD[i.id]) : (i.nombre || i.id)}`).join(", ");
-  return `<div class="rmap-lb${aprox ? " aprox" : ""}" style="--c:${RMAP_COL[p.estado] || "#475569"}"><b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc(prod || "Sin productos")}</small>${p.horario ? `<em>🕒 ${esc(p.horario)}</em>` : ""}</div>`;
+  const ru = typeof rutaDePedido === "function" ? rutaDePedido(p.id) : null;
+  return `<div class="rmap-lb${aprox ? " aprox" : ""}${ru ? " en-ruta" : ""}" style="--c:${RMAP_COL[p.estado] || "#475569"}${ru ? `;--rc:${rutaColor(ru)}` : ""}">${ru ? `<span class="rmap-ruta">🚚 ${esc(ru.codigo)} · ${(ru.pedidos || []).indexOf(p.id) + 1}</span>` : ""}<b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc(prod || "Sin productos")}</small>${p.horario ? `<em>🕒 ${esc(p.horario)}</em>` : ""}</div>`;
 }
 function rmapPopup(p, aprox) {
   const its = items(p), gm = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${distDir(p.direccion)}, ${nomComuna(p.comuna)}, Chile`);
@@ -9320,10 +9335,11 @@ function rmapHTML() {
   const fs = [["todos", "Todos"], ["tomar", "Por tomar"], ["camino", "En camino"], ["ent", "Entregados"]];
   return `<div class="rmap-top"><button type="button" class="wz-atras" data-act="rmap-cerrar">‹ Volver</button><b>🗺️ Vista mapa · ${esc(cap(fmtFecha(S.repFecha || hoy())))}</b></div>
     <div class="rmap-f" role="group" aria-label="Filtrar pedidos">${fs.map(([k, l]) => `<button type="button" data-act="rmap-f" data-f="${k}" aria-pressed="${RMAP.f === k}">${l}</button>`).join("")}</div>
+    <div class="rmap-tip" id="rmap-tip">${rutaTipHTML()}</div>
     <div class="rmap-m" id="rmap-m"><p class="muted-s rmap-carga">Cargando el mapa…</p></div>
-    <div class="rmap-pie"><span id="rmap-info">${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"}</span><span class="rmap-ley"><i style="--c:${RMAP_COL.pendiente}"></i>Por tomar <i style="--c:${RMAP_COL.en_camino}"></i>En camino <i style="--c:${RMAP_COL.entregado}"></i>Entregado</span><button type="button" class="btn suave chico" data-act="rmap-sec" aria-pressed="${RSEC.on}">🧩 Sectores</button><button type="button" class="btn suave chico" data-act="rmap-yo">📍 Yo</button></div>`;
+    <div class="rmap-pie"><span id="rmap-info">${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"}</span><span class="rmap-ley"><i style="--c:${RMAP_COL.pendiente}"></i>Por tomar <i style="--c:${RMAP_COL.en_camino}"></i>En camino <i style="--c:${RMAP_COL.entregado}"></i>Entregado</span><button type="button" class="btn suave chico" data-act="rmap-rutas">🚚 Rutas${(n => n ? ` (${n})` : "")(rutasDia().filter(rutaMia).length)}</button><button type="button" class="btn suave chico" data-act="rmap-yo">📍 Yo</button></div>`;
 }
-function rmapPintar() {
+function rmapPintar(sinAjuste) {
   const L = window.L; if (!L || !RMAP.mapa) return;
   const ps = rmapPedidos(), c = rmapCache(), pts = [];
   RMAP.capa.clearLayers(); let aprox = 0; RMAP.pos = [];
@@ -9332,12 +9348,12 @@ function rmapPintar() {
     RMAP.pos.push({ p, pos: { lat: pos.lat, lng: pos.lng } });
     if (ap) { aprox++; if (!(g && g.no)) RMAP.geoCola.push(p); }
     const ic = L.divIcon({ className: "rmap-ic", html: rmapEtiqueta(p, ap), iconSize: null, iconAnchor: [0, 0] });
-    L.marker([pos.lat, pos.lng], { icon: ic, riseOnHover: true }).bindPopup(rmapPopup(p, ap), { maxWidth: 280 }).addTo(RMAP.capa);
+    const mk = L.marker([pos.lat, pos.lng], { icon: ic, riseOnHover: true }).bindPopup(rmapPopup(p, ap), { maxWidth: 280 }).addTo(RMAP.capa);
+    rutaHold(mk.getElement(), mk, p);
     pts.push([pos.lat, pos.lng]);
   }
-  if (pts.length) RMAP.mapa.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); else RMAP.mapa.setView([-33.016, -71.552], 13);
+  if (!sinAjuste) { if (pts.length) RMAP.mapa.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); else RMAP.mapa.setView([-33.016, -71.552], 13); }
   const inf = document.getElementById("rmap-info"); if (inf) inf.textContent = `${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"}${aprox ? ` · ${fmtN(aprox)} con ubicación aproximada` : ""}`;
-  rsecPintar();
   rmapGeocodificar();
 }
 /* Busca las direcciones de a una (el servicio gratuito pide no más de una por segundo) y guarda el resultado en este equipo. */
@@ -9360,19 +9376,19 @@ async function rmapGeocodificar() {
 async function rmapAbrir() {
   let m = document.getElementById("rmap-modal");
   if (!m) { m = document.createElement("div"); m.id = "rmap-modal"; m.className = "rmap-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Vista mapa"); document.body.appendChild(m); document.body.classList.add("rmap-on"); try { history.pushState(Object.assign({}, history.state || {}, { pyaMapa: 1 }), ""); } catch (_) {} }
-  m.innerHTML = rmapHTML(); RMAP.geoCola = []; RSEC.sel = ""; subRQ();
+  m.innerHTML = rmapHTML(); RMAP.geoCola = []; RUTA.abierta = ""; subRQ(); subRutas();
   let L; try { L = await rmapCargarLeaflet(); } catch (_) { const el = document.getElementById("rmap-m"); if (el) el.innerHTML = `<p class="muted rmap-carga">No se pudo cargar el mapa. Revisa la conexión a internet e intenta de nuevo.</p>`; return; }
   if (!document.getElementById("rmap-modal")) return;
   const box = document.getElementById("rmap-m"); box.innerHTML = "";
   RMAP.mapa = L.map(box, { zoomControl: true, attributionControl: true }).setView([-33.016, -71.552], 13);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(RMAP.mapa);
-  RSEC.capa = L.layerGroup().addTo(RMAP.mapa); RMAP.capa = L.layerGroup().addTo(RMAP.mapa); RMAP.yo = null;
+  RMAP.capa = L.layerGroup().addTo(RMAP.mapa); RMAP.yo = null;
   setTimeout(() => { RMAP.mapa && RMAP.mapa.invalidateSize(); rmapPintar(); }, 60);
 }
 function rmapCerrar(atras) {
   const m = document.getElementById("rmap-modal"); if (!m) return;
   if (RMAP.mapa) { try { RMAP.mapa.remove(); } catch (_) {} RMAP.mapa = null; }
-  m.remove(); document.body.classList.remove("rmap-on"); RMAP.geoCola = []; RSEC.sel = ""; RSEC.capa = null;
+  m.remove(); document.body.classList.remove("rmap-on"); RMAP.geoCola = []; RUTA.abierta = "";
   if (atras && (history.state || {}).pyaMapa) try { history.back(); } catch (_) {}
 }
 addEventListener("popstate", () => { if (document.getElementById("rmap-modal") && !(history.state || {}).pyaMapa) rmapCerrar(false); });
@@ -9382,7 +9398,6 @@ document.addEventListener("click", e => {
   const a = b.dataset.act; e.preventDefault();
   if (a === "rep-mapa") rmapAbrir();
   else if (a === "rmap-cerrar") rmapCerrar(true);
-  else if (a === "rmap-sec") { RSEC.on = !RSEC.on; b.setAttribute("aria-pressed", String(RSEC.on)); if (!RSEC.on) RSEC.sel = ""; rsecPintar(); }
   else if (a === "rmap-f") { RMAP.f = b.dataset.f; document.querySelectorAll('[data-act="rmap-f"]').forEach(x => x.setAttribute("aria-pressed", String(x === b))); RMAP.geoCola = []; rmapPintar(); }
   else if (a === "rmap-yo") {
     if (!navigator.geolocation || !RMAP.mapa) { toast("Este equipo no permite ver tu ubicación."); return; }
@@ -9391,12 +9406,11 @@ document.addEventListener("click", e => {
       RMAP.mapa.setView(ll, 15); }, () => toast("No se pudo obtener tu ubicación. Revisa el permiso de ubicación."), { enableHighAccuracy: true, timeout: 10000 });
   }
 });
-/* ---------- Vista mapa › Sectores: los pedidos por entregar que están cerca (a menos de 700 m entre sí) se agrupan en un sector.
-   El repartidor marca un sector y todos sus productos se envían como requerimiento a Local agua y/o Local papas,
-   que verifican el stock disponible. Cuando los locales confirman, el repartidor puede empezar a repartir el sector. ---------- */
-const RSEC = { on: true, lista: [], sel: "", capa: null, andando: false };
+/* ---------- Vista mapa › Rutas de despacho: el repartidor mantiene presionado un pedido 3 segundos y se agrega a una ruta
+   de despacho con identificador (Ruta R-4F2K). Puede agregar varios pedidos a la misma ruta. El total de productos de la
+   ruta se envía como requerimiento a Local agua y/o Local papas, que verifican el stock disponible. ---------- */
+const RUTA = { docs: [], sub: false, act: "", abierta: "", andando: false };
 const RQ = { docs: [], sub: false, cargado: false, vistos: null, nota: {} };
-const RSEC_KM = 0.7;
 const RQ_LOC = { agua: "Local agua", papas: "Local papas" };
 const rqLocDe = id => { const f = (PROD[id] || {}).fam; return f === "agua" ? "agua" : f === "papa" ? "papas" : ""; };
 function subRQ() {
@@ -9405,59 +9419,121 @@ function subRQ() {
     RQ.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); RQ.cargado = true; rqAvisar(); rqRefrescar();
   }, e => { console.warn("requerimientos", e); RQ.cargado = true; rqRefrescar(); });
 }
+function subRutas() {
+  if (RUTA.sub || !S.db) return; RUTA.sub = true;
+  S.db.collection("rutas_despacho").where("fecha", ">=", addDias(hoy(), -7)).limit(500).onSnapshot(s => {
+    RUTA.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); rutaRefrescar();
+  }, e => console.warn("rutas_despacho", e));
+}
 /* Aviso en Local agua / Local papas cuando llega un requerimiento nuevo. */
 function rqAvisar() {
   const loc = S.portal === "agua" || S.portal === "papas" ? S.portal : "", nue = RQ.docs.filter(r => r.estado === "pendiente" && r.local === loc);
   if (!RQ.vistos) { RQ.vistos = new Set(RQ.docs.map(r => r.id)); return; }
-  for (const r of nue) if (!RQ.vistos.has(r.id)) toast(`📦 Nuevo requerimiento de ${r.repartidorNombre || "un repartidor"} · ${r.sectorNombre || "Sector"}. Revisa Requerimientos.`);
+  for (const r of nue) if (!RQ.vistos.has(r.id)) toast(`📦 Nuevo requerimiento de ${r.repartidorNombre || "un repartidor"} · ${r.sectorNombre || "Ruta"}. Revisa Requerimientos.`);
   for (const r of RQ.docs) RQ.vistos.add(r.id);
 }
 function rqRefrescar() {
-  if (document.getElementById("rmap-modal")) { rsecPintar(); rsecHojaPintar(); }
+  rutaRefrescar();
   const a = document.activeElement, escribe = a && a.classList && a.classList.contains("rq-nota");
   if (S.portal === "agua" && AG.tab === "req" && $("#agua-panel") && !escribe) renderAguaPanel();
   if (S.portal === "papas" && PP.tab === "req" && $("#papas-panel") && !escribe) renderPapasPanel();
 }
-/* Pedidos que entran en los sectores: los por entregar (por tomar o tomados por mí). */
-function rsecElegible(p) {
-  if (p.estado === "entregado" || p.estado === "cancelado") return false;
-  const r = S.portal === "repartidor" ? S.ses.repartidor : null;
-  return !r || !p.repartidorId || p.repartidorId === r.id;
+const RUTA_PAL = ["#7c3aed", "#0891b2", "#db2777", "#ea580c", "#4d7c0f", "#2563eb", "#b45309", "#be123c"];
+const rutaNom = r => "Ruta " + (r.codigo || "");
+const rutaMia = r => { const u = repUsuario() || {}; return S.portal !== "repartidor" || r.repartidorId === u.id; };
+function rutasDia() { const f = S.repFecha || hoy(); return RUTA.docs.filter(r => r.fecha === f && !r.borrada).sort((a, b) => (a.creado || 0) - (b.creado || 0)); }
+const rutaDePedido = id => rutasDia().find(r => (r.pedidos || []).includes(id));
+const rutaColor = r => RUTA_PAL[Math.max(0, rutasDia().findIndex(x => x.id === r.id)) % RUTA_PAL.length];
+function rutaPeds(r) { const m = new Map((S.pedidos || []).map(p => [p.id, p])); return (r.pedidos || []).map(id => m.get(id)).filter(Boolean); }
+const rutaReqs = r => RQ.docs.filter(q => q.rutaId === r.id && q.estado !== "anulado");
+function rutaEstado(r) {
+  const peds = rutaPeds(r), rq = rutaReqs(r), cub = new Set(rq.flatMap(q => q.pedidos || []));
+  const sinCub = peds.filter(p => p.estado !== "entregado" && p.estado !== "cancelado" && !cub.has(p.id) && items(p).some(i => rqLocDe(i.id)));
+  const est = !peds.length ? "vacia" : !rq.length ? (sinCub.length ? "sin" : "listo") : rq.some(q => q.estado === "falta") ? "falta" : rq.some(q => q.estado === "pendiente") || sinCub.length ? "espera" : "listo";
+  return { peds, rq, sinCub, est };
 }
-function rsecAgrupar() {
-  const arr = (RMAP.pos || []).filter(x => rsecElegible(x.p)), n = arr.length, par = arr.map((_, i) => i);
-  const f = i => par[i] === i ? i : (par[i] = f(par[i]));
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (kmEntre(arr[i].pos, arr[j].pos) <= RSEC_KM) par[f(i)] = f(j);
-  const g = new Map(); arr.forEach((x, i) => { const k = f(i); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
-  const fecha = S.repFecha || hoy();
-  const lista = [...g.values()].map(xs => {
-    const lat = xs.reduce((s, x) => s + x.pos.lat, 0) / xs.length, lng = xs.reduce((s, x) => s + x.pos.lng, 0) / xs.length, c = { lat, lng };
-    const ids = xs.map(x => x.p.id).sort();
-    return { id: "s" + ids.join("-").split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36), c, peds: xs.map(x => x.p), ids, fecha, radio: Math.max(220, 140 + 1000 * Math.max(...xs.map(x => kmEntre(c, x.pos)))) };
-  }).sort((a, b) => b.peds.length - a.peds.length || b.c.lat - a.c.lat);
-  lista.forEach((s, i) => { s.nombre = "Sector " + (i + 1); });
-  return lista;
+const RUTA_EST_COL = { vacia: "#64748b", sin: "#64748b", espera: "#d97706", falta: "#dc2626", listo: "#16a34a" };
+const RUTA_EST_TXT = { vacia: "Sin pedidos", sin: "Sin enviar", espera: "Verificando stock", falta: "Falta stock", listo: "Lista para repartir" };
+/* Bajo los filtros: la ruta activa (o cómo crear una). */
+function rutaTipHTML() {
+  const r = rutasDia().find(x => x.id === RUTA.act && rutaMia(x));
+  if (!r) return `👆 Mantén presionado un pedido 3 segundos para agregarlo a una ruta de despacho.`;
+  const { est } = rutaEstado(r), n = (r.pedidos || []).length;
+  return `<button type="button" class="ruta-act" style="--rc:${rutaColor(r)}" data-act="ruta-ver" data-id="${esc(r.id)}"><span class="ruta-pt"></span><b>${esc(rutaNom(r))}</b><span>${fmtN(n)} ${n === 1 ? "pedido" : "pedidos"} · ${RUTA_EST_TXT[est]}</span><em>Ver ruta ›</em></button>`;
 }
-/* Requerimientos del sector (los que incluyen alguno de sus pedidos) y su estado. */
-function rsecReqs(s) { const set = new Set(s.ids); return RQ.docs.filter(r => r.estado !== "anulado" && r.fecha === s.fecha && (r.pedidos || []).some(id => set.has(id))); }
-function rsecEstado(s) {
-  const rq = rsecReqs(s), cub = new Set(rq.flatMap(r => r.pedidos || [])), sinCub = s.peds.filter(p => !cub.has(p.id) && items(p).some(i => rqLocDe(i.id)));
-  const est = !rq.length ? "sin" : rq.some(r => r.estado === "falta") ? "falta" : rq.some(r => r.estado === "pendiente") || sinCub.length ? "espera" : "listo";
-  return { rq, sinCub, est };
+function rutaRefrescar() {
+  if (!document.getElementById("rmap-modal")) return;
+  rmapPintar(true); rutaHojaPintar();
+  { const t = document.getElementById("rmap-tip"); if (t) { const h = rutaTipHTML(); if (t.dataset.h !== h) { t.dataset.h = h; t.innerHTML = h; } } }
+  const b = document.querySelector('[data-act="rmap-rutas"]'), n = rutasDia().filter(rutaMia).length; if (b) b.textContent = `🚚 Rutas${n ? ` (${n})` : ""}`;
 }
-const RSEC_COL = { sin: "#64748b", espera: "#d97706", falta: "#dc2626", listo: "#16a34a" };
-const RSEC_TXT = { sin: "Sin marcar", espera: "Verificando stock", falta: "Falta stock", listo: "Listo para repartir" };
-function rsecPintar() {
-  const L = window.L; if (!L || !RMAP.mapa || !RSEC.capa) return;
-  RSEC.capa.clearLayers(); RSEC.lista = RSEC.on ? rsecAgrupar() : [];
-  for (const s of RSEC.lista) {
-    const { est } = rsecEstado(s), col = RSEC_COL[est], sel = RSEC.sel === s.id;
-    const abrir = () => { RSEC.sel = s.id; rsecPintar(); rsecHojaPintar(); const h = document.getElementById("rsec-hoja"); if (RMAP.mapa) { RMAP.mapa.panTo([s.c.lat, s.c.lng], { animate: false }); if (h) RMAP.mapa.panBy([0, Math.round(h.offsetHeight / 2)], { animate: false }); } };
-    L.circle([s.c.lat, s.c.lng], { radius: s.radio, color: col, weight: sel ? 4 : 2, dashArray: est === "sin" && !sel ? "6 6" : null, fillColor: col, fillOpacity: sel ? .16 : .07 }).on("click", abrir).addTo(RSEC.capa);
-    const ic = L.divIcon({ className: "rsec-ic", html: `<button type="button" class="rsec-lb${sel ? " sel" : ""}" style="--c:${col}"><b>${esc(s.nombre)}</b><small>${fmtN(s.peds.length)} ${s.peds.length === 1 ? "pedido" : "pedidos"} · ${RSEC_TXT[est]}</small></button>`, iconSize: null, iconAnchor: [0, 0] });
-    L.marker([s.c.lat + s.radio / 111000, s.c.lng], { icon: ic, zIndexOffset: 1000 }).on("click", abrir).addTo(RSEC.capa);
-  }
-  if (RSEC.sel && !RSEC.lista.some(s => s.id === RSEC.sel)) { RSEC.sel = ""; rsecHojaPintar(); }
+/* Mantener presionado 3 segundos un pedido del mapa lo agrega a la ruta de despacho activa (o crea una ruta nueva). */
+function rutaHold(el, mk, p) {
+  if (!el || el._rutaHold) return; el._rutaHold = true;
+  let t = null, x0 = 0, y0 = 0;
+  const lb = () => el.querySelector(".rmap-lb"), fin = () => { clearTimeout(t); t = null; const l = lb(); if (l) l.classList.remove("presiona"); };
+  el.addEventListener("pointerdown", e => {
+    if (e.button > 0) return; el._hecho = false; x0 = e.clientX; y0 = e.clientY; fin(); const l = lb(); if (l) l.classList.add("presiona");
+    t = setTimeout(() => { t = null; const l2 = lb(); if (l2) l2.classList.remove("presiona"); el._hecho = true; try { navigator.vibrate && navigator.vibrate(60); } catch (_) {} try { mk.closePopup(); } catch (_) {} rutaAgregar(p); }, 3000);
+  });
+  el.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) fin(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, fin));
+  el.addEventListener("click", e => { if (el._hecho) { e.stopImmediatePropagation(); e.preventDefault(); el._hecho = false; } }, true);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+async function rutaAgregar(p) {
+  if (!S.db) { toast("Sin conexión: no se pudo agregar a la ruta.", { error: true }); return; }
+  const u = repUsuario() || {};
+  if (p.estado === "entregado" || p.estado === "cancelado") { toast("Este pedido ya fue entregado o cancelado.", { error: true }); return; }
+  if (S.portal === "repartidor" && p.repartidorId && p.repartidorId !== u.id) { toast("Este pedido lo tomó otro repartidor.", { error: true }); return; }
+  const ya = rutaDePedido(p.id);
+  let r = rutasDia().find(x => x.id === RUTA.act && rutaMia(x));
+  if (ya && !rutaMia(ya)) { toast(`Este pedido ya está en la ${rutaNom(ya)} de ${ya.repartidorNombre || "otro repartidor"}.`, { error: true }); return; }
+  if (ya && r && ya.id === r.id) { toast(`#${codigo(p.id)} ya está en la ${rutaNom(r)}.`); RUTA.abierta = r.id; rutaHojaPintar(); return; }
+  try {
+    if (!r) {
+      const f = S.repFecha || hoy(), id = `ruta_${f}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+      const d = { codigo: "R-" + Math.random().toString(36).slice(2, 6).toUpperCase(), fecha: f, repartidorId: u.id || "", repartidorNombre: u.nombre || "", pedidos: [], creado: Date.now() };
+      await conReintento(() => S.db.doc("rutas_despacho/" + id).set(d));
+      r = Object.assign({ id }, d); if (!RUTA.docs.some(x => x.id === id)) RUTA.docs.push(r);
+    }
+    if (ya) await rutaSacar(ya, p.id);
+    const peds = [...(r.pedidos || []).filter(x => x !== p.id), p.id];
+    await conReintento(() => S.db.doc("rutas_despacho/" + r.id).update({ pedidos: peds, editado: Date.now() })); r.pedidos = peds;
+    RUTA.act = r.id;
+    toast(`➕ #${codigo(p.id)} ${ya ? "se movió" : "se agregó"} a la ${rutaNom(r)} · ${fmtN(peds.length)} ${peds.length === 1 ? "pedido" : "pedidos"}.`);
+    rutaRefrescar();
+  } catch (e) { toast(msgError(e), { error: true }); }
+}
+/* Saca un pedido de la ruta. Si la ruta ya se había enviado a los locales, se anulan sus requerimientos para volver a enviarla con los pedidos correctos. */
+async function rutaSacar(r, pid) {
+  const peds = (r.pedidos || []).filter(x => x !== pid);
+  await conReintento(() => S.db.doc("rutas_despacho/" + r.id).update({ pedidos: peds, editado: Date.now() })); r.pedidos = peds;
+  const rq = rutaReqs(r).filter(q => (q.pedidos || []).includes(pid));
+  for (const q of rq) { await conReintento(() => S.db.doc("requerimientos/" + q.id).update({ estado: "anulado", anulado: Date.now() })); q.estado = "anulado"; }
+  return rq.length;
+}
+function rutaHojaHTML(r) {
+  const { peds, rq, sinCub, est } = rutaEstado(r), mia = rutaMia(r), tot = rqSumar(peds.filter(p => p.estado !== "cancelado")), col = rutaColor(r);
+  const porTomar = peds.filter(p => p.estado === "pendiente" && !p.repartidorId).length, locs = ["agua", "papas"].filter(l => Object.keys(tot[l]).length);
+  const mias = rutasDia().filter(rutaMia);
+  return `<div class="rsec-top"><div><b><span class="ruta-pt" style="--rc:${col}"></span>🚚 ${esc(rutaNom(r))}</b><small>${fmtN(peds.length)} ${peds.length === 1 ? "pedido" : "pedidos"}${r.repartidorNombre && !mia ? " · " + esc(r.repartidorNombre) : ""}${r.id === RUTA.act ? " · ruta activa" : ""}</small></div><span class="rsec-chip" style="--c:${RUTA_EST_COL[est]}">${RUTA_EST_TXT[est]}</span><button type="button" class="rsec-x" data-act="ruta-cerrar" aria-label="Cerrar">✕</button></div>
+    ${mias.length > 1 ? `<div class="ruta-chips" role="group" aria-label="Mis rutas">${mias.map(x => `<button type="button" class="ruta-chip" style="--rc:${rutaColor(x)}" data-act="ruta-ver" data-id="${esc(x.id)}" aria-pressed="${x.id === r.id}">${esc(x.codigo)} · ${fmtN((x.pedidos || []).length)}</button>`).join("")}</div>` : ""}
+    ${peds.length ? `<ul class="rsec-peds">${peds.map((p, i) => `<li class="ruta-li"><span><b>${i + 1}. ${esc(p.clienteNombre || "Cliente")}</b><small>#${esc(codigo(p.id))} · ${esc(dirTxt(p))} · ${esc(items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : it.id}`).join(", "))}${p.estado === "entregado" ? " · ✅ entregado" : p.estado === "en_camino" ? " · 🚚 en camino" : ""}</small></span>${mia ? `<button type="button" class="link" data-act="ruta-quitar" data-id="${esc(r.id)}" data-p="${esc(p.id)}">Quitar</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted-s">Esta ruta no tiene pedidos.</p>`}
+    ${mia ? `<p class="muted-s ruta-tip">👆 Mantén presionado otro pedido 3 segundos para agregarlo ${r.id === RUTA.act ? "a esta ruta" : "a la ruta activa"}.</p>` : ""}
+    ${locs.map(l => `<div class="rsec-loc"><h4>${l === "agua" ? "💧" : "🥔"} ${RQ_LOC[l]} · total de la ruta</h4><ul>${rqItemsTxt(tot[l])}</ul>${rq.filter(q => q.local === l).map(q => `<p class="rsec-est e-${q.estado}">${rqEstTxt(q)}</p>`).join("")}</div>`).join("")}
+    ${mia ? `<div class="rsec-acc">
+      ${locs.length && sinCub.length ? `<button type="button" class="btn primario" data-act="ruta-enviar" data-id="${esc(r.id)}">📦 ${rq.length ? `Enviar ${fmtN(sinCub.length)} ${sinCub.length === 1 ? "pedido nuevo" : "pedidos nuevos"} a los locales` : `Enviar ${esc(rutaNom(r))} a los locales`}</button>` : ""}
+      ${est === "listo" && peds.length ? `<button type="button" class="btn ok" data-act="ruta-empezar" data-id="${esc(r.id)}" ${porTomar ? "" : "disabled"}>🚚 Empezar a repartir${porTomar ? ` (${fmtN(porTomar)})` : ""}</button>${porTomar ? "" : `<small class="muted-s">Ya tomaste todos los pedidos de esta ruta.</small>`}` : ""}
+      <div class="ruta-acc2">${r.id === RUTA.act ? `<button type="button" class="btn suave" data-act="ruta-nueva">➕ Nueva ruta</button>` : `<button type="button" class="btn suave" data-act="ruta-activar" data-id="${esc(r.id)}">✔️ Usar esta ruta</button>`}<button type="button" class="btn suave peligro-t" data-act="ruta-borrar" data-id="${esc(r.id)}">🗑️ Eliminar ruta</button></div>
+    </div>` : ""}`;
+}
+function rutaHojaPintar() {
+  const m = document.getElementById("rmap-modal"); if (!m) return;
+  let h = document.getElementById("ruta-hoja"); const r = rutasDia().find(x => x.id === RUTA.abierta);
+  if (!r) { if (h) h.remove(); return; }
+  if (!h) { h = document.createElement("section"); h.id = "ruta-hoja"; h.className = "rsec-hoja"; h.setAttribute("aria-label", "Ruta de despacho"); m.appendChild(h); }
+  const y = h.scrollTop; h.innerHTML = rutaHojaHTML(r); h.scrollTop = y;
 }
 /* Suma los productos de varios pedidos, separados por local. */
 function rqSumar(peds) {
@@ -9468,74 +9544,64 @@ function rqSumar(peds) {
 const rqNom = id => { const p = PROD[id]; return !p ? id : p.fam === "agua" ? `${etiqueta(p)} · ${p.cat}` : `${p.nombre} ${p.medida}`; };
 const rqItemsTxt = m => Object.entries(m).filter(([, n]) => n > 0).map(([id, n]) => `<li><b>${fmtN(n)}×</b> ${esc(rqNom(id))}</li>`).join("");
 const rqEstTxt = r => r.estado === "ok" ? `✅ ${esc(RQ_LOC[r.local])} confirmó el stock${r.respondidoPor ? " · " + esc(r.respondidoPor) : ""}${r.respondido ? " · " + esc(fmtHora(r.respondido)) : ""}` : r.estado === "falta" ? `⚠️ ${esc(RQ_LOC[r.local])}: falta stock${r.nota ? " · " + esc(r.nota) : ""}` : `⏳ Esperando que ${esc(RQ_LOC[r.local])} verifique el stock`;
-function rsecHojaHTML(s) {
-  const { rq, sinCub, est } = rsecEstado(s), tot = rqSumar(s.peds), coms = [...new Set(s.peds.map(p => nomComuna(p.comuna)).filter(Boolean))];
-  const porTomar = s.peds.filter(p => p.estado === "pendiente" && !p.repartidorId).length;
-  const locs = ["agua", "papas"].filter(l => Object.keys(tot[l]).length);
-  return `<div class="rsec-top"><div><b>🧩 ${esc(s.nombre)}</b><small>${fmtN(s.peds.length)} ${s.peds.length === 1 ? "pedido" : "pedidos"}${coms.length ? " · " + esc(coms.join(", ")) : ""}</small></div><span class="rsec-chip" style="--c:${RSEC_COL[est]}">${RSEC_TXT[est]}</span><button type="button" class="rsec-x" data-act="rsec-cerrar" aria-label="Cerrar">✕</button></div>
-    <ul class="rsec-peds">${s.peds.map(p => `<li><b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc(dirTxt(p))} · ${esc(items(p).map(i => `${Number(i.cant) || 0}× ${PROD[i.id] ? etiqueta(PROD[i.id]) : i.id}`).join(", "))}</small></li>`).join("")}</ul>
-    ${locs.map(l => `<div class="rsec-loc"><h4>${l === "agua" ? "💧" : "🥔"} ${RQ_LOC[l]}</h4><ul>${rqItemsTxt(tot[l])}</ul>${rq.filter(r => r.local === l).map(r => `<p class="rsec-est e-${r.estado}">${rqEstTxt(r)}</p>`).join("")}</div>`).join("") || `<p class="muted-s">Estos pedidos no tienen productos de Local agua ni de Local papas.</p>`}
-    <div class="rsec-acc">
-      ${locs.length && (!rq.length || sinCub.length) ? `<button type="button" class="btn primario" data-act="rsec-marcar" data-id="${s.id}">📦 ${rq.length ? `Enviar requerimiento de ${fmtN(sinCub.length)} ${sinCub.length === 1 ? "pedido nuevo" : "pedidos nuevos"}` : "Marcar sector y pedir stock"}</button>` : ""}
-      ${est === "listo" || (!locs.length && s.peds.length) ? `<button type="button" class="btn ok" data-act="rsec-empezar" data-id="${s.id}" ${porTomar ? "" : "disabled"}>🚚 Empezar a repartir${porTomar ? ` (${fmtN(porTomar)})` : ""}</button>${porTomar ? "" : `<small class="muted-s">Ya tomaste todos los pedidos de este sector.</small>`}` : ""}
-      ${rq.length ? `<button type="button" class="link" data-act="rsec-anular" data-id="${s.id}">Anular requerimiento</button>` : ""}
-    </div>`;
-}
-function rsecHojaPintar() {
-  const m = document.getElementById("rmap-modal"); if (!m) return;
-  let h = document.getElementById("rsec-hoja"); const s = RSEC.lista.find(x => x.id === RSEC.sel);
-  if (!s) { if (h) h.remove(); return; }
-  if (!h) { h = document.createElement("section"); h.id = "rsec-hoja"; h.className = "rsec-hoja"; h.setAttribute("aria-label", "Sector"); m.appendChild(h); }
-  h.innerHTML = rsecHojaHTML(s);
-}
-async function rsecMarcar(id, btn) {
-  const s = RSEC.lista.find(x => x.id === id); if (!s || !S.db) return;
-  const { sinCub, rq } = rsecEstado(s), peds = rq.length ? sinCub : s.peds.filter(p => items(p).some(i => rqLocDe(i.id)));
-  if (!peds.length) return;
-  const r = repUsuario() || {}, tot = rqSumar(peds), envia = [];
+async function rutaEnviar(id, btn) {
+  const r = rutasDia().find(x => x.id === id); if (!r || !S.db) return;
+  const { sinCub } = rutaEstado(r); if (!sinCub.length) return;
+  const u = repUsuario() || {}, tot = rqSumar(sinCub), envia = [];
   ocupar(btn, true, "Enviando…");
   try {
     for (const l of ["agua", "papas"]) {
-      const ps = peds.filter(p => items(p).some(i => rqLocDe(i.id) === l)); if (!ps.length) continue;
-      const rid = `rq_${s.fecha}_${l}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      await conReintento(() => S.db.doc("requerimientos/" + rid).set({ fecha: s.fecha, local: l, sectorNombre: s.nombre, sectorId: s.id, repartidorId: r.id || "", repartidorNombre: r.nombre || "", pedidos: ps.map(p => p.id), clientes: ps.map(p => p.clienteNombre || "Cliente"), items: Object.entries(tot[l]).map(([pid, cant]) => ({ id: pid, cant })), estado: "pendiente", creado: Date.now() }));
+      const ps = sinCub.filter(p => items(p).some(i => rqLocDe(i.id) === l)); if (!ps.length) continue;
+      const rid = `rq_${r.fecha}_${l}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await conReintento(() => S.db.doc("requerimientos/" + rid).set({ fecha: r.fecha, local: l, sectorNombre: rutaNom(r), rutaId: r.id, rutaCodigo: r.codigo || "", repartidorId: u.id || "", repartidorNombre: u.nombre || "", pedidos: ps.map(p => p.id), clientes: ps.map(p => p.clienteNombre || "Cliente"), items: Object.entries(tot[l]).map(([pid, cant]) => ({ id: pid, cant })), estado: "pendiente", creado: Date.now() }));
       envia.push(RQ_LOC[l]);
     }
-    toast(`📦 Requerimiento enviado a ${envia.join(" y ")}. Te avisamos aquí cuando verifiquen el stock.`);
+    toast(`📦 ${rutaNom(r)} enviada a ${envia.join(" y ")}. Te avisamos aquí cuando verifiquen el stock.`);
   } catch (e) { toast(msgError(e), { error: true }); }
   finally { if (btn.isConnected) ocupar(btn, false); }
 }
-async function rsecAnular(id, btn) {
-  const s = RSEC.lista.find(x => x.id === id); if (!s || !S.db) return;
-  ocupar(btn, true, "Anulando…");
-  try { for (const r of rsecReqs(s)) await conReintento(() => S.db.doc("requerimientos/" + r.id).update({ estado: "anulado", anulado: Date.now() })); toast("Requerimiento anulado."); }
-  catch (e) { toast(msgError(e), { error: true }); }
-  finally { if (btn.isConnected) ocupar(btn, false); }
-}
-/* Empezar a repartir: toma todos los pedidos por tomar del sector (mismas reglas que «Tomar pedido»). */
-async function rsecEmpezar(id, btn) {
-  const s = RSEC.lista.find(x => x.id === id), r = repUsuario(); if (!s || !S.db || !r || RSEC.andando) return;
-  RSEC.andando = true; ocupar(btn, true, "Tomando pedidos…"); let ok = 0, no = 0, lejos = 0;
+/* Empezar a repartir: toma todos los pedidos por tomar de la ruta (mismas reglas que «Tomar pedido»). */
+async function rutaEmpezar(id, btn) {
+  const r = rutasDia().find(x => x.id === id), u = repUsuario(); if (!r || !S.db || !u || RUTA.andando) return;
+  RUTA.andando = true; ocupar(btn, true, "Tomando pedidos…"); let ok = 0, no = 0, lejos = 0;
   try {
-    for (const p of s.peds.filter(p => p.estado === "pendiente" && !p.repartidorId)) {
+    for (const p of rutaPeds(r).filter(p => p.estado === "pendiente" && !p.repartidorId)) {
       if (S.portal === "repartidor" && repLejos(p)) { lejos++; continue; }
       const ref = S.db.doc("pedidos/" + p.id), sn = await conReintento(() => ref.get()), d = sn.exists ? sn.data() : null;
-      if (!d || d.estado !== "pendiente" || (d.repartidorId && d.repartidorId !== r.id)) { no++; continue; }
-      const up = { estado: "en_camino", repartidorId: r.id, repartidorNombre: r.nombre, tomado: Date.now() };
+      if (!d || d.estado !== "pendiente" || (d.repartidorId && d.repartidorId !== u.id)) { no++; continue; }
+      const up = { estado: "en_camino", repartidorId: u.id, repartidorNombre: u.nombre, tomado: Date.now() };
       await conReintento(() => ref.update(up)); Object.assign(p, up); ok++;
-      conReintento(() => S.db.doc("avisos_push/camino_" + p.id + "_" + Date.now().toString(36)).set({ tipo: "en_camino", pedido: p.id, por: r.nombre || "", en: Date.now() })).catch(() => {});
+      conReintento(() => S.db.doc("avisos_push/camino_" + p.id + "_" + Date.now().toString(36)).set({ tipo: "en_camino", pedido: p.id, por: u.nombre || "", en: Date.now() })).catch(() => {});
     }
-    toast(`🚚 Tomaste ${fmtN(ok)} ${ok === 1 ? "pedido" : "pedidos"} del ${s.nombre}.${no ? ` ${fmtN(no)} ya los tomó otro repartidor.` : ""}${lejos ? ` ${fmtN(lejos)} aún no se pueden tomar (faltan más de 2 horas).` : ""}`);
+    toast(`🚚 Tomaste ${fmtN(ok)} ${ok === 1 ? "pedido" : "pedidos"} de la ${rutaNom(r)}.${no ? ` ${fmtN(no)} ya los tomó otro repartidor.` : ""}${lejos ? ` ${fmtN(lejos)} aún no se pueden tomar (faltan más de 2 horas).` : ""}`);
     if (S.portal === "repartidor") renderListas();
   } catch (e) { toast(msgError(e), { error: true }); }
-  finally { RSEC.andando = false; rmapPintar(); rsecHojaPintar(); }
+  finally { RUTA.andando = false; rutaRefrescar(); }
 }
-document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest('[data-act^="rsec-"]'); if (!b) return; e.preventDefault(); const a = b.dataset.act;
-  if (a === "rsec-cerrar") { RSEC.sel = ""; rsecPintar(); rsecHojaPintar(); }
-  else if (a === "rsec-marcar") rsecMarcar(b.dataset.id, b);
-  else if (a === "rsec-anular") rsecAnular(b.dataset.id, b);
-  else if (a === "rsec-empezar") rsecEmpezar(b.dataset.id, b);
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest('[data-act^="ruta-"], [data-act="rmap-rutas"]'); if (!b || !document.getElementById("rmap-modal")) return;
+  e.preventDefault(); const a = b.dataset.act, id = b.dataset.id;
+  if (a === "rmap-rutas") { const ms = rutasDia().filter(rutaMia), r = ms.find(x => x.id === RUTA.act) || ms[ms.length - 1]; if (!r) { toast("👆 Mantén presionado un pedido del mapa 3 segundos para crear una ruta de despacho."); return; } RUTA.abierta = RUTA.abierta === r.id ? "" : r.id; rutaHojaPintar(); return; }
+  if (a === "ruta-cerrar") { RUTA.abierta = ""; rutaHojaPintar(); return; }
+  if (a === "ruta-ver") { RUTA.abierta = id; rutaHojaPintar(); return; }
+  if (a === "ruta-activar") { RUTA.act = id; RUTA.abierta = id; rutaHojaPintar(); toast("Los pedidos que mantengas presionados se agregarán a esta ruta."); return; }
+  if (a === "ruta-nueva") { RUTA.act = ""; RUTA.abierta = ""; rutaHojaPintar(); toast("👆 Mantén presionado un pedido 3 segundos para empezar una ruta nueva."); return; }
+  if (a === "ruta-enviar") { rutaEnviar(id, b); return; }
+  if (a === "ruta-empezar") { rutaEmpezar(id, b); return; }
+  const r = rutasDia().find(x => x.id === id); if (!r || !S.db) return;
+  if (a === "ruta-quitar") {
+    ocupar(b, true, "…");
+    try { const n = await rutaSacar(r, b.dataset.p); toast(n ? `Pedido quitado. Se anuló el requerimiento enviado: vuelve a enviar la ${rutaNom(r)} a los locales.` : "Pedido quitado de la ruta."); rutaRefrescar(); }
+    catch (err) { toast(msgError(err), { error: true }); } finally { if (b.isConnected) ocupar(b, false); }
+  } else if (a === "ruta-borrar") {
+    if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "¿Eliminar? Toca de nuevo"; setTimeout(() => { if (b.isConnected) { b.dataset.ok = ""; b.textContent = "🗑️ Eliminar ruta"; } }, 4000); return; }
+    ocupar(b, true, "Eliminando…");
+    try {
+      for (const q of rutaReqs(r)) await conReintento(() => S.db.doc("requerimientos/" + q.id).update({ estado: "anulado", anulado: Date.now() }));
+      await conReintento(() => S.db.doc("rutas_despacho/" + r.id).update({ borrada: true, editado: Date.now() })); r.borrada = true;
+      if (RUTA.act === r.id) RUTA.act = ""; RUTA.abierta = ""; toast(`${rutaNom(r)} eliminada.`); rutaRefrescar();
+    } catch (err) { toast(msgError(err), { error: true }); if (b.isConnected) ocupar(b, false); }
+  }
 });
 /* ---------- Local agua / Local papas › Requerimientos: verificar el stock pedido por un repartidor ---------- */
 function rqStock(loc) {
@@ -9565,15 +9631,15 @@ function rqLocalHTML(loc) {
   const st = rqStock(loc), orden = { pendiente: 0, falta: 1, ok: 2 };
   const l = RQ.docs.filter(r => r.local === loc && r.estado !== "anulado").sort((a, b) => (orden[a.estado] ?? 3) - (orden[b.estado] ?? 3) || String(b.fecha).localeCompare(String(a.fecha)) || (b.creado || 0) - (a.creado || 0));
   const pend = l.filter(r => r.estado === "pendiente").length;
-  return `<section class="card rq-intro"><h3 class="h2">📦 Requerimientos de reparto</h3><p class="muted-s">Cuando un repartidor marca un sector en Vista mapa, sus productos llegan aquí. Revisa que haya stock y confírmalo para que pueda empezar a repartir.${pend ? ` <b>${fmtN(pend)} ${pend === 1 ? "pendiente" : "pendientes"}.</b>` : ""}</p></section>
+  return `<section class="card rq-intro"><h3 class="h2">📦 Requerimientos de reparto</h3><p class="muted-s">Cuando un repartidor arma una ruta de despacho en Vista mapa y la envía, el total de productos de la ruta llega aquí. Revisa que haya stock y confírmalo para que pueda empezar a repartir.${pend ? ` <b>${fmtN(pend)} ${pend === 1 ? "pendiente" : "pendientes"}.</b>` : ""}</p></section>
     ${l.length ? `<ul class="rq-lista">${l.map(r => `<li class="rq-card e-${r.estado}">
-      <div class="rq-h"><b>${esc(r.sectorNombre || "Sector")}</b><span class="rq-chip e-${r.estado}">${r.estado === "ok" ? "✅ Stock confirmado" : r.estado === "falta" ? "⚠️ Falta stock" : "⏳ Por verificar"}</span></div>
+      <div class="rq-h"><b>${esc(r.sectorNombre || "Ruta")}</b><span class="rq-chip e-${r.estado}">${r.estado === "ok" ? "✅ Stock confirmado" : r.estado === "falta" ? "⚠️ Falta stock" : "⏳ Por verificar"}</span></div>
       <p class="muted-s">🚚 ${esc(r.repartidorNombre || "Repartidor")} · entrega ${esc(cap(fmtFecha(r.fecha)))}${r.creado ? " · pedido a las " + esc(fmtHora(r.creado)) : ""}<br>${fmtN((r.pedidos || []).length)} ${(r.pedidos || []).length === 1 ? "pedido" : "pedidos"}: ${esc((r.clientes || []).join(", "))}</p>
       <div class="tbl-wrap"><table class="tbl rq-tbl"><thead><tr><th>${loc === "agua" ? "Producto" : "Corte"}</th><th class="r">Pide</th><th class="r">En stock</th><th></th></tr></thead><tbody>${rqFilas(r, st)}</tbody></table></div>
       ${r.estado === "pendiente" ? `<label class="campo"><span>Nota <em>opcional</em></span><input class="rq-nota" id="rq-nota-${esc(r.id)}" value="${esc(RQ.nota[r.id] || "")}" maxlength="140" placeholder="Ej.: faltan 3 bidones, salen a las 11:00"></label>
       <div class="acciones"><button type="button" class="btn ok" data-act="rq-resp" data-v="ok" data-id="${esc(r.id)}">✅ Hay stock</button><button type="button" class="btn peligro" data-act="rq-resp" data-v="falta" data-id="${esc(r.id)}">⚠️ Falta stock</button></div>`
       : `<p class="rq-resp">${r.estado === "ok" ? "✅ Confirmado" : "⚠️ Marcado sin stock"}${r.respondidoPor ? " por " + esc(r.respondidoPor) : ""}${r.respondido ? " · " + esc(fmtHora(r.respondido)) : ""}${r.nota ? `<br>📝 ${esc(r.nota)}` : ""}</p><button type="button" class="link" data-act="rq-resp" data-v="pendiente" data-id="${esc(r.id)}">Cambiar respuesta</button>`}
-    </li>`).join("")}</ul>` : vacio("Sin requerimientos", "Cuando un repartidor marque un sector en Vista mapa, aparecerá aquí.")}`;
+    </li>`).join("")}</ul>` : vacio("Sin requerimientos", "Cuando un repartidor envíe una ruta de despacho desde Vista mapa, aparecerá aquí.")}`;
 }
 document.addEventListener("input", e => { const i = e.target; if (i && i.classList && i.classList.contains("rq-nota")) RQ.nota[i.id.slice(8)] = i.value; });
 document.addEventListener("click", async e => {
