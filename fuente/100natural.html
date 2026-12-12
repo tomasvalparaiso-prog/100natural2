@@ -966,6 +966,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ins-clase{margin:14px 0 6px;font-size:.88rem;font-weight:800;color:#0f766e}
 .rep-pt{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:7px 10px;border-radius:10px;font-size:.86rem;line-height:1.35;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.rep-pt.ef{background:#fef3c7;border-color:#f59e0b;color:#78350f}.rep-pt.tr{background:#e0f2fe;border-color:#0ea5e9;color:#075985}.rep-pt small{opacity:.85}
 .dmap{position:fixed;inset:0;z-index:100001;background:rgba(8,20,32,.6);display:grid;place-items:center;padding:14px}.dmap-card{width:min(96vw,460px);max-height:94vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:20px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.dmap-card h3{margin:0 0 6px;font-size:1.2rem}.dmap-dir{margin:0 0 10px;display:grid}.dmap-dir span{color:var(--muted);font-size:.92rem}.dmap-map{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#e5e7eb}.dmap-map iframe{width:100%;height:100%;border:0;display:block}.dmap-ayuda{font-size:.86rem;color:var(--muted);margin:10px 0 6px}.dmap-ext{display:inline-block;font-size:.9rem;font-weight:700;margin-bottom:12px}.dmap-acc{display:flex;gap:10px}.dmap-acc .btn{flex:1;min-height:48px}body.dmap-on{overflow:hidden}
+.campo.reg-mapa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.dir-ok,.dir-ok-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:800;white-space:nowrap}.dir-ok{padding:6px 12px;font-size:.92rem}.dir-ok-chip{padding:1px 8px;font-size:.76rem;vertical-align:middle}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
 .adt-grp{margin:0 0 8px}.adt-grp>summary{list-style:none;cursor:pointer}.adt-grp>summary::-webkit-details-marker{display:none}.adt-grp>summary h4{display:flex;align-items:center;gap:6px}
 .adt-punto{flex:none;width:10px;height:10px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2);animation:adtPunto 1.6s ease-in-out infinite}@keyframes adtPunto{50%{box-shadow:0 0 0 6px rgba(22,163,74,0)}}.adt-grp>summary h4 span{font-weight:600;opacity:.7}.adt-grp>summary h4::after{content:"▾";margin-left:auto;opacity:.6}.adt-grp:not([open])>summary h4::after{content:"▸"}.adt-dia{margin:8px 0 4px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0e7490}.adt-dia span{opacity:.7;font-weight:600}
@@ -3018,7 +3019,7 @@ function perfil(id, d) {
   return { id, usuario: String(d.usuario || id), nombre: nomOk(String(d.nombre || id)), telefono: String(d.telefono || ""), direccion: String(d.direccion || ""), depto: String(d.depto || ""), comuna: String(d.comuna || ""), email: String(d.email || ""), tipo: String(d.tipo || ""),
     ocultos: Array.isArray(d.ocultos) ? d.ocultos.filter(x => PROD[x]) : [],
     favoritos: Array.isArray(d.favoritos) ? d.favoritos.filter(x => PROD[x] && !PROX_IDS.has(x)) : [],
-    perfiles: Array.isArray(d.perfiles) ? d.perfiles.filter(x => x && x.id && x.nombre) : [], precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "" };
+    perfiles: Array.isArray(d.perfiles) ? d.perfiles.filter(x => x && x.id && x.nombre) : [], dirConf: Array.isArray(d.dirConf) ? d.dirConf.map(String).slice(-20) : [], precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "" };
 }
 /* Precio del producto para el cliente con sesión (sus precios especiales, sea local o particular). */
 const precioMio = id => { const c = S.ses.cliente; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : PROD[id].precio; };
@@ -4309,6 +4310,7 @@ function formRegistro(k, adm) {
       <label class="campo"><span>Comuna</span><input id="${pre}-r-comuna" name="comuna" autocomplete="off"></label>
       <label class="campo full"><span>Dirección</span><input id="${pre}-r-direccion" name="direccion" autocomplete="address-line1" placeholder="Calle y número"></label>
       <label class="campo full"><span>Casa / Depto <em>opcional</em></span><input id="${pre}-r-depto" name="depto" autocomplete="address-line2" placeholder="Ej.: Casa 12 o Depto 304, Torre B"></label>
+      <div class="campo full reg-mapa"><button type="button" class="btn suave chico" data-act="reg-mapa">📍 Verificar la dirección en el mapa</button><span class="dir-ok" hidden>✅ Dirección verificada</span></div>
       <label class="campo full"><span>Correo <em>opcional</em></span><input id="${pre}-r-email" name="email" type="email" autocomplete="email"></label>
       ${adm ? "" : `<label class="campo full"><span>Código de invitación <em>opcional</em></span><input id="${pre}-r-refcod" name="refcod" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ej.: MAR1234" value="${esc(refGuardado())}"></label>`}` : `
       ${k === "pizzas" ? `<label class="campo full"><span>Dirección de despacho <em>opcional</em></span><input id="${pre}-r-direccion" name="direccion" autocomplete="address-line1" placeholder="Calle, número, depto"></label>
@@ -4372,6 +4374,7 @@ async function registrar(k, f) {
     datos.tipo = tipo; datos.comuna = v("comuna"); datos.direccion = v("direccion"); datos.depto = v("depto"); datos.email = v("email");
     if (!datos.direccion) { err.textContent = "Escribe tu dirección para que podamos llevarte el pedido."; return; }
     if (!datos.comuna) { err.textContent = "Escribe tu comuna."; return; }
+    { const kd = dmapClave(datos.direccion, datos.comuna); if (f.dataset.dirOk && f.dataset.dirOk === kd) { datos.dirConf = [kd]; datos.dirVerificada = Date.now(); DMAP.ok.add(kd); } }
     if (!f.dataset.adm) { const rc = v("refcod").toUpperCase().replace(/\s+/g, ""); try { if (rc) localStorage.setItem("pya.ref", rc); else localStorage.removeItem("pya.ref"); } catch (_) {} }
   } else if (k === "pizzas") {
     datos.direccion = v("direccion"); datos.comuna = v("comuna");
@@ -7469,6 +7472,8 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 /* ---------- Clientes › Confirmar la dirección en el mapa (Google Maps) ---------- */
 const DMAP = { ok: new Set(), abierto: false, t: null };
 const dmapClave = (dir, com) => rNorm(String(dir || "") + "|" + String(com || "")).replace(/\s+/g, " ").trim();
+/* ¿La dirección actual de la cuenta fue verificada en el mapa? (Si la dirección cambia, deja de estar verificada.) */
+const dirVerif = c => !!c && !!c.direccion && Array.isArray(c.dirConf) && c.dirConf.includes(dmapClave(c.direccion, c.comuna));
 function dmapConfirmada(dir, com) { const k = dmapClave(dir, com), c = S.ses.cliente || {}; return DMAP.ok.has(k) || (Array.isArray(c.dirConf) && c.dirConf.includes(k)); }
 function dmapGuardar(dir, com) {
   const k = dmapClave(dir, com), c = S.ses.cliente; DMAP.ok.add(k);
@@ -7513,16 +7518,30 @@ function edMapaAbrir(fm) {
     <h3>📍 Verifica la ubicación</h3>
     <p class="dmap-dir"><b>${esc(dir)}${depto ? ", " + esc(depto) : ""}</b><span>${esc(com || "Sin comuna")}</span></p>
     <div class="dmap-map"><iframe src="${esc(emb)}" title="Mapa de ${esc(dir)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
-    <p class="dmap-ayuda">Revisa que el marcador quede en la casa o edificio del cliente. Si no, corrige la calle, el número o la comuna antes de guardar.</p>
+    <p class="dmap-ayuda">${fm.dataset.m === "registro" && !fm.dataset.adm ? "Revisa que el marcador quede en tu casa o edificio. Si no, corrige la calle, el número o la comuna antes de crear la cuenta." : "Revisa que el marcador quede en la casa o edificio del cliente. Si no, corrige la calle, el número o la comuna antes de guardar."}</p>
     <a class="dmap-ext" href="${esc(ext)}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>
     <div class="dmap-acc"><button type="button" class="btn suave" data-dm="no">✏️ Corregir</button><button type="button" class="btn primario" data-dm="si">✅ Ubicación correcta</button></div></div>`;
-  const fin = ok => { ov.remove(); document.body.classList.remove("dmap-on"); DMAP.abierto = false; if (ok === true) toast("📍 Ubicación verificada."); else if (ok === false) setTimeout(() => { const i = fm.elements.direccion; if (i) { i.focus(); i.select && i.select(); } }, 50); };
+  const fin = ok => { ov.remove(); document.body.classList.remove("dmap-on"); DMAP.abierto = false; if (ok === true) { toast("📍 Ubicación verificada."); fm.dispatchEvent(new CustomEvent("mapa-ok", { bubbles: true, detail: { clave: dmapClave(dir, com) } })); } else if (ok === false) setTimeout(() => { const i = fm.elements.direccion; if (i) { i.focus(); i.select && i.select(); } }, 50); };
   ov.addEventListener("click", e2 => { const b = e2.target.closest("[data-dm]"); if (b) { e2.preventDefault(); e2.stopPropagation(); fin(b.dataset.dm === "si"); } else if (e2.target === ov) fin(null); });
   ov.addEventListener("keydown", e2 => { if (e2.key === "Escape") fin(null); });
   document.body.appendChild(ov); document.body.classList.add("dmap-on");
   setTimeout(() => { const sb = ov.querySelector('[data-dm="si"]'); if (sb) sb.focus(); }, 50);
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="ed-mapa"]'); if (!b) return; e.preventDefault(); edMapaAbrir(b.closest("form")); });
+/* Crear cuenta de cliente: verificar la dirección en el mapa. Si se confirma, la dirección queda marcada como verificada. */
+function regDirEstado(fm) {
+  const v = n => ((fm.elements[n] || {}).value || "").trim(), ok = !!fm.dataset.dirOk && fm.dataset.dirOk === dmapClave(v("direccion"), v("comuna"));
+  const b = fm.querySelector(".dir-ok"), btn = fm.querySelector('[data-act="reg-mapa"]');
+  if (b) b.hidden = !ok; if (btn) btn.textContent = ok ? "📍 Ver de nuevo en el mapa" : "📍 Verificar la dirección en el mapa";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="reg-mapa"]'); if (!b) return; e.preventDefault();
+  const fm = b.closest("form"); if (!fm) return;
+  if (((fm.elements.direccion || {}).value || "").trim().length >= 3 && !((fm.elements.comuna || {}).value || "").trim()) { toast("Escribe también la comuna para ubicarla bien."); const c = fm.elements.comuna; if (c) c.focus(); return; }
+  edMapaAbrir(fm);
+});
+document.addEventListener("mapa-ok", e => { const fm = e.target; if (!fm || fm.dataset.m !== "registro") return; fm.dataset.dirOk = (e.detail || {}).clave || ""; regDirEstado(fm); });
+document.addEventListener("input", e => { const i = e.target, fm = i && i.form; if (fm && fm.dataset.m === "registro" && (i.name === "direccion" || i.name === "comuna")) regDirEstado(fm); });
 document.addEventListener("change", e => {
   const i = e.target, fm = i && i.closest && i.closest("form.ed-ped"); if (!fm || !["direccion", "comuna", "depto"].includes(i.name)) return;
   clearTimeout(DMAP.te);
@@ -9166,7 +9185,7 @@ function usuariosHTML() {
       <td class="uc-tipo" data-l="Tipo">${t === "clientes" ? tipoCel(t, "", u) : chipRol(t, l)}</td>
       ${o.colCli ? `<td class="uc-cli" data-l="Cliente">${esc(u.clienteNombre || "–")}</td>` : ""}
       <td class="uc-tel" data-l="Teléfono">${t === "pagadores" && !u.telefono ? telPagadorHTML(u) : u.telefono ? telWaHTML(u.telefono) : `<span class="muted-s">Sin teléfono</span>`}</td>
-      ${o.colDir ? `<td class="uc-dir" data-l="Dirección">${esc(dirTxt(u))}${u.comuna ? ", " + esc(u.comuna) : ""}</td>` : ""}
+      ${o.colDir ? `<td class="uc-dir" data-l="Dirección">${esc(dirTxt(u))}${u.comuna ? ", " + esc(u.comuna) : ""}${dirVerif(u) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}</td>` : ""}
       <td class="uc-reg" data-l="Registro">${regCel(u)}</td>
       <td class="usu-acc uc-acc">${acciones(t, u)}</td></tr>`;
   const tablaUsu = (filas, o, head) => `<div class="tbl-wrap uc-wrap"><table class="tbl tbl-usu uc-tbl"><thead><tr><th>Usuario</th><th>Tipo</th>${o.colCli ? "<th>Cliente</th>" : ""}<th>Teléfono</th>${o.colDir ? "<th>Dirección</th>" : ""}<th>Registro</th><th class="r">Acciones</th></tr></thead><tbody>${filas.map(({ t, l, u }) => usuFila(t, l, u, o)).join("")}</tbody></table></div>`;
@@ -17030,7 +17049,7 @@ function adCliDatosHTML() {
       <div class="acciones full ad-n-acc"><button type="button" class="btn suave" data-act="ad-cli-cancelar">Cancelar</button><button type="button" class="btn primario" data-act="ad-cli-guardar">Agregar cliente</button><span class="muted-s">Queda guardado en Clientes. Con usuario y clave, el cliente puede entrar a la página Clientes.</span></div>
     </div>`;
   const c = adCliente();
-  if (c) return `<div class="ad-cli-info"><p><b>${esc(c.nombre)}</b>${c.tipo ? `<br><span class="chip-t ${c.tipo === "Local comercial" ? "col-papa" : "col-pur"}">${esc(tipoTxt(c.tipo))}</span>` : ""}</p><p class="muted">${esc(c.direccion ? dirTxt(c) : "Sin dirección")}${c.comuna ? ", " + esc(c.comuna) : ""}${c.telefono ? " · " + waA(c.telefono) : ""}</p></div>`;
+  if (c) return `<div class="ad-cli-info"><p><b>${esc(c.nombre)}</b>${c.tipo ? `<br><span class="chip-t ${c.tipo === "Local comercial" ? "col-papa" : "col-pur"}">${esc(tipoTxt(c.tipo))}</span>` : ""}</p><p class="muted">${esc(c.direccion ? dirTxt(c) : "Sin dirección")}${c.comuna ? ", " + esc(c.comuna) : ""}${dirVerif(c) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}${c.telefono ? " · " + waA(c.telefono) : ""}</p></div>`;
   return `<p class="muted">Elige un cliente registrado o crea uno nuevo.</p>`;
 }
 /* Crear pedido: forma de pago obligatoria (Transferencia por defecto). Si el cliente tiene forma de pago fija, se usa esa. */
