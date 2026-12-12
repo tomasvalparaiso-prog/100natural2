@@ -152,7 +152,7 @@ body.pos-xl .tabs.rep-tabs [data-act="pos-tab"]{font-size:1.05rem}body.pos-xl .t
 .inv-gen{margin:6px 0 14px}
 .inv-gen .inv-gen-tabs .inv-gen-t.inv-gen-t{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:12px 6px;min-height:104px}.inv-gen .inv-gen-tabs .inv-gen-l{justify-items:center}.inv-gen .inv-gen-tabs .inv-gen-l b{font-size:.92rem;line-height:1.15}.inv-gen .inv-gen-tabs .inv-gen-l small{font-size:.68rem;line-height:1.2}.inv-gen .inv-gen-tabs .inv-gen-e{font-size:1.6rem}.inv-gen-t-total{--c:#7c3aed}.inv-gen-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;position:relative;z-index:1}
 .inv-gen-t{--c:#c58a1c;display:flex;align-items:center;gap:10px;min-width:0;padding:12px 14px 13px;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;background:var(--surface-2);color:var(--muted);font:inherit;text-align:left;cursor:pointer;margin-bottom:-1px;transition:background .15s,color .15s}
-.inv-gen-t-agua{--c:#1f8ac0}
+.inv-gen-t-agua{--c:#1f8ac0}.inv-gen-t-furgon{--c:#475569}.inv-gen .inv-gen-tabs .inv-gen-t.inv-gen-t-total{grid-column:1/-1;flex-direction:row;min-height:0;padding:12px 14px}.inv-gen .inv-gen-tabs .inv-gen-t-total .inv-gen-l{justify-items:start;text-align:left}.inv-gen .inv-gen-tabs .inv-gen-t-total .inv-gen-e{font-size:1.4rem}.inv-furg{margin-bottom:12px}.inv-furg-t{margin:6px 0 8px}.furg-ed{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}.furg-ed input{width:90px;padding:8px;border:1px solid var(--line);border-radius:10px;font:inherit;text-align:right}
 .inv-gen-t:hover{color:var(--ink)}
 .inv-gen-t[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 5px 0 var(--c);padding-top:15px;padding-bottom:14px}
 .inv-gen-e{font-size:1.7rem;line-height:1;flex:none}
@@ -7848,7 +7848,7 @@ document.addEventListener("submit", async e => {
   if (u === slug(c.usuario || c.id)) return msg("Ese es tu propio usuario.");
   GPD.ocupado = true; GPD.err = ""; renderGpd();
   try {
-    await conReintento(() => S.db.doc("grupos_pedidos/n" + Date.now().toString(36)).set({ miembroUsuario: u }));
+    await conReintento(() => S.db.doc("grupos_pedidos/n" + Date.now().toString(36)).set({ miembroUsuario: u, duenoId: c.id })); /* duenoId: lo usa el servidor si en este equipo hay además una sesión de personal */
     toast(`📨 Invitación enviada a @${u}. Sus pedidos se verán cuando acepte.`);
     const i = $("#gpd-form [name=usuario]"); if (i) i.value = "";
   } catch (er) { GPD.err = er && er.code === "P0001" ? er.message : msgError(er); }
@@ -15140,6 +15140,42 @@ function posStTxt(id, q) {
 /* Crear pedido de Local agua / Local papas (Clientes): muestra el stock disponible de cada producto. */
 /* ---------- Administrador · Inventario general de todos los productos ---------- */
 const INVAD = { fam: "" };
+/* Inventario › Furgones: lo que lleva cada furgón (Expert y Boxer). Las cantidades se guardan en config/furgones { cant: { "expert.bid20": 13, … } }
+   y el administrador las corrige con «Editar». */
+const FURG = { sel: "expert", ed: "", cant: null, sub: null, guardando: false };
+const FURG_DEF = [
+  { k: "expert", n: "Expert", secs: [["Envases retornables (vacíos)", [["bid20", "Bidón 20 lt", 13]]], ["Accesorios", [["pallet", "Pallet", 1]]]] },
+  { k: "boxer", n: "Boxer", secs: [["Envases desechables", [["bot5", "Botellón 5 litros", 150]]], ["Accesorios", [["pallet", "Pallets", 3]]]] },
+];
+function furgSub() {
+  if (FURG.sub || !S.db) return;
+  FURG.sub = S.db.doc("config/furgones").onSnapshot(sn => { const d = sn.exists ? sn.data() || {} : {}; FURG.cant = d.cant && typeof d.cant === "object" ? d.cant : {}; if (INVAD.fam === "furgon") renderInvAd(true); }, () => {});
+}
+const furgCant = (f, i) => { const v = FURG.cant && FURG.cant[f + "." + i[0]]; return v == null ? i[2] : Number(v) || 0; };
+function furgonesHTML() {
+  furgSub();
+  const f = FURG_DEF.find(x => x.k === FURG.sel) || FURG_DEF[0];
+  const btns = `<div class="inv-sub inv-furg-b" role="group" aria-label="Furgón">${FURG_DEF.map(x => `<button type="button" class="inv-sub-b" data-act="furg-sel" data-g="${x.k}" aria-pressed="${x.k === f.k}">🚐 ${esc(x.n)}</button>`).join("")}</div>`;
+  const tabla = ([t, its]) => `<table class="tbl inv-tbl inv-furg"><thead><tr><th>${esc(t)}</th><th class="r">Cantidad</th></tr></thead><tbody>${its.map(i => { const key = f.k + "." + i[0], c = furgCant(f.k, i);
+      return FURG.ed === key ? `<tr class="inv-aj-row"><td>${esc(i[1])}</td><td class="r"><div class="furg-ed"><input type="number" id="furg-cant" inputmode="numeric" min="0" step="1" value="${c}" aria-label="Cantidad de ${esc(i[1])}"><button type="button" class="btn primario chico" data-act="furg-ok" data-k="${esc(key)}" ${FURG.guardando ? "disabled" : ""}>${FURG.guardando ? "…" : "Guardar"}</button><button type="button" class="btn suave chico" data-act="furg-no">Cancelar</button></div></td></tr>`
+        : `<tr><td>${esc(i[1])}</td><td class="r"><b>${fmtN(c)}</b> <small class="muted-s">un.</small> <button type="button" class="link" data-act="furg-ed" data-k="${esc(key)}">Editar</button></td></tr>`; }).join("")}</tbody></table>`;
+  return `${btns}<h3 class="sec inv-furg-t">🚐 Furgón ${esc(f.n)}</h3>${f.secs.map(tabla).join("")}`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest('[data-act^="furg-"]'); if (!b || S.portal !== "admin") return;
+  const a = b.dataset.act;
+  if (a === "furg-sel") { FURG.sel = b.dataset.g; FURG.ed = ""; renderInvAd(true); }
+  else if (a === "furg-ed") { FURG.ed = b.dataset.k; renderInvAd(true); setTimeout(() => { const i = $("#furg-cant"); if (i) { i.focus(); i.select(); } }, 50); }
+  else if (a === "furg-no") { FURG.ed = ""; renderInvAd(true); }
+  else if (a === "furg-ok") {
+    const v = Math.floor(Number(($("#furg-cant") || {}).value)); if (!(v >= 0)) { toast("Escribe una cantidad (0 o más)."); return; }
+    const cant = Object.assign({}, FURG.cant || {}, { [b.dataset.k]: v });
+    FURG.guardando = true; renderInvAd(true);
+    try { await conReintento(() => S.db.doc("config/furgones").set({ cant, en: Date.now(), por: (S.ses.admin || {}).nombre || "" })); FURG.cant = cant; FURG.ed = ""; toast("✅ Cantidad actualizada."); }
+    catch (er) { toast(msgError(er)); }
+    finally { FURG.guardando = false; renderInvAd(true); }
+  }
+});
 let INVAD_T = 0;
 /* ---------- Administrador · Mantenimiento osmosis inversa ---------- */
 /* [clave, nombre, insumo que se descuenta, frecuencia por defecto en días] */
@@ -15290,7 +15326,7 @@ function invAdHTML() {
   const sacSt = PP.cargadoP && PP.cargadoB ? saldoSacos() : null, sac = sacSt ? sacSt.saldo : null;
   /* Página Local agua › «Inventario local agua»: la misma vista de Local agua de Inventario general, sin las pestañas. */
   const soloEl = document.querySelector("#inv-ad-panel.inv-solo"), solo = !!soloEl, soloL = soloEl && (soloEl.dataset.loc === "papa" || soloEl.dataset.loc === "total") ? soloEl.dataset.loc : "agua";
-  const tot = solo ? soloL === "total" : fam === "total", loc = solo ? soloL : tot ? "total" : fam === "agua" ? "agua" : "papa"; if (!solo) INVAD.fam = loc;
+  const tot = solo ? soloL === "total" : fam === "total", loc = solo ? soloL : tot ? "total" : fam === "agua" ? "agua" : fam === "furgon" ? "furgon" : "papa"; if (!solo) INVAD.fam = loc;
   /* Inventario total: productos de agua de Local agua + Local papas sumados. */
   const totalHTML = () => {
     subIns("agua"); subIns("papas");
@@ -15357,12 +15393,12 @@ function invAdHTML() {
   };
   if (solo && soloL !== "total") return `<div class="inv-gen inv-gen-${soloL}"><section class="inv-loc inv-loc-${soloL}">${tablas3(soloL === "papa", soloL !== "papa", true)}</section></div>${S.portal === "admin" ? invAjHistHTML() : ""}`;
   /* Inventario total: la misma tabla Local papas | Local agua | Total, con todos los productos de agua (sin ajustes: se ajusta en cada local). */
-  const cuerpo = tot ? `<p class="muted-s inv-3c-nota">Local papas + Local agua. Para ajustar, entra a cada local.</p>${tablas3(true, true, false)}` : (loc === "agua" ? "" : subBtns) + (sub === "papas" ? papasDe : aguaDe);
+  const cuerpo = loc === "furgon" ? furgonesHTML() : tot ? `<p class="muted-s inv-3c-nota">Local papas + Local agua. Para ajustar, entra a cada local.</p>${tablas3(true, true, false)}` : (loc === "agua" ? "" : subBtns) + (sub === "papas" ? papasDe : aguaDe);
   if (solo && soloL === "total") return `<div class="inv-gen inv-gen-total"><section class="inv-loc inv-loc-total">${totalHTML()}</section></div>`;
   if (solo) return `<div class="inv-gen inv-gen-${soloL}"><section class="inv-loc inv-loc-${soloL}">${aguaDe}</section></div>${S.portal === "admin" ? invAjHistHTML() : ""}`;
   return `<div class="inv-gen inv-gen-${loc}">
-    <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
-    <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
+    <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["furgon", "🚐", "Furgones", "Expert y Boxer"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
+    <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : loc === "furgon" ? "inv-loc-furgon" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
     ${invAjHistHTML()}`;
 }
 const invAjNom = id => { if (String(id).startsWith("kg:")) { const c = CORTE_DE[String(id).slice(3)]; const l = (CORTES.find(([k]) => k === c) || [])[1]; return (l || "Papas") + " (kilos)"; } if (String(id).startsWith("pa:")) { const p = PROD[String(id).slice(3)]; return p ? `${etiqueta(p)} · ${detalle(p)} (Local papas)` : id; } if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return (INS_NOM[k] || k) + (String(id).startsWith("insp:") ? " (Local papas)" : ""); } const p = PROD[id]; return p ? `${etiqueta(p)} · ${detalle(p)}` : id; };
