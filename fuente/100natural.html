@@ -21130,6 +21130,15 @@ function ubqResHTML(Q) {
   const html = grupo("Secciones", f(secs)) + grupo(ubqEsCli() ? "Mis pedidos" : "Pedidos", ped) + grupo("Clientes", cli) + grupo("Productos", prd);
   return html || `<div class="busq-nada"><span aria-hidden="true">🔎</span></div><p class="muted cmu-vacio">No encontramos «${esc(Q)}». Prueba con otra palabra.</p>`;
 }
+/* Clientes: tocar un producto en el buscador abre «Crear pedido» directo en ese producto (paso 2, resaltado), no en el paso 1. */
+function ubqIrProd(id) {
+  const p = PROD[id]; if (!p) return;
+  const t = document.querySelector('.cli-tabs [data-act="cli-tab"][data-t="nuevo"]'); if (t) t.click();
+  window.__busqVolver = false;
+  if (S.portal === "cliente" && CPW_GR.some(g => g[0] === p.fam)) { CPW.grupo = p.fam; cpwIr(2); if (CPW.paso === 2) { const c = $("#catalogo"); if (c) c.innerHTML = catalogoHTML(); updateCarritoUI(); } }
+  let n = 0; const ir = () => { const el = document.getElementById("row-" + id) || document.querySelector(`#catalogo .afi-slide[data-id="${CSS.escape(id)}"]`); if (!el) { if (++n < 12) setTimeout(ir, 150); return; } el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); el.classList.add("busq-flash"); setTimeout(() => el.classList.remove("busq-flash"), 2200); };
+  setTimeout(ir, 250);
+}
 function ubqIrSeccion(id) {
   let o; try { o = JSON.parse(id); } catch (_) { return; }
   const sel = `[data-act="${CSS.escape(o.a)}"]${o.t ? `[data-t="${CSS.escape(o.t)}"]` : ""}${o.l ? `[data-l="${CSS.escape(o.l)}"]` : ""}`;
@@ -21141,7 +21150,7 @@ document.addEventListener("click", e => {
   e.preventDefault(); e.stopImmediatePropagation();
   const tipo = b.dataset.tipo, id = b.dataset.id;
   if (tipo === "sec") { ubbqAbrir(false); ubqIrSeccion(id); return; }
-  if (tipo === "prod" && ubqEsCli()) { ubbqAbrir(false); const n = document.querySelector('.cli-tabs [data-act="cli-tab"][data-t="nuevo"]'); if (n) n.click(); return; }
+  if (tipo === "prod" && ubqEsCli()) { ubbqAbrir(false); ubqIrProd(id); return; }
   if (tipo === "prod") return;
   UBQ.det = UBQ.det === tipo + ":" + id ? "" : tipo + ":" + id; ubbqPintar();
 }, true);
