@@ -1058,6 +1058,16 @@ html.cf-on #view .tabs.ini>button,html.cf-on #view .local-switch>.local-btn:not(
 .bfav-x{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#dc2626;color:#fff;display:grid;place-items:center;font-size:.85rem;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 @keyframes bfavTiembla{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
 .bfav-ayuda{text-align:center;margin:14px 0 0}
+.bord-edit .bord-t{animation:bordTiembla .32s ease-in-out infinite alternate;animation-delay:var(--bd,0ms);touch-action:none;cursor:grab}
+.bord-edit .bord-hueco{opacity:.22;animation:none!important;outline:2px dashed #7c3aed;outline-offset:-4px}
+.bord-edit [data-act="bfav-abrir"].bord-fav-sobre{animation:none!important;transform:scale(1.1);outline:3px solid #eab308;background:#fef9c3!important;transition:transform .12s}
+.bord-ghost{position:fixed;left:0;top:0;z-index:2147482700;pointer-events:none;display:grid;place-items:center;align-content:center;gap:4px;padding:8px;border-radius:18px;background:var(--surface,#fff);color:var(--ink);border:2px solid #7c3aed;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);font-weight:800;font-size:.88rem;text-align:center;opacity:.96}
+.bord-ghost svg{width:28px;height:28px}.bord-gi{display:grid;place-items:center;font-size:24px}
+#bord-barra{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:2147482600;display:grid;gap:8px;padding:12px;border-radius:18px;background:var(--surface,#fff);color:var(--ink);border:2px solid #7c3aed;box-shadow:0 14px 34px -10px rgba(0,0,0,.4);animation:bfavSube .2s ease-out both}
+#bord-barra p{margin:0;display:grid;gap:2px;font-size:.88rem}#bord-barra p span{color:var(--muted)}#bord-barra div{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bord-barra .btn{min-height:46px}
+body.bord-on .ad-barra,body.bord-on #barra{visibility:hidden}
+@keyframes bordTiembla{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+@media (prefers-reduced-motion:reduce){.bord-edit .bord-t{animation:none;outline:1px dashed #7c3aed}}
 .bfav-pop{position:fixed;left:10px;right:10px;z-index:2147482500;max-height:62vh;overflow:auto;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 -12px 34px rgba(0,0,0,.25);padding:12px;animation:bfavSube .22s ease-out both}
 .bfav-pop-h{margin:0 0 8px;font-weight:800;text-align:center}.bfav-pop-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .bfav-pop-b{display:grid;place-items:center;gap:4px;min-height:84px;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg,#f1f5f9);color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;text-align:center;cursor:pointer;animation:bfavSube .25s ease-out both;animation-delay:var(--d)}
@@ -21193,26 +21203,143 @@ function bfavAgregar(b) {
   toast(`⭐ «${tt}» se agregó a Botones favoritos.`); bfavTilesPintar();
 }
 function bfavTilesPintar() { const n = bfavLista().length, tx = `Botones favoritos${n ? ` (${n})` : ""}`; document.querySelectorAll('[data-act="bfav-abrir"] .rep-tt').forEach(t => { if (t.textContent !== tx) t.textContent = tx; }); }
-function bfavFin() { clearTimeout(BFAV.t); BFAV.t = null; if (BFAV.el) BFAV.el.classList.remove("bfav-presiona"); BFAV.el = null; }
-document.addEventListener("pointerdown", e => {
-  if (e.button > 0) return; const b = e.target.closest && e.target.closest(BFAV_SEL); bfavFin();
-  if (!b || !b.dataset.act || BFAV_NO.has(b.dataset.act)) return;
-  BFAV.el = b; BFAV.x = e.clientX; BFAV.y = e.clientY; b.classList.add("bfav-presiona");
-  BFAV.t = setTimeout(() => { const el = BFAV.el; bfavFin(); if (el && el.isConnected) { BFAV.sup = Date.now(); bfavAgregar(el); } }, 3000);
+/* ---------- Ordenar los botones de la página de inicio (en todas las páginas): mantener presionado 1 segundo un botón activa
+   el modo ordenar (los botones tiemblan) y se arrastran a su nuevo lugar. Si se suelta sobre «⭐ Botones favoritos», se agrega
+   como acceso directo a Botones favoritos. El orden se guarda en este equipo, para cada usuario y página. ---------- */
+const BORD = { on: false, c: null, t: null, x: 0, y: 0, el: null, drag: null, ghost: null, sup: 0, borde: null, ultK: "" };
+const BORD_CONT = "#view .ag-main-tabs, #view .pa-main-tabs, #view .rep-main-tabs, #view .pv-main-tabs, #view .local-switch, #panel-ini";
+const BORD_FIJO = new Set(["salir", "ad-oscuro", "nav-volver", "colap-volver", "ini-portal", "pv-inicio", "cli-inicio"]);
+const bordCont = el => el && el.closest && el.closest(BORD_CONT);
+function bordTiles(c) {
+  if (c.id === "panel-ini") return [...c.querySelectorAll(".cli-ini-tile")];
+  return [...c.children].filter(x => !x.classList.contains("pagx-clon") && (x.classList.contains("ad-grp-h") || (x.tagName === "BUTTON" && x.dataset.act && !BORD_FIJO.has(x.dataset.act))));
+}
+const bordEsTile = (c, x) => !!x && x.tagName === "BUTTON" && !x.classList.contains("pagx-clon") && !!x.dataset.act && !BORD_FIJO.has(x.dataset.act) && (c.id === "panel-ini" ? x.classList.contains("cli-ini-tile") : x.parentElement === c);
+const bordKey = x => x.classList.contains("ad-grp-h") ? "h:" + x.textContent.trim() : bfavId(x);
+function bordTipo(c) { return c.id === "panel-ini" ? "cli" : c.classList.contains("local-switch") ? "ls" : c.classList.contains("ag-main-tabs") ? "ag" : c.classList.contains("pa-main-tabs") ? "pa" : c.classList.contains("rep-main-tabs") ? "rep" : "pv"; }
+function bordLs(c) { const u = (S.ses && S.ses[S.portal]) || {}; return `pya.bord.${S.portal}.${u.id || u.usuario || "x"}.${bordTipo(c)}`; }
+function bordLeer(c) { try { const l = JSON.parse(localStorage.getItem(bordLs(c)) || "null"); return Array.isArray(l) ? l : null; } catch (_) { return null; } }
+function bordRelayout(c) { if (c.classList.contains("pagx-on") || c.classList.contains("pagx-uno")) { delete c.dataset.pgf; try { pagxAplicar(); } catch (_) {} } }
+/* Aplica el orden guardado (los botones nuevos que no estaban en el orden guardado quedan al final). */
+function bordAplicar(c) {
+  if (BORD.on && BORD.c === c) return;
+  const ord = bordLeer(c); if (!ord || !ord.length) return;
+  const ts = bordTiles(c), ks = ts.map(bordKey), f0 = ord.join("§") + "#" + ks.join("§");
+  if (c.dataset.bordF === f0) return;
+  const pos = new Map(ord.map((k, i) => [k, i])), n = ts.map((t, i) => [t, pos.has(ks[i]) ? pos.get(ks[i]) : 1e6 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  if (n.some((t, i) => t !== ts[i])) { const slots = ts.map(t => { const m = document.createComment(""); t.before(m); return m; }); slots.forEach((m, i) => m.replaceWith(n[i])); bordRelayout(c); }
+  c.dataset.bordF = ord.join("§") + "#" + n.map(bordKey).join("§");
+}
+function bordGuardar(c) { const ord = bordTiles(c).map(bordKey); try { localStorage.setItem(bordLs(c), JSON.stringify(ord)); } catch (_) {} c.dataset.bordF = ord.join("§") + "#" + ord.join("§"); }
+function bordEntrar(c) {
+  if (BORD.on) bordSalir();
+  BORD.on = true; BORD.c = c; c.classList.add("bord-edit"); document.body.classList.add("bord-on");
+  bordTiles(c).forEach((t, i) => { if (t.tagName === "BUTTON") { t.classList.add("bord-t"); t.style.setProperty("--bd", (i % 5) * -70 + "ms"); } });
+  let bar = document.getElementById("bord-barra");
+  if (!bar) { bar = document.createElement("div"); bar.id = "bord-barra"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Ordenar botones"); document.body.appendChild(bar); }
+  bar.innerHTML = `<p><b>↕️ Ordenar botones</b><span>Arrastra un botón a su nuevo lugar. Suéltalo sobre <b>⭐ Botones favoritos</b> para agregarlo ahí.</span></p><div><button type="button" class="btn suave chico" data-bord="reset">Restablecer orden</button><button type="button" class="btn primario" data-bord="listo">✓ Listo</button></div>`;
+  try { navigator.vibrate && navigator.vibrate(40); } catch (_) {}
+}
+function bordSalir(reset) {
+  const c = BORD.c; bordFinDrag(true);
+  if (c) { c.classList.remove("bord-edit"); c.querySelectorAll(".bord-t").forEach(t => { t.classList.remove("bord-t", "bord-hueco"); t.style.removeProperty("--bd"); }); }
+  BORD.on = false; BORD.c = null; document.body.classList.remove("bord-on");
+  const bar = document.getElementById("bord-barra"); if (bar) bar.remove();
+  if (c && reset) {
+    try { localStorage.removeItem(bordLs(c)); } catch (_) {} delete c.dataset.bordF;
+    const pi = document.getElementById("panel-ini"); if (pi) { pi.dataset.f = ""; try { cliIniPintar(); } catch (_) {} }
+    try { renderAll(); } catch (_) {}
+    toast("Se restableció el orden original de los botones.");
+  } else if (c && c.isConnected) { bordGuardar(c); toast("✓ Orden de los botones guardado."); }
+}
+const bordFavDe = c => c && c.querySelector('[data-act="bfav-abrir"]');
+function bordFinDrag(cancel) {
+  clearTimeout(BORD.borde); BORD.borde = null;
+  if (BORD.ghost) { BORD.ghost.remove(); BORD.ghost = null; }
+  if (BORD.drag) { BORD.drag.classList.remove("bord-hueco"); const f = bordFavDe(BORD.c); if (f) f.classList.remove("bord-fav-sobre"); if (!cancel && BORD.c) bordGuardar(BORD.c); }
+  BORD.drag = null; BORD.el = null;
+}
+function bordMover(x, y) {
+  const c = BORD.c, d = BORD.drag; if (!c || !d) return;
+  const gh = BORD.ghost; if (gh) gh.style.transform = `translate(${x - BORD.dx}px, ${y - BORD.dy}px) scale(1.08)`;
+  const bajo = document.elementFromPoint(x, y), fav = bordFavDe(c);
+  const sobreFav = !!(fav && bajo && fav !== d && fav.contains(bajo));
+  if (fav) fav.classList.toggle("bord-fav-sobre", sobreFav);
+  if (!sobreFav && bajo) {
+    let t = bajo.closest && bajo.closest("button"); if (t && !bordEsTile(c, t)) t = null;
+    if (t && t !== d) {
+      const all = bordTiles(c), i = all.indexOf(d), j = all.indexOf(t);
+      if (i >= 0 && j >= 0) { if (i < j) t.after(d); else t.before(d); bordRelayout(c); }
+    }
+  }
+  /* Cerca del borde izquierdo o derecho: pasa a la página anterior / siguiente del carrusel. */
+  const r = c.getBoundingClientRect(), lado = x < r.left + 22 ? -1 : x > r.right - 22 ? 1 : 0;
+  if (!lado) { clearTimeout(BORD.borde); BORD.borde = null; BORD.lado = 0; }
+  else if (!BORD.borde || BORD.lado !== lado) {
+    clearTimeout(BORD.borde); BORD.lado = lado;
+    BORD.borde = setTimeout(function paso() { const dots = c.id === "panel-ini" ? c.querySelector(".cli-dots") : c._pgd; const fl = dots && dots.querySelector(`.cli-pag-fl[data-d="${lado}"]`); if (fl) fl.click(); BORD.borde = setTimeout(paso, 900); }, 650);
+  }
+}
+function bordIniDrag(el, x, y) {
+  const r = el.getBoundingClientRect(), gh = document.createElement("div"), sv = el.querySelector("svg, .clima-ti");
+  gh.className = "bord-ghost"; gh.style.width = r.width + "px"; gh.style.height = r.height + "px";
+  gh.innerHTML = `<span class="bord-gi">${sv ? sv.outerHTML : ""}</span><b>${esc((el.querySelector(".rep-tt") || el).textContent.replace(/\s+/g, " ").trim())}</b>`;
+  BORD.dx = x - r.left; BORD.dy = y - r.top; document.body.appendChild(gh); BORD.ghost = gh; BORD.drag = el; el.classList.add("bord-hueco");
+  bordMover(x, y);
+}
+/* Mantener presionado 1 segundo activa el modo ordenar; luego, arrastrar. */
+function bordAbajo(x, y, target) {
+  const b = target && target.closest && target.closest("button"), c = bordCont(b);
+  if (!b || !c || !bordEsTile(c, b)) return;
+  BORD.x = x; BORD.y = y; BORD.el = b;
+  if (BORD.on && BORD.c === c) return; /* en modo ordenar: se arrastra al moverse */
+  clearTimeout(BORD.t);
+  BORD.t = setTimeout(() => { BORD.t = null; if (!b.isConnected) return; BORD.sup = Date.now(); bordEntrar(c); BORD.el = b; }, 1000);
+}
+function bordMov(x, y, ev) {
+  if (BORD.t && Math.hypot(x - BORD.x, y - BORD.y) > 10) { clearTimeout(BORD.t); BORD.t = null; }
+  if (!BORD.on || !BORD.el) return;
+  if (ev && ev.cancelable) ev.preventDefault();
+  if (!BORD.drag && Math.hypot(x - BORD.x, y - BORD.y) > 6) bordIniDrag(BORD.el, x, y);
+  else if (BORD.drag) bordMover(x, y);
+}
+function bordArriba(x, y) {
+  clearTimeout(BORD.t); BORD.t = null;
+  if (BORD.drag) {
+    const fav = bordFavDe(BORD.c), d = BORD.drag;
+    if (fav && fav.classList.contains("bord-fav-sobre")) { fav.classList.remove("bord-fav-sobre"); bfavAgregar(d); }
+    BORD.sup = Date.now(); BORD.finT = Date.now(); bordFinDrag(false);
+  }
+  BORD.el = null;
+}
+document.addEventListener("pointerdown", e => { if (e.button > 0) return; bordAbajo(e.clientX, e.clientY, e.target); }, true);
+document.addEventListener("pointermove", e => bordMov(e.clientX, e.clientY, null), true);
+document.addEventListener("pointerup", e => { if (BORD.drag) e.stopPropagation(); bordArriba(e.clientX, e.clientY); }, true);
+document.addEventListener("pointercancel", () => { if (!BORD.on) { clearTimeout(BORD.t); BORD.t = null; } }, true);
+/* Con el dedo: mientras se arrastra no se desplaza la página. */
+document.addEventListener("touchmove", e => { const q = e.touches[0]; if (!q) return; if (BORD.on && BORD.el) bordMov(q.clientX, q.clientY, e); }, { passive: false, capture: true });
+document.addEventListener("touchend", e => { const q = e.changedTouches[0]; if (BORD.drag && q) bordArriba(q.clientX, q.clientY); if (Date.now() - (BORD.finT || 0) < 500) e.stopPropagation(); /* no cambiar de página del carrusel al soltar */ }, true);
+document.addEventListener("contextmenu", e => { if (bordCont(e.target)) e.preventDefault(); });
+/* En modo ordenar los botones no se abren (y tampoco al soltar después de mantener presionado). */
+window.addEventListener("click", e => {
+  const bb = e.target.closest && e.target.closest("[data-bord]");
+  if (bb) { e.preventDefault(); e.stopImmediatePropagation(); bordSalir(bb.dataset.bord === "reset"); return; }
+  const c = bordCont(e.target);
+  if (c && ((BORD.on && BORD.c === c) || Date.now() - BORD.sup < 700)) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-document.addEventListener("pointermove", e => { if (BFAV.t && Math.hypot(e.clientX - BFAV.x, e.clientY - BFAV.y) > 10) bfavFin(); }, true);
-["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (BFAV.t) bfavFin(); }, true));
-addEventListener("scroll", () => { if (BFAV.t) bfavFin(); }, { passive: true, capture: true });
-document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(BFAV_SEL)) e.preventDefault(); });
-/* Después de mantener presionado no se abre el botón. */
-window.addEventListener("click", e => { if (Date.now() - BFAV.sup < 1500 && e.target.closest && e.target.closest(BFAV_SEL)) { e.preventDefault(); e.stopImmediatePropagation(); BFAV.sup = 0; } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && BORD.on) bordSalir(); });
+function bordTodo() {
+  if (BORD.on && (!BORD.c || !BORD.c.isConnected)) bordSalir();
+  if (!S.ses || !S.ses[S.portal]) return;
+  document.querySelectorAll(BORD_CONT).forEach(bordAplicar);
+}
 /* Página «Botones favoritos». */
 function bfavHTML() {
   const l = bfavLista();
   return `<div class="rmap-top"><button type="button" class="wz-atras" data-act="bfav-cerrar">‹ Volver</button><b>⭐ Botones favoritos</b>${l.length ? `<button type="button" class="btn suave chico bfav-ed" data-act="bfav-editar">${BFAV.edit ? "Listo" : "Editar"}</button>` : ""}</div>
     ${l.length ? `<div class="bfav-grid${BFAV.edit ? " edit" : ""}">${l.map((x, i) => `<button type="button" class="bfav-b" data-act="bfav-ir" data-i="${i}"><span class="bfav-i" aria-hidden="true">${x.ico || "⭐"}</span><span class="bfav-n">${esc(x.nom)}</span>${BFAV.edit ? `<span class="bfav-x" data-act="bfav-quitar" data-i="${i}" aria-label="Quitar ${esc(x.nom)}">✕</span>` : ""}</button>`).join("")}</div>
-      <p class="muted-s bfav-ayuda">${BFAV.edit ? "Toca ✕ para quitar un botón." : "👆 Mantén presionado 3 segundos otro botón de la página de inicio para agregarlo aquí."}</p>`
-    : `<div class="bfav-vacio"><span aria-hidden="true">⭐</span><b>Aún no tienes botones favoritos</b><p>Mantén presionado 3 segundos cualquier botón de la página de inicio y se agregará aquí como acceso directo.</p></div>`}`;
+      <p class="muted-s bfav-ayuda">${BFAV.edit ? "Toca ✕ para quitar un botón." : "👆 En la página de inicio, mantén presionado un botón 1 segundo y arrástralo sobre ⭐ Botones favoritos para agregarlo aquí."}</p>`
+    : `<div class="bfav-vacio"><span aria-hidden="true">⭐</span><b>Aún no tienes botones favoritos</b><p>En la página de inicio, mantén presionado un botón 1 segundo y arrástralo sobre ⭐ Botones favoritos: se agregará aquí como acceso directo.</p></div>`}`;
 }
 function bfavAbrir() {
   let m = document.getElementById("bfav-modal");
@@ -21229,7 +21356,7 @@ function bfavMenu(btn) {
   const p = document.createElement("div"); p.id = "bfav-pop"; p.className = "bfav-pop"; p.setAttribute("role", "menu"); p.setAttribute("aria-label", "Botones favoritos");
   p.style.bottom = Math.max(8, Math.round(innerHeight - r.top + 8)) + "px";
   p.innerHTML = l.length ? `<p class="bfav-pop-h">⭐ Botones favoritos</p><div class="bfav-pop-l">${l.map((x, i) => `<button type="button" role="menuitem" class="bfav-pop-b" data-act="bfav-ir" data-i="${i}" style="--d:${Math.min(i, 12) * 30}ms"><span class="bfav-i" aria-hidden="true">${x.ico || "⭐"}</span><span class="bfav-n">${esc(x.nom)}</span></button>`).join("")}</div><button type="button" class="link bfav-pop-ed" data-act="bfav-abrir">Editar favoritos</button>`
-    : `<p class="bfav-pop-vacio"><span aria-hidden="true">⭐</span><b>Aún no tienes botones favoritos</b>Mantén presionado 3 segundos un botón de la página de inicio para agregarlo aquí.</p>`;
+    : `<p class="bfav-pop-vacio"><span aria-hidden="true">⭐</span><b>Aún no tienes botones favoritos</b>En la página de inicio, mantén presionado un botón 1 segundo y arrástralo sobre ⭐ Botones favoritos.</p>`;
   document.body.appendChild(p); btn.setAttribute("aria-expanded", "true");
 }
 document.addEventListener("click", e => { const p = document.getElementById("bfav-pop"); if (p && !(e.target.closest && e.target.closest('#bfav-pop, [data-act="bfav-menu"]'))) bfavMenuCerrar(); }, true);
@@ -21307,7 +21434,7 @@ function cfAplicar(forzar) {
   }
   document.documentElement.classList.toggle("cf-on", on);
 }
-new MutationObserver(() => { if (CF.raf) return; CF.raf = requestAnimationFrame(() => { CF.raf = 0; try { climaTilesAsegurar(); cfAplicar(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "hidden"] });
+new MutationObserver(() => { if (CF.raf) return; CF.raf = requestAnimationFrame(() => { CF.raf = 0; try { climaTilesAsegurar(); cfAplicar(); } catch (_) {} try { bordTodo(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "hidden"] });
 setInterval(() => { try { cfAplicar(); } catch (_) {} }, 3000);
 /* Administrador › Inicio: botón Clima (el clima salió de la barra del usuario). */
 function adClimaBtnHTML() {
