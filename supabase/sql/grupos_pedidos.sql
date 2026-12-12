@@ -57,3 +57,6 @@ end $$;
 drop trigger if exists proteger_grupo_pedidos on public.documentos;
 create trigger proteger_grupo_pedidos before insert or update on public.documentos
   for each row when (new.coleccion = 'grupos_pedidos') execute function privado.proteger_grupo_pedidos();
+
+-- Actualización: si en el mismo equipo hay una sesión de personal (el administrador que además entró como cliente), el JWT es el del
+-- personal; la página envía duenoId y el disparador arma igual la invitación (ver migración grupos_pedidos_sesion_personal).
