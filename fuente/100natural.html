@@ -3220,7 +3220,7 @@ function renderUsuBar() {
   const ini = String(u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   if (PERF_COL[S.portal]) subPerfil(S.portal);
   const fotoU = PERF_COL[S.portal] ? fotoDe(S.portal) : "";
-  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${S.portal === "admin" ? "" : climaHTML()}${nomP ? `<span class="ub-p">${ico && S.portal !== "admin" ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
+  document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${S.portal === "admin" ? "" : climaHTML()}${nomP && S.portal !== "admin" ? `<span class="ub-p">${ico ? ico.outerHTML : ""}<span>${esc(nomP)}</span></span>` : ""}`;
   w.hidden = false; pintarNotisUB(); ubbqMontar();
 }
 function renderHeader() {
