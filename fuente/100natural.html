@@ -21095,7 +21095,14 @@ function ubqSecciones() {
 }
 const ubqPedTxt = p => busqNorm([codigo(p.id), "#" + codigo(p.id), p.clienteNombre, p.direccion, p.depto, p.comuna, nomComuna(p.comuna), p.telefono, String(p.telefono || "").replace(/\D/g, ""), p.repartidorNombre, p.nota, p.fechaEntrega, p.fechaEntrega ? fmtFecha(p.fechaEntrega) : "", p.estado === "entregado" ? "entregado" : p.estado === "cancelado" ? "cancelado" : p.estado === "en_camino" ? "en camino" : "pendiente por tomar", p.perfilNombre, ...items(p).map(i => PROD[i.id] ? `${etiqueta(PROD[i.id])} ${PROD[i.id].cat} ${PROD[i.id].medida}` : `${i.nombre || ""}`)].join(" | "));
 function ubqPedidos() {
-  const vistos = new Set(); return [...(S.pedidos || []), ...(ubqEsCli() ? S.pedGrupo || [] : [])].filter(p => p && p.id && !vistos.has(p.id) && vistos.add(p.id));
+  /* Solo los pedidos de esta página: el cliente ve los suyos (y los de su grupo); Local agua / Local papas, los que traen
+     productos de su local. (En el mismo teléfono puede haber cargados pedidos de otros, p. ej. si antes entró un administrador.) */
+  const vistos = new Set(), u = S.ses[S.portal] || {}, fam = S.portal === "agua" ? "agua" : S.portal === "papas" ? "papa" : "";
+  let l;
+  if (S.portal === "cliente") l = (S.pedidos || []).filter(p => p.clienteId === u.id && (typeof pedDelPerfil !== "function" || pedDelPerfil(p))).concat(typeof gpdPedidos === "function" ? gpdPedidos() : S.pedGrupo || []);
+  else if (S.portal === "cfd") l = (S.pedidos || []).filter(p => p.clienteId === u.id);
+  else l = (S.pedidos || []).filter(p => !fam || items(p).some(i => (PROD[i.id] || {}).fam === fam));
+  return l.filter(p => p && p.id && !vistos.has(p.id) && vistos.add(p.id));
 }
 function ubqResHTML(Q) {
   const pals = busqNorm(Q).replace(/#/g, " ").split(/\s+/).filter(Boolean), cod = String(Q || "").replace(/[#\s]/g, "").toUpperCase();
