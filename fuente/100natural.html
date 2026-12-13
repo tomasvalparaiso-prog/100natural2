@@ -22979,10 +22979,20 @@ function adtNotis() {
   const n = nuevos.filter(p => (p.creado || 0) > v).length + pagos.filter(p => (p.pagoClienteEn || 0) > v).length + equipo.filter(e => (Number(e.en) || 0) > v).length;
   return { nuevos, pagos, pagosSem, nuevosSem, sinRep, deHoy, equipo, equipoPed: equipo.filter(e => e.coleccion === "pedidos"), equipoOtros: equipo.filter(e => e.coleccion !== "pedidos"), n };
 }
+/* Indicador de música sonando sobre el ícono de música de la barra superior (se actualiza solo). */
+function adtMusMarca() {
+  const rb = document.getElementById("rad-btn"), son = !!(rb && rb.classList.contains("on"));
+  document.querySelectorAll('.adt-b[data-adt="mus"]').forEach(b => {
+    b.classList.toggle("sonando", son); b.setAttribute("aria-label", son ? "Música: sonando" : "Música");
+    const eq = b.querySelector(".adt-eq");
+    if (son && !eq) b.insertAdjacentHTML("beforeend", `<span class="adt-eq" aria-hidden="true"><i></i><i></i><i></i></span>`); else if (!son && eq) eq.remove();
+  });
+}
+setInterval(adtMusMarca, 1000);
 function adtBarHTML() {
   const P = adtPort(), cfg = ADT_PORT[P], nt = adtNotis().n, mb = document.querySelector("#msj-btn .msj-n"), nm = mb ? mb.textContent : "", rb = document.getElementById("rad-btn"), son = rb && rb.classList.contains("on");
   const b = (k, lbl, n, extra) => `<button type="button" class="adt-b${ADT.abierto === k ? " on" : ""}${extra || ""}" data-adt="${k}" aria-label="${lbl}${n ? `: ${n}` : ""}" title="${lbl}">${ADT_ICO[k]}${n ? `<span class="adt-n">${esc(String(n))}</span>` : ""}</button>`;
-  return `${cfg.quick.map(([k, l], i) => b(k, l).replace(`data-adt="${k}"`, `data-adt="q${i}"`)).join("")}${b("act", "Actualizar")}<span class="adt-sep" aria-hidden="true"></span>${b("noti", "Notificaciones", nt > 99 ? "99+" : nt)}${b("conf", "Configuración")}${b("msj", "Mensajes", nm)}${b("mus", son ? "Música: sonando" : "Música", "", son ? " sonando" : "")}`;
+  return `${cfg.quick.map(([k, l], i) => b(k, l).replace(`data-adt="${k}"`, `data-adt="q${i}"`)).join("")}${b("act", "Actualizar")}<span class="adt-sep" aria-hidden="true"></span>${b("noti", "Notificaciones", nt > 99 ? "99+" : nt)}${b("conf", "Configuración")}${b("msj", "Mensajes", nm)}${b("mus", son ? "Música: sonando" : "Música", "", son ? " sonando" : "").replace(/<\/button>$/, son ? `<span class="adt-eq" aria-hidden="true"><i></i><i></i><i></i></span></button>` : "</button>")}`;
 }
 function adtPintar() {
   const P = adtPort();
@@ -24549,11 +24559,13 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     if (!sesion() && R.estado !== "parado") { pausar(); autoHecho = ""; }
     const S = window.S, u = S && S.portal && S.ses && S.ses[S.portal], id = u && !u.demo ? S.portal + ":" + (u.id || u.usuario || "") : "";
     if (!id || autoHecho === id) return;
+    /* Espera a que termine la foto de bienvenida (y el bloqueo con código) antes de sonar. */
+    if (document.getElementById("foto-pre") || document.getElementById("splash") || document.getElementById("lock") || document.body.classList.contains("lock-on")) return;
     autoHecho = id;
     if (R.estado !== "parado" || Y.estado === "sonando" || Y.estado === "cargando") return; /* ya hay música */
     let st = null;
-    if (S.portal === "cliente" && cfg.auto && cfg.ult) st = cfg.ult;
-    else if (cfg.fondoOn) { const pool = RELAX.filter(x => cfg.fondo.includes(x.id)), l = pool.length ? pool : RELAX; st = l[Math.floor(Math.random() * l.length)]; }
+    /* Después de la foto de bienvenida suena radio de jazz (Sonic Universe). Se apaga en Mi música › Relajante. */
+    if (cfg.fondoOn) st = RELAX.find(x => x.id === "rx-sonic");
     if (!st) return;
     R.actual = st; R.estado = "cargando"; audio.src = st.url;
     audio.play().then(() => { pintarBtn(); }).catch(() => {
@@ -24656,7 +24668,7 @@ html:has(#msj-pan:not([hidden])) #respaldo-btn,html:has(#msj-pan:not([hidden])) 
 /* La barra flotante no tapa las ventanas de pantalla completa (Mensajes, Música, etc.). */html:has(#msj-pan:not([hidden])) .adt-bar,html:has(#rad-pan:not([hidden])) .adt-bar,html:has(.adbq-modal:not([hidden])) .adt-bar{display:none!important}#adt-esp{height:calc(max(4px,env(safe-area-inset-top,0px) - 10px) + 52px - env(safe-area-inset-top,0px))}#adt-esp[hidden]{display:none}.adt-bar[hidden]{display:none!important}.adt-bar.oculta{transform:translateY(calc(-100% - 14px));opacity:0;pointer-events:none}@media (prefers-reduced-motion:reduce){.adt-bar.oculta{transform:none}}.adt-bar{position:fixed;top:max(4px,calc(env(safe-area-inset-top,0px) - 10px));left:0;right:0;z-index:9980;transition:transform .28s ease,opacity .28s ease;display:flex;align-items:center;justify-content:space-between;gap:4px;width:min(calc(100% - 24px),var(--maxw,1100px));margin:0 auto;padding:5px 6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 8px 22px -16px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .adt-b{position:relative;flex:1 1 0;max-width:52px;height:40px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--c,var(--ink));cursor:pointer;transition:background .18s,transform .12s}
 .adt-b::before{content:"";position:absolute;inset:3px 6px;border-radius:999px;background:var(--c,var(--ink));opacity:0;transition:opacity .18s}.adt-b:hover::before{opacity:.1}.adt-b:active{transform:scale(.92)}.adt-b svg{position:relative}
-.adt-b.on{color:#fff}.adt-b.on::before{opacity:1}.adt-b.sonando svg{animation:adt-lat 1.2s ease-in-out infinite}@keyframes adt-lat{50%{transform:scale(1.15)}}
+.adt-b.on{color:#fff}.adt-b.on::before{opacity:1}.adt-b.sonando svg{animation:adt-lat 1.2s ease-in-out infinite}.adt-eq{position:absolute;top:-3px;right:0;display:flex;align-items:flex-end;gap:1.5px;height:16px;padding:2px 3px;border-radius:7px;background:#16a34a;box-shadow:0 0 0 2px var(--bg),0 2px 6px rgba(0,0,0,.25);pointer-events:none}.adt-eq i{width:2.5px;height:100%;background:#fff;border-radius:2px;transform-origin:bottom;animation:adtEq .9s ease-in-out infinite}.adt-eq i:nth-child(2){animation-delay:-.3s}.adt-eq i:nth-child(3){animation-delay:-.6s}@keyframes adtEq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}@keyframes adt-lat{50%{transform:scale(1.15)}}
 .adt-b[data-adt="q0"]{--c:#0f766e}.adt-b[data-adt="q1"]{--c:#16a34a}.adt-b[data-adt="act"]{--c:#2563eb}.adt-b[data-adt="noti"]{--c:#d97706}.adt-b[data-adt="conf"]{--c:#475569}.adt-b[data-adt="msj"]{--c:#7c3aed}.adt-b[data-adt="mus"]{--c:#db2777}
 :root[data-tema="oscuro"] .adt-b[data-adt="conf"],body.oscuro .adt-b[data-adt="conf"]{--c:#94a3b8}
 .adt-b svg{width:21px;height:21px}.adt-sep{flex:none;width:1px;height:22px;margin:0 2px;background:var(--line)}.adt-b.girando svg{animation:adt-gira .8s linear infinite}@keyframes adt-gira{to{transform:rotate(360deg)}}.adt-n{position:absolute;top:0;right:calc(50% - 20px);min-width:18px;height:18px;z-index:1;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:.7rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
