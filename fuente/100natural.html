@@ -11277,6 +11277,40 @@ async function logInsMov(loc, tipo, items, nombre, motivo, t) {
   if (!S.db) return;
   try { const id = "im" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d = { loc, tipo, items, nombre: nombre || "", motivo: motivo || "", t, en: Date.parse(t) || Date.now() }; await conReintento(() => S.db.doc("insumos_mov/" + id).set(d)); if (!INSM.docs.some(x => x.id === id)) INSM.docs.push(Object.assign({ id }, d)); } catch (e) { console.warn("insumos_mov", e); }
 }
+/* Aviso de insumos nuevos: cuando alguien agrega insumos en Local agua o Local papas, todos los usuarios de esa página ven
+   una notificación al entrar (una vez por usuario y teléfono). Se guarda en la colección «avisos_ins». */
+async function insAvisoCrear(loc, d) {
+  if (!S.db || (loc !== "agua" && loc !== "papas")) return;
+  try {
+    const u = (S.portal === "admin" && S.ses.admin) || usuarioProd(loc) || S.ses.admin || {};
+    const id = "ia" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), x = Object.assign({ loc, en: Date.now(), porId: u.id || "", porPortal: S.portal || "", nombre: u.nombre || "" }, d);
+    await conReintento(() => S.db.doc("avisos_ins/" + id).set(x));
+    if (!INSAV.docs.some(y => y.id === id)) INSAV.docs.push(Object.assign({ id }, x));
+  } catch (e) { console.warn("avisos_ins", e); }
+}
+const INSAV = { docs: [], sub: false, cargado: false, t: 0 };
+const insAvClave = () => { const u = S.ses[S.portal] || {}; return u.id ? "insav_" + S.portal + "_" + u.id : ""; };
+function insAvRevisar() {
+  if (S.portal !== "agua" && S.portal !== "papas") return;
+  if (!INSAV.sub && S.db) { INSAV.sub = true; S.db.collection("avisos_ins").limit(500).onSnapshot(s => { INSAV.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); INSAV.cargado = true; insAvRevisar(); }, e => { console.warn("avisos_ins", e); }); }
+  if (!INSAV.cargado || document.getElementById("insav-dlg")) return;
+  const k = insAvClave(); if (!k) return;
+  if (document.body.classList.contains("lock-on") || document.getElementById("splash") || document.getElementById("foto-pre")) { clearTimeout(INSAV.t); INSAV.t = setTimeout(insAvRevisar, 1500); return; }
+  let visto = 0; try { visto = Number(localStorage.getItem(k)) || 0; } catch (_) {}
+  const me = (S.ses[S.portal] || {}).id, min = visto || Date.now() - 3 * 864e5;
+  const lista = INSAV.docs.filter(x => x.loc === S.portal && Number(x.en) > min && !(x.porId === me && x.porPortal === S.portal)).sort((a, b) => b.en - a.en);
+  if (!lista.length) { if (!visto) try { localStorage.setItem(k, String(Date.now())); } catch (_) {} return; }
+  const txt = x => x.tipo === "nuevo" ? `agregó el insumo nuevo <b>${esc(x.item || "")}</b>`
+    : `ingresó ${Array.isArray(x.lst) ? x.lst.map(([it, c]) => `<b>${fmtN(c)} × ${esc(it)}</b>`).join(", ") : Object.entries(x.items || {}).map(([kk, v]) => `<b>${insItTxt(kk, v)}</b>`).join(", ")}`;
+  if (!document.getElementById("insav-css")) { const st = document.createElement("style"); st.id = "insav-css"; st.textContent = `#insav-dlg{position:fixed;inset:0;z-index:200040;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;padding:14px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}#insav-dlg .iav-caja{width:min(480px,100%);max-height:84vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#0f172a);border-radius:22px;padding:18px 16px 16px;box-shadow:0 20px 50px -10px rgba(0,0,0,.5);animation:vtIn .35s cubic-bezier(.2,.8,.2,1)}#insav-dlg h3{margin:0 0 4px;font-size:1.15rem}#insav-dlg .iav-sub{margin:0 0 12px;font-size:.85rem;opacity:.7}#insav-dlg ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}#insav-dlg li{padding:10px 12px;border-radius:14px;background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.3);line-height:1.35;font-size:.92rem}#insav-dlg li small{display:block;margin-top:3px;opacity:.65;font-size:.78rem}#insav-dlg li em{display:block;margin-top:3px;font-size:.84rem;opacity:.85}#insav-dlg .btn{width:100%}`; document.head.appendChild(st); }
+  const el = document.createElement("div"); el.id = "insav-dlg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insumos nuevos");
+  el.innerHTML = `<div class="iav-caja"><h3>📦 ${lista.length === 1 ? "Se agregó un insumo" : "Se agregaron insumos"}</h3><p class="iav-sub">${S.portal === "agua" ? "Local agua" : "Local papas"} · desde tu último ingreso</p>
+    <ul>${lista.slice(0, 30).map(x => `<li><b>${esc(x.nombre || "Alguien")}</b> ${txt(x)}${x.nota ? `<em>“${esc(x.nota)}”</em>` : ""}<small>${esc(cuandoISO(new Date(Number(x.en)).toISOString()))}</small></li>`).join("")}</ul>
+    <button type="button" class="btn primario grande" data-insav-ok>Entendido</button></div>`;
+  const mx = Math.max(...lista.map(x => Number(x.en) || 0));
+  el.addEventListener("click", e => { if (e.target === el || e.target.closest("[data-insav-ok]")) { try { localStorage.setItem(k, String(mx)); } catch (_) {} el.remove(); } });
+  document.body.appendChild(el);
+}
 function insMovs(loc) {
   const L = INSM.docs.filter(x => (x.loc || "agua") === loc).map(x => ({ id: x.id, ref: x.ref || "", t: x.t, tipo: x.tipo, nombre: x.nombre, motivo: x.motivo, items: x.items || {} }));
   const ts = new Set(L.map(x => x.t));
@@ -11433,6 +11467,7 @@ async function confirmarIns() {
       return Object.assign({}, d, { cantidades: c, ultimos: ult, actualizado: iso });
     });
     await logInsMov(loc, sg > 0 ? "ing" : "sal", items, u.nombre || "", motivo, iso);
+    if (sg > 0) insAvisoCrear(loc, { tipo: "ing", items, nota: motivo });
     for (const k of Object.keys(INS.pend)) INS.pend[k] = 0;
     INSM.nota = "";
     toast(sg > 0 ? "Insumos agregados al inventario." : "Consumo de insumos registrado.");
@@ -11711,6 +11746,7 @@ function aguaPedidosHTML() {
     ${filas.length ? `<h3 class="sec">Detalle por pedido</h3><ul class="apc-lista">${filas.sort((a, b) => (per === "dia" ? 0 : String(pcDia(b.p)).localeCompare(String(pcDia(a.p)))) || String(a.p.clienteNombre || "").localeCompare(String(b.p.clienteNombre || ""), "es")).map(({ p, enP }) => `<li><div><b>${esc(p.clienteNombre || p.nombre || "Cliente")}</b>${per !== "dia" ? ` <small class="muted-s">${esc(cap(fmtFecha(pcDia(p))))}</small>` : ""}${p.estado === "entregado" ? ` <small class="pc-ok">✓ entregado</small>` : ""}${p.horario ? ` <small class="muted-s">${esc(p.horario)}</small>` : ""}</div><p>${ORDEN.filter(k => enP[k]).map(k => `${fmtN(enP[k])} × ${esc(etiqueta(PROD[k]))}${/^Agua /.test(PROD[k].cat) ? ` <small>${esc(PROD[k].cat.replace("Agua ", ""))}</small>` : ""}`).join(" · ")}</p>${p.nota ? `<p class="apc-nota">📝 <b>Nota:</b> ${esc(p.nota)}</p>` : ""}</li>`).join("")}</ul>` : `<p class="muted pc-vacio">No hay pedidos de agua para este día.</p>`}`}`;
 }
 function renderAguaPanel() {
+  try { insAvRevisar(); } catch (_) {}
   const el = $("#agua-panel");
   if (!el) return;
   const t = AG.tab;
@@ -13114,6 +13150,7 @@ function paMenuAplicar() {
 }
 new MutationObserver(() => { if (S.portal === "papas") paMenuAplicar(); }).observe(document.body, { childList: true, subtree: true });
 function renderPapasPanel() {
+  try { insAvRevisar(); } catch (_) {}
   if (PP.edF && document.querySelector(".ppe-in")) ppLeer();
   const el = $("#papas-panel");
   if (!el) return;
@@ -16733,7 +16770,7 @@ async function pzNuevoGuardar() {
   try {
     await conLease(S.db.doc("piezas_cfg/items"), d => { const it = Array.isArray((d || {}).items) ? d.items.slice() : []; if (!it.includes(nom)) it.push(nom); return Object.assign({}, d, { items: it, actualizado: Date.now() }); });
     if (!PZ.extra.includes(nom)) PZ.extra.push(nom);
-    PZ.nuevo = null; PZ.form.item = nom;
+    PZ.nuevo = null; PZ.form.item = nom; insAvisoCrear("papas", { tipo: "nuevo", item: nom });
     toast(`Insumo agregado: ${nom}.`);
   } catch (x) { if (PZ.nuevo) PZ.nuevo.guardando = false; toast(msgError(x)); }
   renderPZ();
@@ -16841,6 +16878,7 @@ async function pziGuardar() {
       await conReintento(() => S.db.doc("piezas_mov/" + id).set(d));
       if (!PZ.docs.some(x => x.id === id)) PZ.docs.push(Object.assign({ id }, d));
     }
+    insAvisoCrear("papas", { tipo: "ing", lst, nota: nt });
     for (const k of Object.keys(PZ.pend)) PZ.pend[k] = 0;
     PZ.form = { item: "", fecha: hoy(), cant: 1, nota: "" };
     toast(`Ingresado al inventario: ${lst.map(([it, c]) => `${fmtN(c)} × ${it}`).join(", ")}.`);
@@ -16861,6 +16899,7 @@ async function pzAgregar() {
     await conReintento(() => S.db.doc("piezas_mov/" + id).set(d));
     if (!PZ.docs.some(x => x.id === id)) PZ.docs.push(Object.assign({ id }, d));
     PZ.form = { item: "", fecha: hoy(), cant: 1, nota: "" };
+    if (ing) insAvisoCrear("papas", { tipo: "ing", lst: [[d.item, cant]], nota: nt });
     toast(`${ing ? "Ingreso" : "Consumo"} guardado: ${fmtN(cant)} × ${d.item}.`);
     bolsasRevisar(d.item);
   } catch (x) { if (err) err.textContent = msgError(x); }
