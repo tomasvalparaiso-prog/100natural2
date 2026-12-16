@@ -21587,8 +21587,7 @@ function bfavAgregar(b) {
   const id = bfavId(b), l = bfavLista();
   const tt = (b.querySelector(".rep-tt") || b).textContent.replace(/\s+/g, " ").replace(/\(\d+\)$/, "").trim();
   if (l.some(x => x.id === id)) { bfavMsg(tt, true); return; }
-  const sv = b.querySelector("svg"), ic = b.querySelector(".clima-ti, .l-clima-i");
-  l.push({ id, act: a, t: b.dataset.t || "", l: b.dataset.l || "", p: b.dataset.p || "", nom: tt, ico: sv ? sv.outerHTML : ic ? esc(ic.textContent) : "" });
+  l.push({ id, act: a, t: b.dataset.t || "", l: b.dataset.l || "", p: b.dataset.p || "", nom: bfavSinIco(tt, b), ico: bfavIcoDe(b) });
   bfavGuardar(l); try { navigator.vibrate && navigator.vibrate(60); } catch (_) {}
   bfavMsg(tt, false); bfavTilesPintar();
 }
@@ -21633,8 +21632,24 @@ document.addEventListener("contextmenu", e => { if (e.target.closest && e.target
 /* Después de mantener presionado no se abre el botón. */
 window.addEventListener("click", e => { if (Date.now() - BFAV.sup < 1500 && e.target.closest && e.target.closest(BFAV_SEL)) { e.preventDefault(); e.stopImmediatePropagation(); BFAV.sup = 0; } }, true);
 /* Página «Botones favoritos». */
+/* Ícono del botón original: dibujo (svg), imagen o emoji (p. ej. 🧾 Pagos clientes). Sin ícono se usa ⭐. */
+function bfavIcoDe(b) {
+  if (!b) return ""; const sv = b.querySelector("svg"); if (sv) return sv.outerHTML;
+  const im = b.querySelector("img"); if (im && im.src) return `<img src="${esc(im.src)}" alt="">`;
+  const ic = b.querySelector(".clima-ti, .l-clima-i, .apz-ico, .rep-ti, [class$='-ico'], [class*='-ico '], [class$='-i']"); const t = ic ? ic.textContent.trim() : "";
+  return t && t.length <= 8 ? esc(t) : "";
+}
+/* Quita del nombre el emoji del ícono (p. ej. «🧾Pagos clientes» → «Pagos clientes»). */
+function bfavSinIco(nom, b) { const ic = b && b.querySelector(".clima-ti, .l-clima-i, .apz-ico"), t = ic ? ic.textContent.trim() : ""; nom = String(nom || ""); return t && nom.startsWith(t) ? nom.slice(t.length).trim() : nom; }
+/* Favoritos guardados sin ícono: se busca el botón original en la página para tomar su ícono. */
+function bfavIcoFalta(l) {
+  let cambio = false;
+  for (const x of l) { if (x.ico && !/^[^\w\s<]{1,4}\S/u.test(x.nom || "")) continue; const sel = `[data-act="${CSS.escape(x.act || "")}"]` + ["t", "l", "p"].map(k => x[k] ? `[data-${k}="${CSS.escape(x[k])}"]` : "").join(""); const b = [...document.querySelectorAll(sel)].find(e => !e.closest("#bfav-modal, #bfav-pop")); const ico = x.ico || bfavIcoDe(b); if (ico && !x.ico) { x.ico = ico; cambio = true; } const nn = bfavSinIco(x.nom, b); if (b && nn && nn !== x.nom) { x.nom = nn; cambio = true; } }
+  if (cambio) bfavGuardar(l);
+  return l;
+}
 function bfavHTML() {
-  const l = bfavLista();
+  const l = bfavIcoFalta(bfavLista());
   return `<div class="rmap-top"><button type="button" class="wz-atras" data-act="bfav-cerrar">‹ Volver</button><b>⭐ Botones favoritos</b>${l.length ? `<button type="button" class="btn suave chico bfav-ed" data-act="bfav-editar">${BFAV.edit ? "Listo" : "Editar"}</button>` : ""}</div>
     ${l.length ? `<div class="bfav-grid${BFAV.edit ? " edit" : ""}">${l.map((x, i) => `<button type="button" class="bfav-b" data-act="bfav-ir" data-i="${i}"><span class="bfav-i" aria-hidden="true">${x.ico || "⭐"}</span><span class="bfav-n">${esc(x.nom)}</span>${BFAV.edit ? `<span class="bfav-x" data-act="bfav-quitar" data-i="${i}" aria-label="Quitar ${esc(x.nom)}">✕</span>` : ""}</button>`).join("")}</div>
       <p class="muted-s bfav-ayuda">${BFAV.edit ? "Toca ✕ para quitar un botón." : "👆 Mantén presionado 3 segundos otro botón de la página de inicio para agregarlo aquí."}</p>`
@@ -21651,7 +21666,7 @@ addEventListener("popstate", () => { if (document.getElementById("bfav-modal") &
 function bfavMenuCerrar() { const p = document.getElementById("bfav-pop"); if (p) p.remove(); document.querySelectorAll('[data-act="bfav-menu"]').forEach(x => x.setAttribute("aria-expanded", "false")); }
 function bfavMenu(btn) {
   if (document.getElementById("bfav-pop")) { bfavMenuCerrar(); return; }
-  const l = bfavLista(), bar = btn.closest(".ad-barra") || btn, r = bar.getBoundingClientRect();
+  const l = bfavIcoFalta(bfavLista()), bar = btn.closest(".ad-barra") || btn, r = bar.getBoundingClientRect();
   const p = document.createElement("div"); p.id = "bfav-pop"; p.className = "bfav-pop"; p.setAttribute("role", "menu"); p.setAttribute("aria-label", "Botones favoritos");
   p.style.bottom = Math.max(8, Math.round(innerHeight - r.top + 8)) + "px";
   p.innerHTML = l.length ? `<p class="bfav-pop-h">⭐ Botones favoritos</p><div class="bfav-pop-l">${l.map((x, i) => `<button type="button" role="menuitem" class="bfav-pop-b" data-act="bfav-ir" data-i="${i}" style="--d:${Math.min(i, 12) * 30}ms"><span class="bfav-i" aria-hidden="true">${x.ico || "⭐"}</span><span class="bfav-n">${esc(x.nom)}</span></button>`).join("")}</div><button type="button" class="link bfav-pop-ed" data-act="bfav-abrir">Editar favoritos</button>`
