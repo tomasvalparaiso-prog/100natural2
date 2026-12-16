@@ -647,6 +647,8 @@ body.banner-mini .banner-flot{transform:translate(-50%,0);visibility:visible;tra
 /* Teléfono girado (pantalla baja y ancha): la página se ve igual que siempre, pero el banner y la tarjeta del usuario no quedan fijos arriba al bajar (tapaban casi toda la pantalla). */
 @media (orientation:landscape) and (max-height:540px){.banner-flot,.usu-flot{display:none!important}}
 body.banner-mini.con-usu:not(.usu-oculta) .usu-flot{transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition:transform .22s ease,visibility 0s}
+/* Todas las páginas: al bajar se esconde el botón con el nombre de usuario; al subir vuelve a aparecer. */
+html.usu-baja body.banner-mini.con-usu .usu-flot{transform:translate(-50%,calc(-100% - var(--banner-h,0px) - env(safe-area-inset-top,0px) - 20px));visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility 0s .22s}
 
 html{scroll-padding-top:calc(var(--banner-h,70px) + 16px)}
 /* Inventario general: botones Local agua / Local papas separados de la sección */
@@ -1378,7 +1380,7 @@ main{max-width:960px;margin:0 auto;padding-block:20px 120px}
 .uc-tbl{min-width:0}.uc-tbl thead th{background:var(--surface-2);white-space:nowrap}.uc-tbl tbody tr.uc-tr{box-shadow:inset 4px 0 0 var(--rc)}.uc-tbl tbody tr.uc-tr:hover{background:color-mix(in srgb,var(--rc) 6%,transparent)}.uc-tbl td{vertical-align:middle}.uc-who{display:flex;align-items:center;gap:10px;min-width:0}.uc-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;letter-spacing:.02em;color:#fff;background:var(--rc)}.uc-n{display:grid;gap:1px;min-width:0}.uc-n b{font-size:1rem;line-height:1.2;overflow-wrap:anywhere}.uc-n small{color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}.uc-rol{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 6px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap;color:var(--rc);background:color-mix(in srgb,var(--rc) 12%,transparent);border:1px solid color-mix(in srgb,var(--rc) 30%,transparent)}.uc-ri svg{width:15px;height:15px;display:block}.uc-reg{white-space:nowrap}.uc-reg .uc-f{display:block;font-weight:600}.uc-reg small{display:block}.uc-tel .tel-wa{white-space:nowrap}.uc-btns{display:inline-flex;gap:6px;flex-wrap:nowrap}td.usu-acc.uc-acc .btn{margin:0;min-width:0}td.usu-acc.uc-acc .btn[data-act="usu-clave"]{min-width:0}.uc-del{color:var(--danger)}.uc-si{background:var(--danger);border-color:var(--danger);color:#fff}
 @media(max-width:760px){.uc-wrap{background:transparent;border:0;overflow:visible}.uc-tbl,.uc-tbl tbody{display:block}.uc-tbl thead{display:none}.uc-tbl tbody tr.uc-tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 12px 12px 16px;margin:0 0 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:inset 5px 0 0 var(--rc)}.uc-tbl tbody tr td:not(.uc-acc){border-top:0!important}.uc-tbl td{padding:0;display:block;min-width:0}.uc-tbl td.uc-who{grid-column:1/-1;display:flex}.uc-tbl td[data-l]::before{content:attr(data-l);display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;margin-bottom:2px}.uc-tbl td.uc-tipo{grid-column:1/-1}.uc-tbl td.uc-tipo::before{display:none}.uc-tbl td.uc-dir,.uc-tbl td.uc-cli{grid-column:1/-1}.uc-tbl td.uc-acc{grid-column:1/-1;text-align:left;white-space:normal;padding-top:8px;border-top:1px solid var(--line)!important}.uc-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.uc-btns .btn{width:100%;justify-content:center;padding-left:4px;padding-right:4px}.uc-tbl tr.usu-edit{display:block;margin:0 0 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px}.uc-tbl tr.usu-edit td{display:block;padding:12px}}
 .uc-btns .btn{white-space:nowrap}@media(max-width:760px){.uc-btns .btn{font-size:.82rem}}:root[data-theme="dark"] .uc-rol{color:color-mix(in srgb,var(--rc) 55%,#fff)}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .uc-rol{color:color-mix(in srgb,var(--rc) 55%,#fff)}}
-.usu-bar-w{max-width:960px;margin:0 auto 10px;position:relative}.usu-bar-w.ub-con-bq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.ub-con-bq>.ub-bq,.ub-con-bq>.ub-notis{grid-column:1/-1}.ub-con-bq .usu-bar{min-width:0}.ub-bq-b{width:58px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px -16px var(--shadow)}.ub-bq-b svg{width:24px;height:24px}.ub-bq{margin-top:0}.ub-bq-b.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ub-bq{margin-top:8px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 24px -18px var(--shadow)}.ub-bq[hidden]{display:none}.ub-bq-res{max-height:70vh;overflow:auto;margin-top:6px}.local-btn.l-clima .l-clima-i{font-size:26px;line-height:1}.usu-bar-w[hidden]{display:none}.usu-bar{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 20px -16px var(--shadow)}.ub-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--bg);font-weight:800;font-size:.95rem}.ub-t{display:grid;flex:1 1 auto;min-width:0;line-height:1.2}.ub-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}.ub-t b{font-size:1.08rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ub-p{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:4px 10px;border-radius:999px;background:var(--surface-2);font-size:.8rem;font-weight:700;color:var(--muted)}.ub-p svg{width:16px;height:16px}
+.grp-relp{margin:6px 0 2px}.grp-rel{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--surface-2,#eef2f4);font-weight:700;font-size:.85rem}.grp-rel.edif{background:#dbeafe;color:#1e40af}.grp-rel.cerca{background:#dcfce7;color:#166534}.grp-sug{border-style:dashed}.ult-w>.ped-comp{display:flex;width:100%;justify-content:center;margin:6px 0 4px}.ures>.ped-comp{width:100%;margin-top:8px}.usu-bar-w{max-width:960px;margin:0 auto 10px;position:relative}.usu-bar-w.ub-con-bq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.ub-con-bq>.ub-bq,.ub-con-bq>.ub-notis{grid-column:1/-1}.ub-con-bq .usu-bar{min-width:0}.ub-bq-b{width:58px;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px -16px var(--shadow)}.ub-bq-b svg{width:24px;height:24px}.ub-bq{margin-top:0}.ub-bq-b.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ub-bq{margin-top:8px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 24px -18px var(--shadow)}.ub-bq[hidden]{display:none}.ub-bq-res{max-height:70vh;overflow:auto;margin-top:6px}.local-btn.l-clima .l-clima-i{font-size:26px;line-height:1}.usu-bar-w[hidden]{display:none}.usu-bar{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 20px -16px var(--shadow)}.ub-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--bg);font-weight:800;font-size:.95rem}.ub-t{display:grid;flex:1 1 auto;min-width:0;line-height:1.2}.ub-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}.ub-t b{font-size:1.08rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ub-p{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:4px 10px;border-radius:999px;background:var(--surface-2);font-size:.8rem;font-weight:700;color:var(--muted)}.ub-p svg{width:16px;height:16px}
 .pc-tabs.pc-on{display:flex!important;flex-wrap:nowrap!important;grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding-left:calc((100% - 24px)/3.4 + 10px);scroll-behavior:smooth;-webkit-overflow-scrolling:touch;gap:8px!important;padding:2px 2px 10px!important;scrollbar-width:thin}.pc-tabs.pc-on>button{flex:0 0 calc((100% - 24px)/3.4)!important;width:auto!important;max-width:none!important;min-width:0!important;scroll-snap-align:start}@media(min-width:760px){.pc-tabs.pc-on>button{flex-basis:128px!important}.pc-tabs.pc-on{scroll-padding-left:140px}}.pc-tabs.pc-on>h3,.pc-tabs.pc-on>.ad-grp-h{display:none!important}.pc-tabs.pc-on>.pc-carr{position:sticky;left:0;z-index:2;order:-1;box-shadow:6px 0 12px -6px var(--shadow)}.pc-carr[aria-pressed="true"]{background:var(--surface)!important;color:#0e7490!important;border:2px solid #0e7490!important}.pc-carr[aria-pressed="true"] .rep-ti,.pc-carr[aria-pressed="true"] svg,.pc-carr[aria-pressed="true"] span{color:#0e7490!important}.pc-carr .rep-ti,.pc-carr svg{color:#db2777}:root[data-theme="dark"] .pc-carr[aria-pressed="true"],:root[data-theme="dark"] .pc-carr[aria-pressed="true"] span,:root[data-theme="dark"] .pc-carr[aria-pressed="true"] svg{color:#38bdf8!important;border-color:#38bdf8!important}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pc-carr[aria-pressed="true"],:root:not([data-theme="light"]) .pc-carr[aria-pressed="true"] span,:root:not([data-theme="light"]) .pc-carr[aria-pressed="true"] svg{color:#38bdf8!important;border-color:#38bdf8!important}}main .pc-sub.pc-on.pc-on{display:flex!important;flex-wrap:nowrap!important;grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding-left:0;scroll-behavior:smooth;gap:8px!important;padding:2px 2px 10px!important}main .pc-sub.pc-on.pc-on>button{flex:0 0 calc((100% - 24px)/3.4)!important;width:auto!important;max-width:none!important;min-width:0!important;scroll-snap-align:start}@media(min-width:760px){main .pc-sub.pc-on.pc-on>button{flex-basis:128px!important}}
 body.con-usu #banner{margin-bottom:6px}body.con-usu .usu-bar-w{margin-bottom:4px}body.con-usu .top-in{padding-block:2px}body.con-usu .top{border-bottom:0}body.con-usu main{padding-top:6px}
 .ad-barra{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px max(10px,calc((100% - 960px)/2)) calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -10px 24px -18px var(--shadow)}
@@ -3225,6 +3227,13 @@ const bannerH = () => { const b = document.querySelector(".banner-flot"); return
     document.body.classList.toggle("usu-oculta", !!(w && w.hidden));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(usuFlot), { passive: true }); setInterval(usuFlot, 1500);
+  /* Todas las páginas: al bajar se esconde el botón con el nombre de usuario; al subir vuelve a aparecer. */
+  let yAnt = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY, bq = document.getElementById("ub-bq"), abierto = !!(bq && !bq.hidden && bq.offsetParent);
+    if (y < 40 || y < yAnt - 6 || abierto) document.documentElement.classList.remove("usu-baja"); else if (y > yAnt + 6) document.documentElement.classList.add("usu-baja");
+    yAnt = y;
+  }, { passive: true });
   let t = false; const f = () => { t = false; const bn = document.getElementById("banner"), lim = bn ? bn.getBoundingClientRect().bottom + window.scrollY - 20 : 90; const mini = window.scrollY > lim; if (document.body.classList.contains("banner-mini") !== mini) document.body.classList.toggle("banner-mini", mini); document.documentElement.style.setProperty("--banner-h", Math.round(bannerH()) + "px"); if (bn && bn.offsetWidth) document.documentElement.style.setProperty("--banner-w", bn.offsetWidth + "px"); };
   window.addEventListener("scroll", () => { if (!t) { t = true; requestAnimationFrame(f); } }, { passive: true }); window.addEventListener("resize", f); setTimeout(f, 0); })();
 /* Botón largo bajo el banner con el nombre del usuario ingresado en la página actual. */
@@ -6228,6 +6237,19 @@ function compartirPagina() {
   const url = urlPagina();
   compartirHoja("Compartir página", "Invita a tus amigos a pedir en 100% Natural", { titulo: "100% Natural", texto: `Te recomiendo 100% Natural: papas naturales y agua purificada con despacho a domicilio.${url ? ` Haz tu pedido aquí: ${url}` : ""}`, url });
 }
+/* Administrador › Últimos pedidos: botón «Compartir pedido» en cada pedido (WhatsApp, correo, copiar o más opciones). */
+const pedCompBtnHTML = p => `<button type="button" class="btn chico suave ped-comp" data-act="ped-comp" data-id="${esc(p.id)}">📤 Compartir pedido</button>`;
+function pedCompTexto(p) {
+  const its = items(p).map(i => { const pr = PROD[i.id]; return `• ${fmtN(i.cant)}× ${itRen(i).nombre || (pr ? etiqueta(pr) : i.id)}`; }).join("\n"), tot = totalPed(p, 0);
+  return [`🧾 Pedido ${codigo(p.id)} · 100% Natural`, `👤 ${p.clienteNombre || "Cliente"}${p.telefono ? ` · 📞 ${p.telefono}` : ""}`,
+    `📅 ${cap(fmtFecha(p.fechaEntrega))}${p.horario ? ` · ${p.horario}` : ""}`, p.direccion ? `📍 ${p.direccion}${p.depto ? `, ${p.depto}` : ""}${p.comuna ? `, ${p.comuna}` : ""}` : "",
+    "", its, "", tot ? `💲 Total: ${clp(tot)}${p.pago ? ` · ${p.pago}` : ""}` : "", `Estado: ${ESTADO[p.estado] || p.estado || "Pendiente"}`].join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function pedCompartir(id) {
+  const p = (S.pedidos || []).find(x => x.id === id); if (!p) return;
+  compartirHoja("Compartir pedido", `Pedido ${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, { titulo: `Pedido ${codigo(p.id)}`, texto: pedCompTexto(p) });
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="ped-comp"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); pedCompartir(b.dataset.id); }, true);
 function compartirHoja(titulo, sub, t) {
   let h = $("#cmp-hoja");
   if (!h) { h = document.createElement("div"); h.id = "cmp-hoja"; h.hidden = true; document.body.appendChild(h); h.addEventListener("click", e => { if (e.target === h || e.target.closest("[data-cmp=x]")) h.hidden = true; }); }
@@ -10577,7 +10599,7 @@ function comandaHTML(p, me, conFecha) {
       <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}
       ${p.solicitante ? `<span class="quien">Pedido por ${esc(p.solicitante)}</span>` : ""}
       <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small></span>
-      <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" || S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
+      <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
     </div>
     ${itemsHTML(items(p), true)}
     ${pedKgHTML(p)}
@@ -16706,8 +16728,23 @@ async function pzAgregar() {
     if (!PZ.docs.some(x => x.id === id)) PZ.docs.push(Object.assign({ id }, d));
     PZ.form = { item: "", fecha: hoy(), cant: 1, nota: "" };
     toast(`${ing ? "Ingreso" : "Consumo"} guardado: ${fmtN(cant)} × ${d.item}.`);
+    bolsasRevisar(d.item);
   } catch (x) { if (err) err.textContent = msgError(x); }
   finally { PZ.guardando = false; renderPZ(); }
+}
+/* Local papas › insumos: al llegar al último saco de bolsas para vacío se abre WhatsApp con el pedido de 5 sacos más al proveedor de bolsas, listo para tocar Enviar (WhatsApp no deja que una página envíe sola). Se pide una vez por vez que se acaban. */
+const BOLSAS_ITEM = "SACOS DE BOLSAS PARA VACIO", BOLSAS_WA = "56935183617", BOLSAS_LS = "pya.bolsasPedidas";
+function bolsasRevisar(item) {
+  if (item !== BOLSAS_ITEM) return;
+  const st = pzStock()[BOLSAS_ITEM] || { ing: 0, ret: 0 }, quedan = st.ing - st.ret;
+  let ya = ""; try { ya = localStorage.getItem(BOLSAS_LS) || ""; } catch (_) {}
+  if (quedan > 1) { try { localStorage.removeItem(BOLSAS_LS); } catch (_) {} return; }
+  if (ya) return;
+  try { localStorage.setItem(BOLSAS_LS, String(Date.now())); } catch (_) {}
+  const txt = `Hola, le escribo de 100% Natural 🥔. ${quedan > 0 ? "Nos queda el último saco" : "Se nos acabaron los sacos"} de bolsas para vacío. ¿Nos puede enviar 5 sacos más, por favor? Muchas gracias.`;
+  const url = `https://wa.me/${BOLSAS_WA}?text=${encodeURIComponent(txt)}`;
+  toast("📦 Último saco de bolsas: abriendo WhatsApp para pedir 5 sacos más al proveedor.");
+  setTimeout(() => { const w = window.open(url, "_blank"); if (!w) location.href = url; }, 600);
 }
 /* ---------- Administrador · pronóstico de la demanda ---------- */
 const PRON = { fam: "", sem: 8, abierto: "" };
@@ -17962,7 +17999,7 @@ function ultResHTML(vis, full) {
       <p class="ures-f">📅 ${esc(cap(fmtFecha(p.fechaEntrega)))}${p.horario ? ` · ${esc(p.horario)}` : ""}</p>
       <ul class="ures-its">${items(p).map(i => { const pr = PROD[i.id], alc = /alcalina/i.test(i.detalle || (pr && pr.cat) || ""), ag = pr && pr.fam === "agua" && /^Agua /.test(pr.cat || ""); return `<li><b>${fmtN(i.cant)}×</b> ${esc(itRen(i).nombre || (pr ? etiqueta(pr) : i.id))}${ag ? ` <small class="${alc ? "c-alc" : "c-pur"}">${alc ? "alcalina" : "purificada"}</small>` : pr && pr.medida ? ` <small>${esc(pr.medida)}</small>` : ""}</li>`; }).join("")}</ul>
     </article>`;
-  return `<div class="ures-grid${full ? " ures-full" : ""}">${vis.map(card).join("")}</div>`;
+  return `<div class="ures-grid${full ? " ures-full" : ""}">${vis.map(p => card(p).replace(/<\/article>$/, `${pedCompBtnHTML(p)}</article>`)).join("")}</div>`;
 }
 /* Administrador › Últimos pedidos: los 60 pedidos más nuevos, agrupados por día (del más nuevo al más antiguo). */
 const ULT_N = 60;
@@ -18004,7 +18041,7 @@ function ultHTML() {
       return ks.length > 1 || ULT.com ? `<div class="seg-per ult-fam ult-comf" role="group" aria-label="Comuna"><button type="button" data-act="ult-comf" data-g="" aria-pressed="${!ULT.com}">📍 Todas <small>${fmtN(Math.min(LIM, base.length))}</small></button>${ks.map(k => `<button type="button" data-act="ult-comf" data-g="${esc(k)}" aria-pressed="${ULT.com === k}">${esc(comunaNom(k))} <small>${fmtN(Math.min(LIM, cnt[k] || 0))}</small></button>`).join("")}</div>` : ""; })()}
     <div class="seg-per ult-fam ult-estf" role="group" aria-label="Estado">${[["", "Todos"], ["pendiente", "⏳ Pendiente"], ["en_camino", "🚚 En camino"], ["entregado", "✅ Entregado"]].map(([k, l]) => { const nn = Math.min(LIM, deFam.filter(p => (!ULT.pago || (p.pago || "") === ULT.pago) && (!ULT.orig || origenDe(p) === ULT.orig) && (!k || (p.estado || "pendiente") === k)).length); return `<button type="button" data-act="ult-estf" data-g="${k}" aria-pressed="${(ULT.est || "") === k}">${l} <small>${fmtN(nn)}</small></button>`; }).join("")}</div></div>
     ${vis.length ? dias.map(g => `<h3 class="sec ult-dia">${esc(cap(!g.d ? "Sin fecha" : g.d.length === 7 ? parse(g.d + "-01").toLocaleDateString("es-CL", { month: "long", year: "numeric" }) : parse(g.d).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })))} <small>${fmtN(g.ps.length)} ${g.ps.length === 1 ? "pedido" : "pedidos"}</small></h3>
-      <div class="lista">${g.ps.map(p => ultPagoAvisoHTML(p) ? `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}</div>` : pedAdmCardHTML(p, { rep: true, sinFac: true })).join("")}</div>`).join("") : vacio("Aún no hay pedidos", "Cuando entren pedidos, aquí verás los más nuevos.")}`;
+      <div class="lista">${g.ps.map(p => `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}${pedCompBtnHTML(p)}</div>`).join("")}</div>`).join("") : vacio("Aún no hay pedidos", "Cuando entren pedidos, aquí verás los más nuevos.")}`;
 }
 /* Últimos pedidos: aviso cuando el cliente ya marcó el pedido como pagado (con o sin comprobante). */
 function ultPagoAvisoHTML(p) {
@@ -20801,6 +20838,45 @@ document.addEventListener("click", async e => {
 const ML_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 3 6 6 6 9a6 6 0 0 1-12 0c0-3 2-6 6-9z"/><path d="M9 13l6 4M15 13l-6 4"/></svg>';
 const GRP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 9h5a1 1 0 0 1 1 1v11"/><path d="M8 8h2M8 12h2M8 16h2M17 13h0M17 17h0"/><path d="M2 21h20"/></svg>';
 const GRP_TRAMOS0 = [{ min: 3, pct: 5 }, { min: 5, pct: 10 }, { min: 10, pct: 15 }];
+/* Pedidos en conjunto: los clientes se organizan por mismo edificio o por cercanía (grupos «Cerca de mí», radio 1 km).
+   Las ubicaciones se sacan de la dirección (misma caché de la Vista mapa, guardada en este teléfono). */
+const GRP_RADIO = 1;
+const grpIco = g => g.tipo === "cerca" ? "📍" : g.tipo === "calle" || g.tipo === "comuna" ? "🛣️" : "🏢";
+const grpDirKey = (dir, com) => rmapClave({ direccion: dir, comuna: com });
+/* Calle y número normalizados (sin depto): dos clientes con el mismo valor viven en el mismo edificio. */
+const grpEdif = dir => rNorm(distDir(dir)).replace(/[^a-z0-9ñ ]/g, " ").replace(/\b(n|no|numero)\b/g, " ").replace(/\s+/g, " ").trim();
+const grpCalle = dir => grpEdif(dir).replace(/\s*\d.*$/, "").trim();
+const grpMismaCom = (a, b) => !a || !b || rNorm(nomComuna(a)) === rNorm(nomComuna(b));
+function grpGeoDe(dir, com) { if (!dir) return null; const c = rmapCache()[grpDirKey(dir, com)]; return c && c.lat != null ? c : null; }
+const grpGeoG = g => g && g.lat != null && g.lng != null ? { lat: Number(g.lat), lng: Number(g.lng) } : g ? grpGeoDe(g.direccion, g.comuna) : null;
+const GRPGEO = { cola: [], andando: false };
+async function grpGeoPedir(lst) {
+  for (const x of lst) { if (!x || !x[0]) continue; const k = grpDirKey(x[0], x[1]), c = rmapCache()[k]; if (c && (c.lat != null || c.no)) continue; if (!GRPGEO.cola.some(y => grpDirKey(y[0], y[1]) === k)) GRPGEO.cola.push(x); }
+  if (GRPGEO.andando) return; GRPGEO.andando = true;
+  try {
+    while (GRPGEO.cola.length) {
+      const [d, cm] = GRPGEO.cola.shift(), k = grpDirKey(d, cm), c = rmapCache(); if (c[k] && (c[k].lat != null || c[k].no)) continue;
+      let g = null; try { g = await distGeo(d, nomComuna(cm)); } catch (_) {}
+      const cc = cm ? rutaCom(cm) : null; if (g && cc && kmEntre(g, { lat: cc[2], lng: cc[3] }) > 8) g = null;
+      c[k] = g ? { lat: g.lat, lng: g.lng, en: Date.now() } : { no: 1, en: Date.now() };
+      try { localStorage.setItem(RMAP_GEO, JSON.stringify(c)); } catch (_) {}
+      if (!GRPGEO.cola.length || GRPGEO.cola.length % 5 === 0) { try { grpPintar(); } catch (_) {} }
+      await new Promise(r => setTimeout(r, 1100));
+    }
+  } finally { GRPGEO.andando = false; try { grpPintar(); } catch (_) {} }
+}
+/* Qué tan cerca está un grupo del cliente: mismo edificio, su calle, cerca (≤ 1 km) u otro. */
+function grpRel(g, c) {
+  if (!c || !g) return { k: "otro" };
+  const mc = grpMismaCom(g.comuna, c.comuna), ed = grpEdif(c.direccion);
+  if (mc && ed && g.tipo !== "calle" && g.tipo !== "cerca" && grpEdif(g.direccion) === ed) return { k: "edif" };
+  const yo = grpGeoDe(c.direccion, c.comuna), gg = grpGeoG(g);
+  if (yo && gg) { const km = kmEntre(yo, gg), r = g.tipo === "cerca" ? Number(g.radio) || GRP_RADIO : GRP_RADIO; if (km <= r) return { k: "cerca", km }; if (!(mc && g.tipo === "calle" && grpCalle(c.direccion) === grpEdif(g.direccion))) return { k: "otro", km }; }
+  if (mc && g.tipo === "calle" && grpCalle(c.direccion) && grpCalle(c.direccion) === grpEdif(g.direccion)) return { k: "calle" };
+  return { k: "otro" };
+}
+const grpDistTxt = km => km < 1 ? `${Math.max(50, Math.round(km * 1000 / 50) * 50)} m` : `${String(Math.round(km * 10) / 10).replace(".", ",")} km`;
+const grpRelChip = r => !r ? "" : r.k === "edif" ? `<span class="grp-rel edif">🏢 Tu edificio</span>` : r.k === "calle" ? `<span class="grp-rel cerca">🛣️ Tu calle</span>` : r.k === "cerca" ? `<span class="grp-rel cerca">📍 A ${grpDistTxt(r.km)} de ti</span>` : r.km != null ? `<span class="grp-rel">📍 A ${grpDistTxt(r.km)}</span>` : "";
 const GRP = { subs: false, lista: [], tramos: GRP_TRAMOS0, conteo: {}, conteoEn: 0, sel: "", dirPuesta: "", ver: "", prop: false, adForm: false, adEd: "" };
 try { GRP.sel = sessionStorage.getItem("pya.grupoSel") || ""; } catch (_) {}
 function subGrupos() {
@@ -20838,18 +20914,18 @@ const grpLugar = g => [g.direccion, g.comuna].filter(Boolean).join(", ");
 const grpTramosTxt = () => GRP.tramos.map(t => `${t.min}+ pedidos: <b>${t.pct}%</b>`).join(" · ");
 
 /* ----- Clientes: la sección ----- */
-function grpCardHTML(g) {
+function grpCardHTML(g, rel) {
   const n = grpN(g), yo = grpSoyMiembro(g), pct = grpPct(n), conmigo = grpPctCon(g), sig = grpSig(yo ? n : n + 1);
   const falta = sig ? sig.min - (yo ? n : n + 1) : 0, cierra = grpCierre(g) - Date.now();
   const barra = sig ? Math.min(100, Math.round((yo ? n : n + 1) / sig.min * 100)) : 100;
   return `<article class="card grp-card${GRP.sel === g.id ? " grp-sel" : ""}${GRP.ver === g.id ? " grp-ver" : ""}" id="grp-${esc(g.id)}">
-    <div class="grp-cab"><span class="grp-ic" aria-hidden="true">${g.tipo === "calle" || g.tipo === "comuna" ? "🛣️" : "🏢"}</span><div><b>${esc(g.nombre || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div>${pct ? `<span class="grp-pct">-${pct}%</span>` : ""}</div>
+    <div class="grp-cab"><span class="grp-ic" aria-hidden="true">${grpIco(g)}</span><div><b>${esc(g.nombre || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div>${pct ? `<span class="grp-pct">-${pct}%</span>` : ""}</div>
     <p class="grp-dato">🚚 Entrega <b>${esc(cap(fmtFecha(g.fecha, true)))}</b>${g.horario ? ` · ${esc(g.horario)}` : ""}</p>
     <p class="grp-dato">⏳ Puedes unirte hasta el <b>${esc(fmtFecha(new Date(grpCierre(g)).toISOString().slice(0, 10)))} a las ${HORA_CORTE_CLI}:00</b> · quedan ${grpCuenta(cierra)}</p>
     <p class="grp-dato">👥 <b>${fmtN(n)}</b> ${n === 1 ? "vecino pidió" : "vecinos pidieron"}${yo ? " (tú incluido)" : ""}</p>
     <div class="grp-barra" aria-hidden="true"><i style="width:${barra}%"></i></div>
     <p class="muted-s">${sig ? `${yo ? "Faltan" : "Contigo faltan"} <b>${falta}</b> ${falta === 1 ? "pedido" : "pedidos"} para llegar al <b>${sig.pct}%</b>.` : `¡Grupo con el descuento máximo!`} ${yo ? "" : conmigo ? `Si te unes ahora: <b>${conmigo}%</b> de descuento.` : "El descuento final se aplica al cerrar el grupo."}</p>
-    ${g.nota ? `<p class="muted-s">📝 ${esc(g.nota)}</p>` : ""}
+    ${rel && rel.k ? `<p class="grp-relp">${grpRelChip(rel)}</p>` : ""}${g.nota ? `<p class="muted-s">📝 ${esc(g.nota)}</p>` : ""}
     <div class="grp-acc">${GRP.sel === g.id ? `<button type="button" class="btn primario" data-act="grp-pedir" data-id="${esc(g.id)}">🛒 Seguir con mi pedido</button><button type="button" class="btn suave" data-act="grp-salir">Pedir fuera del grupo</button>`
       : `<button type="button" class="btn primario" data-act="grp-unir" data-id="${esc(g.id)}">${yo ? "➕ Pedir más en este grupo" : "🤝 Unirme y pedir"}</button>`}<button type="button" class="btn suave" data-act="grp-compartir" data-id="${esc(g.id)}">📤 Invitar vecinos</button></div>
   </article>`;
@@ -20859,8 +20935,8 @@ function grpPagHTML() {
   const abiertos = GRP.lista.filter(grpAbierto).sort((a, b) => ((String(b.comuna || "").toLowerCase() === comuna) - (String(a.comuna || "").toLowerCase() === comuna)) || String(a.fecha).localeCompare(String(b.fecha)));
   const props = GRP.lista.filter(g => g.clienteId === c.id && g.estado !== "abierto" && g.estado !== "cerrado");
   const form = GRP.prop ? `<div class="card grp-prop"><h3 class="busq-h">Proponer un grupo</h3>
-      <div class="seg-per grp-tipo" role="group" aria-label="Tipo de grupo"><button type="button" data-act="grp-ptipo" data-t="edificio" aria-pressed="${GRP.ptipo !== "calle"}">🏢 Mi edificio</button><button type="button" data-act="grp-ptipo" data-t="calle" aria-pressed="${GRP.ptipo === "calle"}">🛣️ Mi calle</button></div>
-      ${GRP.ptipo === "calle" ? `<label class="campo"><span>Nombre de la calle</span><input id="grp-p-nom" placeholder="Ej.: Av. Borgoño" value="${esc(String(c.direccion || "").replace(/\s*\d.*$/, ""))}"></label>` : `<label class="campo"><span>Nombre del edificio o condominio</span><input id="grp-p-nom" placeholder="Ej.: Edificio Mirador del Mar"></label><label class="campo"><span>Dirección</span><input id="grp-p-dir" value="${esc(c.direccion || "")}"></label>`}
+      <div class="seg-per grp-tipo" role="group" aria-label="Tipo de grupo"><button type="button" data-act="grp-ptipo" data-t="edificio" aria-pressed="${GRP.ptipo !== "calle" && GRP.ptipo !== "cerca"}">🏢 Mi edificio</button><button type="button" data-act="grp-ptipo" data-t="calle" aria-pressed="${GRP.ptipo === "calle"}">🛣️ Mi calle</button><button type="button" data-act="grp-ptipo" data-t="cerca" aria-pressed="${GRP.ptipo === "cerca"}">📍 Cerca de mí</button></div>
+      ${GRP.ptipo === "cerca" ? `<p class="muted-s">Juntamos a los vecinos que viven a menos de ${GRP_RADIO} km de tu dirección${c.direccion ? ` (<b>${esc(c.direccion)}</b>)` : ""}.</p><label class="campo"><span>Nombre del grupo</span><input id="grp-p-nom" value="${esc(c.direccion ? "Vecinos cerca de " + String(c.direccion).replace(/\s*\d.*$/, "") : "")}" placeholder="Ej.: Vecinos de Recreo"></label>` : GRP.ptipo === "calle" ? `<label class="campo"><span>Nombre de la calle</span><input id="grp-p-nom" placeholder="Ej.: Av. Borgoño" value="${esc(String(c.direccion || "").replace(/\s*\d.*$/, ""))}"></label>` : `<label class="campo"><span>Nombre del edificio o condominio</span><input id="grp-p-nom" placeholder="Ej.: Edificio Mirador del Mar"></label><label class="campo"><span>Dirección</span><input id="grp-p-dir" value="${esc(c.direccion || "")}"></label>`}
       <label class="campo"><span>Comuna</span><input id="grp-p-com" value="${esc(c.comuna || "")}"></label>
       <label class="campo"><span>Día que les acomoda (opcional)</span><input id="grp-p-fecha" type="date" min="${fechaSugerida()}"></label>
       <label class="campo"><span>Comentario (opcional)</span><textarea id="grp-p-nota" rows="2" placeholder="Ej.: somos 6 vecinos interesados"></textarea></label>
@@ -20868,12 +20944,15 @@ function grpPagHTML() {
       <div class="grp-acc"><button type="button" class="btn primario" data-act="grp-proponer">Enviar propuesta</button><button type="button" class="btn suave" data-act="grp-prop-no">Cancelar</button></div></div>` : "";
   return `<div class="promo-box fid-box grp-box"><div class="pl-h"><b>👥 Pedidos grupales</b><button type="button" class="ap-cerrar" data-act="fid-cerrar" aria-label="Volver">×</button></div>
     <div class="grp-intro"><b>Pide junto a tus vecinos y paga menos</b><p>Únete a un grupo de tu edificio o calle: entregamos todos los pedidos el mismo día y, mientras más vecinos pidan, mayor es el descuento para todos.</p><p class="grp-tramos">${grpTramosTxt()}</p></div>
-    ${abiertos.length ? `<h3 class="busq-h">Grupos abiertos</h3>${abiertos.map(grpCardHTML).join("")}` : `<div class="card grp-vacio"><span aria-hidden="true">🏢</span><p><b>Aún no hay grupos abiertos.</b><br>Propón uno para tu edificio o calle y te avisamos cuando esté listo.</p></div>`}
-    ${props.length ? `<h3 class="busq-h">Tus propuestas</h3>${props.map(g => `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${g.tipo === "calle" || g.tipo === "comuna" ? "🛣️" : "🏢"}</span><div><b>${esc(g.nombre || g.comuna || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est ${g.estado === "rechazado" ? "no" : ""}">${g.estado === "rechazado" ? "No aprobada" : "En revisión"}</span></div>${g.estado === "rechazado" && g.motivo ? `<p class="muted-s">${esc(g.motivo)}</p>` : ""}</article>`).join("")}` : ""}
+    ${abiertos.length ? (() => { const rs = new Map(abiertos.map(g => [g.id, grpRel(g, c)])), d = g => { const r = rs.get(g.id); return r.km != null ? r.km : 99; };
+      const sec = (t, xs) => xs.length ? `<h3 class="busq-h">${t}</h3>${xs.map(g => grpCardHTML(g, rs.get(g.id))).join("")}` : "";
+      const edf = abiertos.filter(g => rs.get(g.id).k === "edif"), cer = abiertos.filter(g => ["cerca", "calle"].includes(rs.get(g.id).k)).sort((a, b) => d(a) - d(b)), otr = abiertos.filter(g => rs.get(g.id).k === "otro").sort((a, b) => d(a) - d(b));
+      return sec("🏢 En tu mismo edificio", edf) + sec("📍 Cerca de ti", cer) + sec(edf.length || cer.length ? "Otros grupos abiertos" : "Grupos abiertos", otr); })() : `<div class="card grp-vacio"><span aria-hidden="true">🏢</span><p><b>Aún no hay grupos abiertos.</b><br>Propón uno para tu edificio o calle y te avisamos cuando esté listo.</p></div>`}
+    ${props.length ? `<h3 class="busq-h">Tus propuestas</h3>${props.map(g => `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${grpIco(g)}</span><div><b>${esc(g.nombre || g.comuna || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est ${g.estado === "rechazado" ? "no" : ""}">${g.estado === "rechazado" ? "No aprobada" : "En revisión"}</span></div>${g.estado === "rechazado" && g.motivo ? `<p class="muted-s">${esc(g.motivo)}</p>` : ""}</article>`).join("")}` : ""}
     ${form || `<button type="button" class="btn grp-proponer-btn" data-act="grp-prop-si">➕ Proponer un grupo para mi edificio o calle</button>`}
   </div>`;
 }
-function abrirGrupos(ver) { if (!S.ses.cliente || esLocal()) return; subGrupos(); grpConteo(true); if (ver) GRP.ver = ver; paginaFid("grp-modal", grpPagHTML()); if (ver) setTimeout(() => { const e = document.getElementById("grp-" + ver); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 200); }
+function abrirGrupos(ver) { if (!S.ses.cliente || esLocal()) return; subGrupos(); grpConteo(true); { const c = S.ses.cliente; grpGeoPedir([[c.direccion, c.comuna], ...GRP.lista.filter(g => grpAbierto(g) && g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); } if (ver) GRP.ver = ver; paginaFid("grp-modal", grpPagHTML()); if (ver) setTimeout(() => { const e = document.getElementById("grp-" + ver); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 200); }
 function grpPintar() {
   const m = $("#grp-modal");
   if (m && !(document.activeElement && m.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) { const y = m.scrollTop; m.innerHTML = grpPagHTML(); m.scrollTop = y; }
@@ -20904,13 +20983,17 @@ async function grpProponer() {
   const err = $("#grp-p-err"); if (err) err.textContent = "";
   const c = S.ses.cliente; if (!c || !S.db) return;
   const v = id => (($("#" + id) || {}).value || "").trim();
-  const tipo = GRP.ptipo === "calle" ? "calle" : "edificio", comuna = v("grp-p-com"), nom = v("grp-p-nom"), dir = tipo === "calle" ? nom : v("grp-p-dir");
+  const tipo = GRP.ptipo === "calle" ? "calle" : GRP.ptipo === "cerca" ? "cerca" : "edificio", comuna = v("grp-p-com"), nom = v("grp-p-nom"), dir = tipo === "calle" ? nom : tipo === "cerca" ? String(c.direccion || "") : v("grp-p-dir");
+  if (tipo === "cerca" && !dir) { if (err) err.textContent = "Primero guarda tu dirección en Mi perfil."; return; }
   if (!comuna) { if (err) err.textContent = "Escribe la comuna."; return; }
   if (tipo === "calle" && !nom) { if (err) err.textContent = "Escribe el nombre de la calle."; return; }
   if (tipo === "edificio" && (!nom || !dir)) { if (err) err.textContent = "Escribe el nombre y la dirección del edificio."; return; }
   const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   try {
-    await conReintento(() => S.db.collection("grupos").doc(id).set({ tipo, nombre: nom, direccion: dir, comuna, fechaPropuesta: v("grp-p-fecha"), nota: v("grp-p-nota"), estado: "pendiente", clienteId: c.id, clienteNombre: c.nombre || "", telefono: c.telefono || "", creado: Date.now() }));
+    let geo = grpGeoDe(dir, comuna); if (!geo && tipo !== "calle") { try { geo = await distGeo(dir, nomComuna(comuna)); } catch (_) {} }
+    const dg = { tipo, nombre: nom || (tipo === "cerca" ? "Vecinos cerca de " + grpCalle(dir) : dir), direccion: dir, comuna, fechaPropuesta: v("grp-p-fecha"), nota: v("grp-p-nota"), estado: "pendiente", clienteId: c.id, clienteNombre: c.nombre || "", telefono: c.telefono || "", creado: Date.now() };
+    if (geo && geo.lat != null) Object.assign(dg, { lat: geo.lat, lng: geo.lng }); if (tipo === "cerca") dg.radio = GRP_RADIO;
+    await conReintento(() => S.db.collection("grupos").doc(id).set(dg));
     GRP.prop = false; grpPintar(); toast("¡Gracias! Revisaremos tu propuesta y te avisaremos cuando el grupo esté abierto.");
   } catch (e) { if (err) err.textContent = "No se pudo enviar. Intenta de nuevo."; }
 }
@@ -20942,9 +21025,9 @@ function grupalAdHTML() {
   const act = GRP.lista.filter(g => g.estado === "abierto" || g.estado === "cerrado").sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   const ed = GRP.adEd ? GRP.lista.find(g => g.id === GRP.adEd) || {} : {};
   const form = GRP.adForm ? `<div class="card grp-adform"><h3 class="busq-h">${GRP.adEd ? "Editar grupo" : "Nuevo grupo"}</h3>
-      <div class="seg-per grp-tipo" role="group"><button type="button" data-act="grpa-tipo" data-t="edificio" aria-pressed="${(GRP.adTipo || ed.tipo || "edificio") !== "calle"}">🏢 Edificio</button><button type="button" data-act="grpa-tipo" data-t="calle" aria-pressed="${(GRP.adTipo || ed.tipo) === "calle"}">🛣️ Calle</button></div>
+      <div class="seg-per grp-tipo" role="group"><button type="button" data-act="grpa-tipo" data-t="edificio" aria-pressed="${!["calle", "cerca"].includes(GRP.adTipo || ed.tipo || "edificio")}">🏢 Edificio</button><button type="button" data-act="grpa-tipo" data-t="cerca" aria-pressed="${(GRP.adTipo || ed.tipo) === "cerca"}">📍 Cercanos (${GRP_RADIO} km)</button><button type="button" data-act="grpa-tipo" data-t="calle" aria-pressed="${(GRP.adTipo || ed.tipo) === "calle"}">🛣️ Calle</button></div>
       <label class="campo"><span>Nombre</span><input id="grpa-nom" value="${esc(ed.nombre || "")}" placeholder="${(GRP.adTipo || ed.tipo) === "calle" ? "Ej.: Vecinos de Av. Borgoño" : "Ej.: Edificio Mirador del Mar"}"></label>
-      <label class="campo"><span>${(GRP.adTipo || ed.tipo) === "calle" ? "Calle" : "Dirección del edificio"}</span><input id="grpa-dir" value="${esc(ed.direccion || "")}"></label>
+      <label class="campo"><span>${(GRP.adTipo || ed.tipo) === "calle" ? "Calle" : (GRP.adTipo || ed.tipo) === "cerca" ? "Dirección central (se juntan los vecinos a 1 km)" : "Dirección del edificio"}</span><input id="grpa-dir" value="${esc(ed.direccion || "")}"></label>
       <label class="campo"><span>Comuna</span><input id="grpa-com" value="${esc(ed.comuna || "")}"></label>
       <div class="dir-fila"><label class="campo"><span>Día de entrega</span><input id="grpa-fecha" type="date" value="${esc(ed.fecha || ed.fechaPropuesta || "")}"></label><label class="campo"><span>Horario</span><input id="grpa-hor" value="${esc(ed.horario || "10:00 – 18:00")}"></label></div>
       <label class="campo"><span>Nota para los clientes (opcional)</span><input id="grpa-nota" value="${esc(ed.nota || "")}"></label>
@@ -20953,7 +21036,7 @@ function grupalAdHTML() {
   const tram = `<div class="card"><h3 class="busq-h">Descuento según cantidad de clientes</h3><div class="grp-tram-ed">${[0, 1, 2].map(i => { const t = GRP.tramos[i] || { min: "", pct: "" }; return `<label class="campo"><span>Desde (clientes)</span><input id="grpa-t${i}m" type="number" min="1" value="${t.min}"></label><label class="campo"><span>Descuento %</span><input id="grpa-t${i}p" type="number" min="0" max="50" value="${t.pct}"></label>`; }).join("")}</div><button type="button" class="btn chico suave" data-act="grpa-tramos">Guardar tramos</button></div>`;
   const gCard = g => {
     const n = nCli(g.id), pct = grpPct(n), lst = porG(g.id), ab = grpAbierto(g), pend$ = lst.filter(p => Math.round(Number(p.grupoBase) * pct / 100) !== (Number(p.descuentoGrupo) || 0)).length;
-    return `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${g.tipo === "calle" || g.tipo === "comuna" ? "🛣️" : "🏢"}</span><div><b>${esc(g.nombre || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est ${ab ? "si" : "no"}">${ab ? "Abierto" : "Cerrado"}</span></div>
+    return `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${grpIco(g)}</span><div><b>${esc(g.nombre || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est ${ab ? "si" : "no"}">${ab ? "Abierto" : "Cerrado"}</span></div>
       <p class="grp-dato">🚚 Entrega <b>${esc(cap(fmtFecha(g.fecha, true)))}</b>${g.horario ? ` · ${esc(g.horario)}` : ""} · ${ab ? `cierra en ${grpCuenta(grpCierre(g) - Date.now())}` : "ya no recibe pedidos"}</p>
       <p class="grp-dato">👥 <b>${n}</b> ${n === 1 ? "cliente" : "clientes"} · ${lst.length} ${lst.length === 1 ? "pedido" : "pedidos"} · descuento <b>${pct}%</b></p>
       ${lst.length ? `<ul class="grp-peds">${lst.map(p => `<li><span>#${codigo(p.id)} · ${esc(p.clienteNombre || "")}${p.depto ? ` · Depto ${esc(p.depto)}` : ""}</span><b>${clp(p.total || 0)}</b><small>${Number(p.grupoPct) || 0}% (-${clp(p.descuentoGrupo || 0)})</small></li>`).join("")}</ul>` : ""}
@@ -20964,8 +21047,9 @@ function grupalAdHTML() {
         ${lst.length ? "" : `<button type="button" class="btn suave peligro" data-act="grpa-borrar" data-id="${esc(g.id)}">Eliminar</button>`}</div></article>`;
   };
   return `<div class="grp-ad"><p class="lead-sm">Los clientes se unen a un grupo de su edificio o calle y reciben todo el mismo día. Mientras más clientes, más descuento. Tramos: ${grpTramosTxt()}.</p>
-    ${pend.length ? `<h3 class="busq-h">Propuestas de clientes (${pend.length})</h3>${pend.map(g => `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${g.tipo === "calle" || g.tipo === "comuna" ? "🛣️" : "🏢"}</span><div><b>${esc(g.nombre || g.comuna || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est">Nueva</span></div><p class="grp-dato">👤 ${esc(g.clienteNombre || "")}${g.telefono ? ` · ${esc(g.telefono)}` : ""}${g.fechaPropuesta ? ` · prefiere el ${esc(fmtFecha(g.fechaPropuesta, true))}` : ""}</p>${g.nota ? `<p class="muted-s">📝 ${esc(g.nota)}</p>` : ""}<div class="grp-acc"><button type="button" class="btn primario" data-act="grpa-editar" data-id="${esc(g.id)}">Aprobar (elegir día)</button><button type="button" class="btn suave peligro" data-act="grpa-rechazar" data-id="${esc(g.id)}">Rechazar</button></div></article>`).join("")}` : ""}
+    ${pend.length ? `<h3 class="busq-h">Propuestas de clientes (${pend.length})</h3>${pend.map(g => `<article class="card grp-card"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${grpIco(g)}</span><div><b>${esc(g.nombre || g.comuna || "Grupo")}</b><small>${esc(grpLugar(g))}</small></div><span class="grp-est">Nueva</span></div><p class="grp-dato">👤 ${esc(g.clienteNombre || "")}${g.telefono ? ` · ${esc(g.telefono)}` : ""}${g.fechaPropuesta ? ` · prefiere el ${esc(fmtFecha(g.fechaPropuesta, true))}` : ""}</p>${g.nota ? `<p class="muted-s">📝 ${esc(g.nota)}</p>` : ""}<div class="grp-acc"><button type="button" class="btn primario" data-act="grpa-editar" data-id="${esc(g.id)}">Aprobar (elegir día)</button><button type="button" class="btn suave peligro" data-act="grpa-rechazar" data-id="${esc(g.id)}">Rechazar</button></div></article>`).join("")}` : ""}
     ${form}
+    ${grpSugHTML()}
     <h3 class="busq-h">Grupos</h3>${act.length ? act.map(gCard).join("") : vacio("Aún no hay grupos", "Crea el primero o aprueba una propuesta.")}
     ${tram}</div>`;
 }
@@ -20975,6 +21059,33 @@ function renderGrupalAd() {
   el.innerHTML = grupalAdHTML();
 }
 setInterval(() => { if (S.portal === "admin" && AD.local === "grupal") renderGrupalAd(); }, 20000);
+/* Administrador › Pedidos grupales › Sugerencias: clientes particulares que viven en el mismo edificio o cerca (≤ 500 m)
+   y podrían pedir juntos. «Crear grupo» abre el formulario con la dirección lista. */
+function grpSugHTML() {
+  try { subUsuarios(); } catch (_) {}
+  const cls = (US.data.clientes || []).filter(c => c && c.direccion && !/local|empresa|comercial/i.test(c.tipo || "") && !c.bloqueado);
+  if (!cls.length) return "";
+  const nom = xs => xs.slice(0, 6).map(c => esc(c.nombre || c.usuario || "Cliente")).join(", ") + (xs.length > 6 ? ` y ${xs.length - 6} más` : "");
+  const yaGrupo = (dir, com, t) => GRP.lista.some(g => (g.estado === "abierto" || g.estado === "pendiente") && grpMismaCom(g.comuna, com) && (t === "edificio" ? grpEdif(g.direccion) === grpEdif(dir) : (() => { const a = grpGeoG(g), b = grpGeoDe(dir, com); return a && b && kmEntre(a, b) <= .5; })()));
+  const m = new Map(); for (const c of cls) { const k = grpEdif(c.direccion) + "|" + rNorm(nomComuna(c.comuna)); if (!grpEdif(c.direccion)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  const edf = [...m.values()].filter(xs => xs.length >= 2).sort((a, b) => b.length - a.length);
+  const ubic = cls.map(c => ({ c, g: grpGeoDe(c.direccion, c.comuna) })).filter(x => x.g), sin = cls.filter(c => !grpGeoDe(c.direccion, c.comuna) && !(rmapCache()[grpDirKey(c.direccion, c.comuna)] || {}).no);
+  /* Cercanos: el cliente con más vecinos a ≤ 500 m forma un grupo; se repite con los que quedan. */
+  const libres = ubic.slice(), cer = [];
+  while (libres.length) {
+    let mej = null; for (const x of libres) { const v = libres.filter(y => kmEntre(x.g, y.g) <= .5); if (!mej || v.length > mej.v.length) mej = { x, v }; }
+    if (!mej || mej.v.length < 3) break; cer.push(mej); for (const y of mej.v) libres.splice(libres.indexOf(y), 1);
+  }
+  const card = (ic, t, sub, xs, dir, com, tipo) => `<article class="card grp-card grp-sug"><div class="grp-cab"><span class="grp-ic" aria-hidden="true">${ic}</span><div><b>${esc(t)}</b><small>${sub}</small></div><span class="grp-pct">${xs.length}</span></div>
+      <p class="muted-s">👥 ${nom(xs)}</p>
+      <div class="grp-acc">${yaGrupo(dir, com, tipo) ? `<span class="muted-s">✅ Ya hay un grupo para ellos</span>` : `<button type="button" class="btn primario" data-act="grpa-sug" data-t="${tipo}" data-dir="${esc(dir)}" data-com="${esc(com || "")}">Crear grupo</button>`}</div></article>`;
+  return `<h3 class="busq-h">💡 Clientes que pueden pedir juntos</h3>
+    <p class="muted-s">Clientes particulares que viven en el mismo edificio o a menos de 500 m entre sí.</p>
+    ${edf.map(xs => card("🏢", "Mismo edificio", `${esc(xs[0].direccion)}${xs[0].comuna ? ", " + esc(nomComuna(xs[0].comuna)) : ""} · ${xs.length} clientes`, xs, xs[0].direccion, xs[0].comuna, "edificio")).join("")}
+    ${cer.map(({ x, v }) => card("📍", "Vecinos cercanos", `Cerca de ${esc(x.c.direccion)}${x.c.comuna ? ", " + esc(nomComuna(x.c.comuna)) : ""} · ${v.length} clientes en 500 m`, v.map(y => y.c), x.c.direccion, x.c.comuna, "cerca")).join("")}
+    ${!edf.length && !cer.length ? `<p class="muted-s">Aún no hay clientes en el mismo edificio ni grupos de 3 o más vecinos cercanos.</p>` : ""}
+    ${sin.length ? `<button type="button" class="btn suave" data-act="grpa-ubicar" ${GRPGEO.andando ? "disabled" : ""}>${GRPGEO.andando ? `📍 Ubicando direcciones… (quedan ${GRPGEO.cola.length})` : `📍 Ubicar direcciones de ${sin.length} ${sin.length === 1 ? "cliente" : "clientes"} para ver los cercanos`}</button>` : ""}`;
+}
 async function grpaGuardar() {
   const v = id => (($("#" + id) || {}).value || "").trim(), err = $("#grpa-err"); if (err) err.textContent = "";
   const tipo = GRP.adTipo || (GRP.adEd && (GRP.lista.find(g => g.id === GRP.adEd) || {}).tipo) || "edificio";
@@ -20982,6 +21093,8 @@ async function grpaGuardar() {
   if (!d.comuna) { if (err) err.textContent = "Escribe la comuna."; return; }
   if (!d.direccion) { if (err) err.textContent = tipo === "calle" ? "Escribe el nombre de la calle." : "Escribe la dirección del edificio."; return; }
   if (!d.fecha || d.fecha <= hoy()) { if (err) err.textContent = "Elige un día de entrega desde mañana en adelante."; return; }
+  if (tipo !== "calle") { let geo = grpGeoDe(d.direccion, d.comuna); if (!geo) { try { geo = await distGeo(d.direccion, nomComuna(d.comuna)); } catch (_) {} } if (geo && geo.lat != null) Object.assign(d, { lat: geo.lat, lng: geo.lng }); }
+  if (tipo === "cerca") d.radio = GRP_RADIO;
   try {
     if (GRP.adEd) await S.db.doc("grupos/" + GRP.adEd).update(Object.assign(d, { estado: "abierto", actualizado: Date.now() }));
     else await S.db.collection("grupos").doc("g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).set(Object.assign(d, { estado: "abierto", creado: Date.now(), creadoPor: (S.ses.admin || {}).nombre || "" }));
@@ -21009,6 +21122,10 @@ document.addEventListener("click", async e => {
   else if (a === "grpa-cancelar") { GRP.adForm = false; GRP.adEd = ""; renderGrupalAd(); }
   else if (a === "grpa-tipo") { const keep = ["grpa-nom", "grpa-dir", "grpa-com", "grpa-fecha", "grpa-hor", "grpa-nota"].map(k => [k, (($("#" + k) || {}).value || "")]); GRP.adTipo = b.dataset.t; const el = $("#grupal-panel"); if (el) el.innerHTML = grupalAdHTML(); keep.forEach(([k, v]) => { const i = $("#" + k); if (i) i.value = v; }); }
   else if (a === "grpa-guardar") grpaGuardar();
+  else if (a === "grpa-sug") { const t = b.dataset.t, dir = b.dataset.dir || "", com = b.dataset.com || ""; GRP.adForm = true; GRP.adEd = ""; GRP.adTipo = t; renderGrupalAd();
+    const put = (k, v) => { const i = $("#" + k); if (i) i.value = v; }; put("grpa-dir", dir); put("grpa-com", com ? nomComuna(com) : ""); put("grpa-nom", t === "cerca" ? "Vecinos cerca de " + String(dir).replace(/\s*\d.*$/, "") : "Edificio " + dir);
+    setTimeout(() => { const f = document.querySelector(".grp-adform"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }
+  else if (a === "grpa-ubicar") { const cls = (US.data.clientes || []).filter(c => c && c.direccion); grpGeoPedir(cls.map(c => [c.direccion, c.comuna])); renderGrupalAd(); }
   else if (a === "grpa-estado" && g) { try { await S.db.doc("grupos/" + id).update({ estado: g.estado === "abierto" ? "cerrado" : "abierto" }); } catch (_) { toast("No se pudo cambiar."); } }
   else if (a === "grpa-rechazar" && g) { const m = prompt("Motivo (opcional, lo verá el cliente):", "") ; if (m === null) return; try { await S.db.doc("grupos/" + id).update({ estado: "rechazado", motivo: m }); } catch (_) { toast("No se pudo rechazar."); } }
   else if (a === "grpa-borrar" && g) { if (!confirm(`¿Eliminar el grupo «${g.nombre}»?`)) return; try { await S.db.doc("grupos/" + id).delete(); } catch (_) { toast("No se pudo eliminar."); } }
@@ -21121,6 +21238,25 @@ function ubqPedidos() {
   else l = (S.pedidos || []).filter(p => !fam || items(p).some(i => (PROD[i.id] || {}).fam === fam));
   return l.filter(p => p && p.id && !vistos.has(p.id) && vistos.add(p.id));
 }
+/* Buscador de cada página: más tolerante para que encuentre lo que se busca. Acepta la palabra completa, el comienzo de una palabra («bid» → bidón), singular o plural («papa» / «papas»), sin tildes, sinónimos simples y faltas de ortografía pequeñas («agau» → agua, «delibery» → delivery). */
+const UBQ_SIN = { garrafon: "bidon", garrafones: "bidon", botellon: "bidon", patata: "papa", patatas: "papa", agüita: "agua", repartidor: "reparto", despacho: "reparto", delivery: "reparto", comanda: "pedido", comandas: "pedido", orden: "pedido", ordenes: "pedido", fono: "telefono", celular: "telefono" };
+const ubqRaiz = x => x.length > 4 && x.endsWith("es") ? x.slice(0, -2) : x.length > 3 && x.endsWith("s") ? x.slice(0, -1) : x;
+function ubqLev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let pp = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; let mn = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, pp[j - 2] + 1); cur.push(v); if (v < mn) mn = v; } if (mn > max) return max + 1; pp = prev; prev = cur; }
+  return prev[b.length];
+}
+const UBQ_PALS = new Map();
+function ubqPal(txt, w) {
+  if (busqPal(txt, w)) return true;
+  if (/^\d+$/.test(w)) return false;
+  let vs = UBQ_PALS.get(txt); if (!vs) { if (UBQ_PALS.size > 3000) UBQ_PALS.clear(); vs = [...new Set(txt.split(/[^a-z0-9ñ]+/).filter(Boolean))]; UBQ_PALS.set(txt, vs); }
+  const ws = [w, UBQ_SIN[w]].filter(Boolean);
+  for (const q of ws) { const rq = ubqRaiz(q), max = q.length >= 7 ? 2 : q.length >= 4 ? 1 : 0;
+    for (const v of vs) { if (q.length >= 2 && v.startsWith(q)) return true; const rv = ubqRaiz(v); if (rv === rq || (rq.length >= 3 && rv.startsWith(rq))) return true; if (max && ubqLev(q, v.slice(0, q.length + max), max) <= max && v.length >= q.length - max) return true; } }
+  return false;
+}
 function ubqResHTML(Q) {
   const pals = busqNorm(Q).replace(/#/g, " ").split(/\s+/).filter(Boolean), cod = String(Q || "").replace(/[#\s]/g, "").toUpperCase();
   const det = (tipo, id) => UBQ.det === tipo + ":" + id;
@@ -21129,10 +21265,10 @@ function ubqResHTML(Q) {
   const secs = ubqSecciones();
   if (!pals.length) return `${secs.length ? `<h3 class="busq-h">Secciones de esta página</h3><div class="busq-cats">${secs.slice(0, 12).map(s => `<button type="button" class="busq-cat" data-act="ubq-ir" data-tipo="sec" data-id="${esc(s.id)}"><span class="busq-cat-e" aria-hidden="true">${s.e}</span><span class="busq-cat-t">${esc(s.t)}</span></button>`).join("")}</div>` : ""}
     <p class="muted-s adbq-ayuda">${ubqEsCli() ? "Escribe el nombre de un producto, una sección o el código de uno de tus pedidos (#A3F9K)." : "Escribe el nombre o teléfono de un cliente, el código de un pedido (#A3F9K), una dirección, un producto o el nombre de una sección."}</p>`;
-  const f = xs => xs.filter(r => pals.every(w => busqPal(r.txt, w)));
+  const f = xs => xs.filter(r => pals.every(w => ubqPal(r.txt, w)));
   const peds = ubqPedidos(), est = p => p.estado === "entregado" ? "Entregado" : p.estado === "cancelado" ? "Cancelado" : p.estado === "en_camino" ? `En camino${p.repartidorNombre ? " · " + p.repartidorNombre : ""}` : "Pendiente";
   const pedDet = p => `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</p>${p.fechaEntrega ? `<p>📅 ${esc(cap(fmtFecha(p.fechaEntrega)))}${p.horario ? " · 🕒 " + esc(p.horario) : ""}</p>` : ""}${p.telefono && !ubqEsCli() ? `<p>📞 <a href="tel:${esc(String(p.telefono).replace(/\s/g, ""))}">${esc(p.telefono)}</a></p>` : ""}<ul>${items(p).map(i => `<li>${fmtN(Number(i.cant) || 0)}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : i.nombre || i.id)}</li>`).join("")}</ul>${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}<p class="ubq-est">${esc(est(p))}${p.total ? " · " + clp(p.total) : ""}</p>`;
-  const ped = peds.filter(p => (cod.length >= 3 && codigo(p.id).includes(cod)) || pals.every(w => busqPal(ubqPedTxt(p), w))).sort((a, b) => (b.creado || 0) - (a.creado || 0))
+  const ped = peds.filter(p => (cod.length >= 3 && codigo(p.id).includes(cod)) || pals.every(w => ubqPal(ubqPedTxt(p), w))).sort((a, b) => (b.creado || 0) - (a.creado || 0))
     .map(p => ({ tipo: "ped", id: p.id, t: `#${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, s: [p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "", est(p), [p.direccion, nomComuna(p.comuna)].filter(Boolean).join(", ")].filter(Boolean).join(" · "), e: p.estado === "entregado" ? "✅" : p.estado === "cancelado" ? "❌" : p.estado === "en_camino" ? "🚚" : "🧾", pr: p.total && ubqEsCli() ? clp(p.total) : "", det: () => pedDet(p) }));
   /* Clientes (a partir de los pedidos de la página). */
   let cli = [];
@@ -24363,7 +24499,13 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     { id: "rx-gsc", name: "Groove Salad Classic", tags: "Chill clásico de los 2000", url: "https://ice2.somafm.com/gsclassic-128-mp3", e: "🎧" },
     { id: "rx-fluid", name: "Fluid", tags: "Instrumental, lo-fi y hip hop suave", url: "https://ice2.somafm.com/fluid-128-mp3", e: "💧" },
     { id: "rx-synph", name: "Synphaera", tags: "Electrónica ambiental", url: "https://ice2.somafm.com/synphaera-128-mp3", e: "✨" },
-    { id: "rx-sonic", name: "Sonic Universe", tags: "Jazz instrumental", url: "https://ice2.somafm.com/sonicuniverse-128-mp3", e: "🎷" }
+    { id: "rx-sonic", name: "Sonic Universe", tags: "Jazz instrumental", url: "https://ice2.somafm.com/sonicuniverse-128-mp3", e: "🎷" },
+    /* Alegres: suenan de día. */
+    { id: "al-rp", name: "Radio Paradise · Main Mix", tags: "Rock y pop alegre, sin publicidad", url: "https://stream.radioparadise.com/mp3-128", e: "☀️", alegre: 1 },
+    { id: "al-70", name: "Left Coast 70s", tags: "Clásicos alegres de los 70", url: "https://ice2.somafm.com/seventies-128-mp3", e: "🕺", alegre: 1 },
+    { id: "al-80", name: "Underground 80s", tags: "Pop y new wave de los 80", url: "https://ice2.somafm.com/u80s-128-mp3", e: "📼", alegre: 1 },
+    { id: "al-pop", name: "PopTron", tags: "Pop electrónico con energía", url: "https://ice2.somafm.com/poptron-128-mp3", e: "🎉", alegre: 1 },
+    { id: "al-indie", name: "Indie Pop Rocks!", tags: "Indie pop alegre", url: "https://ice2.somafm.com/indiepop-128-mp3", e: "🌈", alegre: 1 }
   ].map(x => Object.assign({ logo: "", pais: "" }, x));
   if (!Array.isArray(cfg.fondo)) cfg.fondo = ["rx-gs", "rx-mellow", "rx-bossa", "rx-lush"];
   if (cfg.fondoOn === undefined) cfg.fondoOn = true;
@@ -24486,7 +24628,7 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     const ul = pan.querySelector(".rad-lista");
     if (foco != null && ul && (R.tab === "q" || R.tab === "yt")) { ul.innerHTML = listaH; return; }
     /* Pestaña Relajante: cada radio se puede marcar 🎵 para que suene de fondo al entrar a la página. */
-    const rxH = R.tab !== "rx" ? "" : `<li class="rad-fondo-cfg"><label><input type="checkbox" id="rad-fondo" ${cfg.fondoOn ? "checked" : ""}> <b>Música de fondo al entrar a la página</b></label><small>Si no hay música sonando, al entrar suena una de las radios marcadas con 🎵 (al azar). Toca 🎵 para elegir cuáles.</small></li>` + RELAX.map(st => { const act = R.actual && R.actual.id === st.id, f = cfg.fondo.includes(st.id);
+    const rxH = R.tab !== "rx" ? "" : `<li class="rad-fondo-cfg"><label><input type="checkbox" id="rad-fondo" ${cfg.fondoOn ? "checked" : ""}> <b>Música de fondo al entrar a la página</b></label><small>Si no hay música sonando, al entrar suena música según la hora: alegre de día (7:00 a 20:00) y tranquila de noche.</small></li>` + RELAX.map(st => { const act = R.actual && R.actual.id === st.id, f = cfg.fondo.includes(st.id);
       return `<li class="rad-it${act ? " act" : ""}"><button type="button" class="rad-sel" data-rad="tocar" data-id="${esc(st.id)}"><span class="rad-ic rad-ic-rx" aria-hidden="true">${st.e}</span><span class="rad-tx"><b>${esc(st.name)}</b><small>${act && R.estado === "sonando" ? "🔊 Sonando · " : ""}${esc(st.tags)}</small></span></button><button type="button" class="rad-fondo${f ? " on" : ""}" data-rad="fondo" data-id="${esc(st.id)}" aria-pressed="${f}" aria-label="${f ? "Quitar de" : "Usar como"} música de fondo: ${esc(st.name)}">🎵</button></li>`; }).join("");
     pan.innerHTML = `<div class="rad-box" role="dialog" aria-modal="true" aria-label="Radio">
       <div class="rad-top"><b>🎵 Mi música</b><button type="button" class="rad-x" data-rad="cerrar" aria-label="Cerrar">✕</button></div>
@@ -24566,8 +24708,8 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
     autoHecho = id;
     if (R.estado !== "parado" || Y.estado === "sonando" || Y.estado === "cargando") return; /* ya hay música */
     let st = null;
-    /* Después de la foto de bienvenida suena radio de jazz (Sonic Universe). Se apaga en Mi música › Relajante. */
-    if (cfg.fondoOn) st = RELAX.find(x => x.id === "rx-sonic");
+    /* Después de la foto de bienvenida suena música según la hora: alegre de día (7:00 a 19:59) y tranquila de noche (jazz, bossa y canciones suaves). Se apaga en Mi música › Relajante. */
+    if (cfg.fondoOn) { const h = new Date().getHours(), dia = h >= 7 && h < 20, l = RELAX.filter(x => dia ? x.alegre : ["rx-sonic", "rx-bossa", "rx-mellow"].includes(x.id)); st = l[Math.floor(Math.random() * l.length)]; }
     if (!st) return;
     R.actual = st; R.estado = "cargando"; audio.src = st.url;
     audio.play().then(() => { pintarBtn(); }).catch(() => {
@@ -25152,6 +25294,13 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
     else if (a === "quitar-ped") { M.ped = null; pintar(true); }
     else if (a === "ver-foto") { if (!b.src) return; const v = document.createElement("div"); v.className = "msj-ver"; v.innerHTML = `<img src="${b.src}" alt="Foto">`; v.addEventListener("click", () => v.remove()); document.body.appendChild(v); }
     else if (a === "rep-ped") { e.preventDefault(); e.stopPropagation(); M.ped = null; M.borr = ""; abrir("r-" + b.dataset.id); }
+    else if (a === "rep-cli") {
+      /* Repartidores › «💬 Avisar al cliente» en un pedido: abre el chat con el cliente de ese pedido con el aviso «vamos llegando» listo para enviar. */
+      e.preventDefault(); e.stopPropagation();
+      const txt = "¡Hola! 🛵 Vamos llegando con tu pedido. ¡Nos vemos en unos minutos!";
+      M.ped = null; M.adj = null; M.borr = txt; abrir("r-" + b.dataset.id);
+      const ta = document.getElementById("msj-texto"); if (ta) { ta.value = txt; M.borr = txt; }
+    }
     else if (a === "ped") {
       /* «💬 Mensaje» en un pedido: abre Mensajes con el pedido adjunto para elegir a quién enviarlo. */
       e.preventDefault(); e.stopPropagation();
