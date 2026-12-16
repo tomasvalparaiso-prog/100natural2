@@ -2825,11 +2825,11 @@ function bidonesPedidoHTML(p, rep, sinMonto) {
   const filas = tams.map(t => {
     if (!b || !b[t]) return `<li><b>Bidón ${t} L</b><span>Pide ${enPed[t]} · <em>devolución no registrada</em></span></li>`;
     const n = Number(b[t].pedidos) || 0, d = Number(b[t].devueltos) || 0, q = n - d;
-    return `<li><b>Bidón ${t} L</b><span>Devuelve <b class="bid-dev">${d}</b> ${d === 1 ? "vacío" : "vacíos"} de ${n}${q > 0 ? ` · <em class="bid-pend">${q} ${q === 1 ? "prestado" : "prestados"}${sinMonto ? "" : " · " + clp(q * VALOR_BIDON)}</em>` : q < 0 ? ` · <em>${-q} de pedidos anteriores</em>` : " · ninguno prestado"}</span></li>`;
+    return `<li><b>Bidón ${t} L</b><span>Devuelve <b class="bid-dev">${d}</b> ${d === 1 ? "vacío" : "vacíos"} de ${n}${q > 0 ? ` · <em class="bid-pend">${q} ${bidCobrado(p) ? (q === 1 ? "cobrado" : "cobrados") : (q === 1 ? "prestado" : "prestados")}${sinMonto || !bidCobrado(p) ? "" : " · " + clp(q * VALOR_BIDON)}</em>` : q < 0 ? ` · <em>${-q} de pedidos anteriores</em>` : " · ninguno prestado"}</span></li>`;
   });
   const tot = b ? tams.reduce((a, t) => a + (b[t] ? Number(b[t].devueltos) || 0 : 0), 0) : null;
   const cg = cargoBid(p);
-  return `<div class="bid-ped"><p class="bid-ped-h"><span>Bidones vacíos</span>${tot != null ? `<b>${tot} ${tot === 1 ? "devuelto" : "devueltos"}</b>` : ""}</p><ul>${filas.join("")}</ul>${cg && !sinMonto ? `<p class="bid-cargo"><span>${cg > 0 ? "Cobro bidones prestados" : "Descuento por bidones devueltos"}</span><b>${cg > 0 ? "+" : "−"}${clp(Math.abs(cg))}</b></p>` : ""}</div>`;
+  return `<div class="bid-ped"><p class="bid-ped-h"><span>Bidones vacíos</span>${tot != null ? `<b>${tot} ${tot === 1 ? "devuelto" : "devueltos"}</b>` : ""}</p><ul>${filas.join("")}</ul>${cg && !sinMonto ? `<p class="bid-cargo"><span>${cg > 0 ? `Cobro ${Math.round(cg / VALOR_BIDON) === 1 ? "bidón" : "bidones"}` : "Descuento por bidones devueltos"}</span><b>${cg > 0 ? "+" : "−"}${clp(Math.abs(cg))}</b></p>` : ""}</div>`;
 }
 /* Bidones prestados: pedidos entregados con bidones sin devolver + deudas cargadas a mano, por cliente. */
 function bidPrestados() {
@@ -6767,7 +6767,7 @@ function updateCarritoUI() {
           ? `<span class="s res-niv"><span><small>Neto</small>${clp(t - iv)}</span><span><small>IVA</small>${clp(iv)}</span><span class="res-tt"><small>Total</small>${clp(t)}</span></span>`
           : `<span class="s">${clp(t)}</span>`}</li>`; }).join("")
     : `<li class="vacio">Aún no agregas productos. Usa el botón + de cada producto.</li>`;
-  if (res && cargo && verPrecios()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? "Bidones prestados" : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
+  if (res && cargo && verPrecios()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? `Cobro ${Math.round(cargo / VALOR_BIDON) === 1 ? "bidón" : "bidones"}` : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
   if (res && rDist && verPrecios() && lista.length) res.insertAdjacentHTML("beforeend", `<li class="dist-res-li"><span class="q"></span><span class="n">🚚 Recargo por distancia<small>${fmtL(DIST.km)} km desde el local (más de ${DIST_MAX} km)</small></span><span class="s">+${clp(rDist)}</span></li>`);
   if (res && !desp && verPrecios() && lista.length && !S.editPedido && cliParticular() && S.portal === "cliente" && !esRetiro() && despachoGratis()) res.insertAdjacentHTML("beforeend", `<li class="dist-res-li desp-res-li"><span class="q"></span><span class="n">🚚 Despacho gratis<small>tu pedido supera ${clp(despGratisDesde())}</small></span><span class="s">$0</span></li>`);
   if (res && lista.length) for (const g of premiosCarrito()) res.insertAdjacentHTML("beforeend", `<li class="dist-res-li jg-res-li"><span class="q">1×</span><span class="n">🎁 ${esc(jgNom(g.prod))}<small>premio del juego de figuritas</small></span>${verPrecios() ? `<span class="s">Gratis</span>` : ""}</li>`);
@@ -17713,7 +17713,7 @@ function adCarritoUI() {
   adPintarVacios();
   adBarraUI();
   const cargo = adLoc() === "agua" ? adCargo() : 0;
-  if (res && cargo && !adSinPrecio()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? "Bidones prestados" : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
+  if (res && cargo && !adSinPrecio()) res.insertAdjacentHTML("beforeend", `<li class="bid-res-li"><span class="q"></span><span class="n">${cargo > 0 ? `Cobro ${Math.round(cargo / VALOR_BIDON) === 1 ? "bidón" : "bidones"}` : "Descuento bidones devueltos"}<small>${Math.round(Math.abs(cargo) / VALOR_BIDON)} × ${clp(VALOR_BIDON)}</small></span><span class="s">${cargo > 0 ? "" : "−"}${clp(Math.abs(cargo))}</span></li>`);
   const netoA = lista.reduce((a, x) => a + adPrecio(x.p.id) * x.q, 0), cA = AD.nuevo ? { tipo: AD.tipoNuevo } : adCliente(), ivaA = ivaAplicaCli(cA) ? ivaIncDe(netoA) : 0;
   if (res && ivaA && !adSinPrecio() && !(AD.local === "agp" && (window.SB_AGP || adPartAgp()))) res.insertAdjacentHTML("beforeend", `<li class="iva-res-li"><span class="q"></span><span class="n">IVA 19% incluido<small>neto ${clp(netoA - ivaA)}</small></span><span class="s">${clp(ivaA)}</span></li>`);
   const t = $("#ad-total");
@@ -18460,6 +18460,8 @@ function edFormNuevo(p) {
   const its = {}; for (const i of items(p)) if (PROD[i.id]) its[i.id] = (its[i.id] || 0) + (Number(i.cant) || 0);
   const [hd, hh] = String(p.horario || "10:00–18:00").split(/[–-]/);
   const dev = {}; for (const t of TAM_BIDON) { const b = (p.bidones || {})[t]; if (b) dev[t] = Number(b.devueltos) || 0; }
+  /* Al editar se respeta lo elegido al crear el pedido: bidones prestados (sin cobro) o vendidos (cobrados). */
+  dev.modo = (p.bidones || {}).modo || (bidCobrado(p) ? "vender" : "prestar");
   const precios = {}; for (const i of items(p)) if (PROD[i.id] && precios[i.id] === undefined) precios[i.id] = Math.round(Number(i.precio) || 0);
   return { dev, precios, items: its, fecha: p.fechaEntrega || hoy(), hDesde: (hd || "10:00").trim().slice(0, 5), hHasta: (hh || "18:00").trim().slice(0, 5), direccion: p.direccion || "", depto: p.depto || "", comuna: p.comuna || "", telefono: p.telefono || "", nota: p.nota || "", cupon: p.cupon || "", pago: p.pago || "Transferencia", rep: p.repartidorId || "", repNom0: p.repartidorNombre || "" };
 }
@@ -18477,7 +18479,8 @@ function edDevHTML(f, id) {
   if (!ts.length) return "";
   f.dev = f.dev || {};
   return `<fieldset class="campo pg-prods ed-dev"><legend>Bidones vacíos devueltos</legend>
-    ${ts.map(t => { if (f.dev[t] === undefined) f.dev[t] = nb[t] || 0; const d = f.dev[t], pend = (nb[t] || 0) - d; return `<div class="bid-fila pg-fila on"><span class="bid-tit">Bidón ${t} L<small>Pide ${fmtN(nb[t] || 0)} · ${pend > 0 ? `${fmtN(pend)} sin devolver (+${clp(pend * VALOR_BIDON)})` : pend < 0 ? `devuelve ${fmtN(-pend)} de más (−${clp(-pend * VALOR_BIDON)})` : "devuelve todos"}</small></span><div class="bid-step"><button type="button" data-act="ed-dev" data-id="${id}" data-t="${t}" data-d="-1" aria-label="Uno menos" ${d > 0 ? "" : "disabled"}>−</button><b>${fmtN(d)}</b><button type="button" data-act="ed-dev" data-id="${id}" data-t="${t}" data-d="1" aria-label="Uno más">+</button></div></div>`; }).join("")}
+    ${ts.map(t => { if (f.dev[t] === undefined) f.dev[t] = nb[t] || 0; const d = f.dev[t], pend = (nb[t] || 0) - d, ven = bidModo(f.dev) === "vender"; return `<div class="bid-fila pg-fila on"><span class="bid-tit">Bidón ${t} L<small>Pide ${fmtN(nb[t] || 0)} · ${pend > 0 ? `${fmtN(pend)} sin devolver${ven ? ` (+${clp(pend * VALOR_BIDON)})` : " (prestados, sin cobro)"}` : pend < 0 ? `devuelve ${fmtN(-pend)} de más${ven ? ` (−${clp(-pend * VALOR_BIDON)})` : ""}` : "devuelve todos"}</small></span><div class="bid-step"><button type="button" data-act="ed-dev" data-id="${id}" data-t="${t}" data-d="-1" aria-label="Uno menos" ${d > 0 ? "" : "disabled"}>−</button><b>${fmtN(d)}</b><button type="button" data-act="ed-dev" data-id="${id}" data-t="${t}" data-d="1" aria-label="Uno más">+</button></div></div>`; }).join("")}
+    ${ts.some(t => (f.dev[t] || 0) !== (nb[t] || 0)) ? bidModoHTML(f.dev).replace(/data-act="bid-modo"/g, `data-act="ed-bmodo" data-id="${id}"`) : ""}
   </fieldset>`;
 }
 /* Precio de cada producto al editar un pedido (el administrador lo puede cambiar). Las papas se muestran por kilo. */
@@ -18564,7 +18567,10 @@ async function edGuardar(id, btn) {
       const dev = f.dev && f.dev[t] !== undefined ? Math.max(0, Math.floor(Number(f.dev[t]) || 0)) : dv0 == null || dv0 === pd0 ? (nb[t] || 0) : dv0;
       bid[t] = { pedidos: nb[t] || 0, devueltos: dev, pendientes: (nb[t] || 0) - dev }; cargo += bid[t].pendientes * VALOR_BIDON; hay = true;
     }
-    if (hay) bid.cargo = cargo; else bid = {};
+    /* Se respeta lo elegido: prestados no se cobran; vendidos sí. */
+    const modoB = bidModo(f.dev && f.dev.modo ? f.dev : { modo: (d.bidones || {}).modo || (bidCobrado(d) ? "vender" : "prestar") });
+    if (modoB === "prestar") cargo = 0;
+    if (hay) { bid.cargo = cargo; bid.modo = modoB; } else bid = {};
     /* Cupón de descuento (lo puede agregar, cambiar o quitar el administrador al editar). */
     const cupCod = String(f.cupon || "").trim().toUpperCase().replace(/\s+/g, ""), cupUpd = {};
     let cupDesc = 0;
@@ -19939,6 +19945,7 @@ document.addEventListener("click", e => {
   else if (a === "ed-no") { S.edPed = ""; S.edF = null; refrescarEd(); }
   else if (a === "ed-q") { edLeer(id); const k = b.dataset.p; S.edF.items[k] = Math.max(0, Math.min(999, (Number(S.edF.items[k]) || 0) + Number(b.dataset.d))); const y = window.scrollY; refrescarEd(); window.scrollTo(0, y); }
   else if (a === "ed-si") edGuardar(id, b);
+  else if (a === "ed-bmodo") { if (S.edF) { edLeer(id); S.edF.dev = S.edF.dev || {}; S.edF.dev.modo = b.dataset.m === "vender" ? "vender" : "prestar"; const y = window.scrollY; refrescarEd(); window.scrollTo(0, y); } }
   else if (a === "ed-dev") { if (S.edF) { edLeer(id); const t = b.dataset.t; S.edF.dev = S.edF.dev || {}; S.edF.dev[t] = Math.max(0, (Number(S.edF.dev[t]) || 0) + Number(b.dataset.d)); const y = window.scrollY; refrescarEd(); window.scrollTo(0, y); } }
   else if (a === "rep-ped") { const p = S.pedidos.find(x => x.id === id); if (p) { S.repPed = id; S.repF = repFormNuevo(p); S.edPed = ""; S.edF = null; repRefrescar(); const el = document.getElementById("rep-ped-" + id); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); } }
   else if (a === "ult-pagar") ultPagar(id, true, b);
