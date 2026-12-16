@@ -6262,29 +6262,57 @@ function pedCompTexto(p) {
 function pedImgCanvas(p) {
   const W = 1080, PAD = 64, c = document.createElement("canvas"), x = c.getContext("2d"), F = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   const wrap = (t, font, max) => { x.font = font; const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const w of par.split(" ")) { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > max && l) { out.push(l); l = w; } else l = tt; } out.push(l); } return out; };
-  const datos = [["👤", p.clienteNombre || "Cliente"], p.telefono ? ["📞", p.telefono] : null, ["📅", `${cap(fmtFecha(p.fechaEntrega))}${p.horario ? " · " + p.horario : ""}`], p.direccion ? ["📍", `${p.direccion}${p.depto ? ", " + p.depto : ""}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`] : null, p.nota ? ["📝", p.nota] : null].filter(Boolean);
-  const its = items(p).map(i => { const pr = PROD[i.id], n = itRen(i).nombre || (pr ? etiqueta(pr) : i.id), det = pr ? detalle(pr) : ""; return { q: `${fmtN(i.cant)}×`, n: det && !String(n).includes(det) ? `${n} · ${det}` : n, m: Number(i.precio) > 0 ? clp(Number(i.precio) * (Number(i.cant) || 0)) : "" }; });
-  const tot = totalPed(p, 0), est = ESTADO[p.estado] || p.estado || "Pendiente";
+  const n0 = v => Math.round(Number(v) || 0), neto = v => Math.round((Number(v) || 0) / (1 + IVA)), dec = v => String(Math.round(v * 10) / 10).replace(".", ",");
+  const conFac = !!p.conIva, est = ESTADO[p.estado] || p.estado || "Pendiente";
+  const datos = [["👤", `${p.clienteNombre || "Cliente"}${tipoCli(p) ? " · " + tipoCli(p) : ""}`], p.telefono ? ["📞", p.telefono] : null, ["📅", `${cap(fmtFecha(p.fechaEntrega))}${p.horario ? " · " + p.horario : ""}`], p.direccion ? ["📍", `${p.direccion}${p.depto ? ", " + p.depto : ""}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`] : null,
+    p.repartidorNombre ? ["🛵", `Repartidor: ${p.repartidorNombre}`] : null, ["🧾", `${conFac ? "Con factura (IVA desglosado)" : "Boleta (IVA incluido)"}${p.pago ? " · Pago: " + p.pago : ""}${pagado(p) ? " · ✅ Pagado" : ""}`], p.nota ? ["📝", p.nota] : null].filter(Boolean);
+  /* Productos: precio unitario, total de la línea y el precio neto por kilo (papas) o por bidón / unidad (agua). */
+  let kgT = 0, ltT = 0, sub = 0;
+  const its = items(p).map(i => { const pr = PROD[i.id], q = Number(i.cant) || 0, pu = Number(i.precio) || 0, lin = pu * q, n = itRen(i).nombre || (pr ? etiqueta(pr) : i.id), det = pr ? detalle(pr) : "";
+    sub += lin; const sl = [];
+    if (pr && pr.fam === "papa") { const kg = kgDe(i); kgT += kg; if (kg && lin) sl.push(`${dec(kg)} kg · neto ${clp(neto(lin / kg))}/kg${conFac ? "" : ` · ${clp(n0(lin / kg))}/kg con IVA`}`); }
+    else if (pr && pr.fam === "agua") { const bt = bidonTam(i.id), m = String(pr.medida || ""), l = (parseFloat(m.replace(",", ".")) || 0) / (/cc/i.test(m) ? 1000 : 1); ltT += l * q;
+      if (pu) sl.push(`${bt ? `Neto por bidón ${clp(neto(pu))}` : `Neto c/u ${clp(neto(pu))}`}${l ? ` · ${dec(l * q)} L` : ""}${!conFac ? ` · ${clp(pu)} c/u con IVA` : ""}`); }
+    else if (pu) sl.push(`Neto c/u ${clp(neto(pu))}`);
+    return { q: `${fmtN(q)}×`, n: det && !String(n).includes(det) ? `${n} · ${det}` : n, m: lin ? clp(lin) : "", sl }; });
+  const bid = p.bidones || {}, bidTxt = TAM_BIDON.filter(t => bid[t]).map(t => { const b = bid[t], pend = (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0); return `Bidón ${t} L: devuelve ${Number(b.devueltos) || 0}${pend > 0 ? ` · ${pend} ${bidCobrado(p) ? (pend === 1 ? "vendido" : "vendidos") : (pend === 1 ? "prestado" : "prestados")}` : ""}`; });
+  const dg = descGuardados(p, sub), tot = totalPed(p, 0);
+  const res = [["Subtotal productos", sub]];
+  if (cargoBid(p)) res.push([cargoBid(p) > 0 ? "Bidones vendidos" : "Devolución de bidones", cargoBid(p)]);
+  if (Number(p.despacho)) res.push(["Despacho", Number(p.despacho)]);
+  if (Number(p.recargoDist)) res.push(["Recargo por distancia", Number(p.recargoDist)]);
+  if (dg.primera) res.push(["Descuento primera compra", -dg.primera]);
+  for (const [k, l] of [["descuentoGrupo", "Descuento pedido grupal"], ["descuentoCombo", "Descuento combo"], ["descuentoOferta", "Descuento oferta"], ["descuentoSus", "Descuento suscripción"], ["descuento", "Descuento"], ["descuentoPuntos", "Descuento por puntos"]]) if (Number(p[k])) res.push([l, -Number(p[k])]);
+  if (Number(p.propina)) res.push(["Propina", Number(p.propina)]);
+  const ivaV = tot ? (conFac ? (Number(p.iva) && Math.abs(Number(p.iva) - ivaIncDe(tot)) < 2 ? Number(p.iva) : ivaIncDe(tot)) : ivaIncDe(tot)) : 0;
   const pinta = dibujar => {
     let y = 0;
     if (dibujar) { x.fillStyle = "#f3f7f5"; x.fillRect(0, 0, W, c.height); const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#15803d"); g.addColorStop(1, "#0e7490"); x.fillStyle = g; x.fillRect(0, 0, W, 230);
       x.fillStyle = "#fff"; x.font = `800 64px ${F}`; x.fillText("100% Natural", PAD, 105); x.font = `600 34px ${F}`; x.globalAlpha = .9; x.fillText("Papas naturales y agua purificada", PAD, 160); x.globalAlpha = 1; }
-    y = 230 + 50;
+    y = 280;
     if (dibujar) { x.fillStyle = "#fff"; x.beginPath(); x.roundRect(PAD - 24, y - 20, W - 2 * PAD + 48, c.height - y - 40, 32); x.fill(); }
     y += 40; if (dibujar) { x.fillStyle = "#0f172a"; x.font = `800 52px ${F}`; x.fillText(`Pedido #${codigo(p.id)}`, PAD, y + 30); x.font = `700 30px ${F}`; const tw = x.measureText(est).width + 40; x.fillStyle = p.estado === "entregado" ? "#dcfce7" : p.estado === "en_camino" ? "#dbeafe" : p.estado === "cancelado" ? "#fee2e2" : "#fef3c7"; x.beginPath(); x.roundRect(W - PAD - tw, y - 12, tw, 56, 28); x.fill(); x.fillStyle = "#0f172a"; x.fillText(est, W - PAD - tw + 20, y + 26); }
-    y += 90;
-    for (const [ic, t] of datos) { const ls = wrap(t, `500 36px ${F}`, W - 2 * PAD - 70); if (dibujar) { x.font = `36px ${F}`; x.fillText(ic, PAD, y); x.font = `500 36px ${F}`; x.fillStyle = "#1e293b"; ls.forEach((l, k) => x.fillText(l, PAD + 64, y + k * 48)); } y += ls.length * 48 + 18; }
-    y += 10; if (dibujar) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(PAD, y); x.lineTo(W - PAD, y); x.stroke(); x.setLineDash([]); }
-    y += 60; if (dibujar) { x.fillStyle = "#64748b"; x.font = `700 30px ${F}`; x.fillText("PRODUCTOS", PAD, y); } y += 56;
-    for (const it of its) { const mw = it.m ? (x.font = `700 36px ${F}`, x.measureText(it.m).width + 24) : 0, ls = wrap(it.n, `500 36px ${F}`, W - 2 * PAD - 110 - mw);
+    y += 70; if (p.creado || p.numCliente) { if (dibujar) { x.fillStyle = "#64748b"; x.font = `500 28px ${F}`; x.fillText([Number(p.numCliente) ? `N° ${p.numCliente} del cliente` : "", p.creado ? `Ingresado ${new Date(p.creado).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""].filter(Boolean).join(" · "), PAD, y + 6); } y += 50; }
+    y += 20;
+    for (const [ic, t] of datos) { const ls = wrap(t, `500 34px ${F}`, W - 2 * PAD - 70); if (dibujar) { x.font = `34px ${F}`; x.fillText(ic, PAD, y); x.font = `500 34px ${F}`; x.fillStyle = "#1e293b"; ls.forEach((l, k) => x.fillText(l, PAD + 64, y + k * 46)); } y += ls.length * 46 + 14; }
+    const raya = dash => { y += 8; if (dibujar) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 3; if (dash) x.setLineDash([14, 10]); x.beginPath(); x.moveTo(PAD, y); x.lineTo(W - PAD, y); x.stroke(); x.setLineDash([]); } };
+    raya(true); y += 58; if (dibujar) { x.fillStyle = "#64748b"; x.font = `700 30px ${F}`; x.fillText("PRODUCTOS", PAD, y); if (kgT || ltT) { x.textAlign = "right"; x.fillText([kgT ? `${dec(kgT)} kg` : "", ltT ? `${dec(ltT)} L` : ""].filter(Boolean).join(" · "), W - PAD, y); x.textAlign = "left"; } } y += 56;
+    for (const it of its) { x.font = `700 36px ${F}`; const mw = it.m ? x.measureText(it.m).width + 24 : 0, ls = wrap(it.n, `500 36px ${F}`, W - 2 * PAD - 110 - mw);
       if (dibujar) { x.fillStyle = "#15803d"; x.font = `800 36px ${F}`; x.fillText(it.q, PAD, y); x.fillStyle = "#1e293b"; x.font = `500 36px ${F}`; ls.forEach((l, k) => x.fillText(l, PAD + 110, y + k * 46)); if (it.m) { x.font = `700 36px ${F}`; x.textAlign = "right"; x.fillText(it.m, W - PAD, y); x.textAlign = "left"; } }
-      y += ls.length * 46 + 22; }
-    if (tot) { y += 10; if (dibujar) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 3; x.beginPath(); x.moveTo(PAD, y); x.lineTo(W - PAD, y); x.stroke(); } y += 70;
-      if (dibujar) { x.fillStyle = "#0f172a"; x.font = `800 48px ${F}`; x.fillText("Total", PAD, y); x.textAlign = "right"; x.fillText(clp(tot), W - PAD, y); x.textAlign = "left"; if (p.pago) { x.font = `500 30px ${F}`; x.fillStyle = "#64748b"; x.fillText(`Pago: ${p.pago}${pagado(p) ? " · ✅ Pagado" : ""}`, PAD, y + 50); } }
-      y += p.pago ? 70 : 20; }
-    return y + 110;
+      y += ls.length * 46;
+      for (const t of it.sl) { const l2 = wrap(t, `500 28px ${F}`, W - 2 * PAD - 110); if (dibujar) { x.fillStyle = "#0e7490"; x.font = `500 28px ${F}`; l2.forEach((l, k) => x.fillText(l, PAD + 110, y + 4 + k * 38)); } y += l2.length * 38; }
+      y += 22; }
+    if (bidTxt.length) { for (const t of bidTxt) { if (dibujar) { x.fillStyle = "#475569"; x.font = `500 28px ${F}`; x.fillText("🫙 " + t, PAD, y); } y += 40; } y += 6; }
+    if (tot) { raya(false); y += 56;
+      const fila = (l, v, fuerte) => { if (fuerte) y += 24; if (dibujar) { x.fillStyle = fuerte ? "#0f172a" : "#334155"; x.font = fuerte ? `800 46px ${F}` : `500 32px ${F}`; x.fillText(l, PAD, y); x.textAlign = "right"; x.fillText(typeof v === "number" ? (v < 0 ? "−" + clp(-v) : clp(v)) : v, W - PAD, y); x.textAlign = "left"; } y += fuerte ? 64 : 46; };
+      if (res.length > 1) for (const [l, v] of res) fila(l, v);
+      if (conFac) { fila("Neto", tot - ivaV); fila(`IVA (${Math.round(IVA * 100)}%)`, ivaV); }
+      fila("Total", tot, true);
+      if (!conFac) { if (dibujar) { x.fillStyle = "#64748b"; x.font = `500 28px ${F}`; x.fillText(`IVA incluido: ${clp(ivaV)} · Neto ${clp(tot - ivaV)}`, PAD, y - 18); } y += 24; }
+    }
+    return y + 100;
   };
-  c.width = W; c.height = 2000; const h = pinta(false); c.height = h; pinta(true);
+  c.width = W; c.height = 2400; const h = pinta(false); c.height = h; pinta(true);
   x.fillStyle = "#94a3b8"; x.font = `500 26px ${F}`; x.textAlign = "center"; x.fillText(`Compartido desde 100% Natural · ${new Date().toLocaleDateString("es-CL")}`, W / 2, h - 30); x.textAlign = "left";
   return c;
 }
