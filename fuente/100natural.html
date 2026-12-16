@@ -8830,9 +8830,13 @@ function ivaLineHTML(p, neto) {
     + (p && p.entrega === "retiro" ? `<p class="cup-ped dist-ped ret-ped">🏪 <b>Retiro en ${esc(p.retiroEn || "el local")}</b> · sin despacho</p>` : "")
     + (p && Number(p.despacho) ? `<p class="cup-ped dist-ped">🚚 Despacho · +${clp(p.despacho)}</p>` : "")
     + (p && Number(p.recargoDist) ? `<p class="cup-ped dist-ped">🚚 Recargo por distancia${p.distanciaKm ? ` (${fmtL(p.distanciaKm)} km)` : ""} · +${clp(p.recargoDist)}</p>` : "");
-  if (!p || !p.conIva) return cup;
-  const n = Math.round(Number(neto) || 0); if (!n) return cup;
-  return cup + `<p class="iva-des"><span>Neto <b>${clp(n - ivaIncDe(n))}</b></span><span>IVA 19% incluido <b>${clp(ivaIncDe(n))}</b></span><span class="iva-t">Productos con IVA <b>${clp(n)}</b></span></p>`;
+  if (!p || p.sinBoleta) return cup;
+  /* Pedidos de local comercial o sin la casilla «Venta sin boleta / factura»: Neto + IVA = Valor final (el valor final es el total del pedido;
+     en las vistas Local papas / Local agua del administrador, el total de ese local). */
+  const nb = Number(neto) || 0, loc = S.portal === "admin" && (AD.local === "papas" || AD.local === "agua") ? AD.local : "", tt = Number(p.total);
+  const n = Math.round(loc ? nb + ivaPed(p, nb) + (loc === "agua" ? cargoBid(p) : 0) : (p.total !== undefined && p.total !== null && p.total !== "" && Number.isFinite(tt) ? tt : totalPed(p, nb))); if (!n) return cup;
+  const iv = ivaIncDe(n);
+  return cup + `<p class="iva-des iva-eq"><span>Neto <b>${clp(n - iv)}</b></span><span>+ IVA 19% <b>${clp(iv)}</b></span><span class="iva-t">= Valor final <b>${clp(n)}</b></span></p>`;
 }
 const tipoCli = p => p.clienteTipo || S.tipos[p.clienteId] || (AD.clientes.find(c => c.id === p.clienteId) || {}).tipo || "";
 const tipoTxt = t => t;
