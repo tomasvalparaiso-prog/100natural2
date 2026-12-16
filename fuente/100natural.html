@@ -16226,7 +16226,7 @@ function invAdHTML() {
 }
 const invAjNom = id => { if (String(id).startsWith("kg:")) { const c = CORTE_DE[String(id).slice(3)]; const l = (CORTES.find(([k]) => k === c) || [])[1]; return (l || "Papas") + " (kilos)"; } if (String(id).startsWith("pa:")) { const p = PROD[String(id).slice(3)]; return p ? `${etiqueta(p)} · ${detalle(p)} (Local papas)` : id; } if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return (INS_NOM[k] || k) + (String(id).startsWith("insp:") ? " (Local papas)" : ""); } const p = PROD[id]; return p ? `${etiqueta(p)} · ${detalle(p)}` : id; };
 /* Papas por corte: el ajuste se hace en kilos (igual que se muestra el inventario). */
-const invAjUni = id => { if (String(id).startsWith("kg:")) return "kilos"; if (String(id).startsWith("pa:")) return "unidades"; if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return INS_CAJA[k] ? "cajas" : INS_UNI[k] ? INS_UNI[k][1] : "unidades"; } const p = PROD[id]; return p && p.fam === "papa" ? (kgDe({ id, cant: 1 }) === 1 ? "kg (bolsas de 1 kg)" : "bolsas") : "unidades"; };
+const invAjUni = id => { if (String(id).startsWith("kg:")) return "kilos"; if (String(id).startsWith("pa:")) return "unidades"; if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return k === "tapas" ? "tapas, por unidad" : k === "sellos" ? "sellos, por unidad" : INS_UNI[k] ? INS_UNI[k][1] : "unidades"; } const p = PROD[id]; return p && p.fam === "papa" ? (kgDe({ id, cant: 1 }) === 1 ? "kg (bolsas de 1 kg)" : "bolsas") : "unidades"; };
 function invAjFormHTML() {
   const f = INVAD.f || {}, id = INVAD.aj, ing = f.modo !== "sal";
   return `<tr class="inv-aj-row"><td colspan="2"><div class="inv-aj-form">
@@ -16256,7 +16256,8 @@ async function invAjGuardar() {
   try {
     if (/^insp?:/.test(String(id))) {
       const k = String(id).split(":")[1];
-      await movInsAgua({ [k]: sg * cant * (INS_CAJA[k] || 1) }, u.nombre || "", "Ajuste Inventario general" + (mot ? " · " + mot : ""), "inv", String(id).startsWith("insp:") ? "papas" : "agua");
+      /* En Inventario general las tapas y los sellos se ajustan por unidad (no por caja). */
+      await movInsAgua({ [k]: sg * cant * (k === "tapas" || k === "sellos" ? 1 : INS_CAJA[k] || 1) }, u.nombre || "", "Ajuste Inventario general" + (mot ? " · " + mot : ""), "inv", String(id).startsWith("insp:") ? "papas" : "agua");
     } else {
       const pa = String(id).startsWith("pa:"), kgM = String(id).startsWith("kg:"), pid = pa || kgM ? String(id).slice(3) : id, kgU = kgM ? (kgDe({ id: pid, cant: 1 }) || 1) : 0;
       const did = "aj" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d = { prod: pid, fam: (PROD[pid] || {}).fam || "", ...(pa ? { loc: "papas" } : {}), ...(kgM ? { kg: sg * cant } : {}), cant: kgM ? sg * cant / kgU : sg * cant, motivo: mot, fecha: hoy(), en: Date.now(), porId: u.id || "", porNombre: u.nombre || "" };
