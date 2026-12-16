@@ -6992,6 +6992,7 @@ async function enviarPedido(btn) {
         historial, solicitante: quien, telefono: tel, direccion: dir, depto, comuna, fechaEntrega: fecha, horario, pago, nota,
         items: its, bidones: bidonesDoc(), total: Math.max(0, itSub(its) + ivaPed(d, itSub(its)) + cargoCarrito() - (Number(d.descuento) || 0) - descGuardados(d, itSub(its)).total - (Number(d.descuentoPuntos) || 0) + (Number(d.recargoDist) || 0)) + (Number(d.despacho) || 0), ...(d.primeraCompra || Number(d.descuentoPrimera) ? { descuentoPrimera: descGuardados(d, itSub(its)).primera } : {}), ...(d.conIva ? { iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), editado: Date.now()
       }));
+      try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, { id: S.editPedido.id, items: its, fechaEntrega: fecha, horario, direccion: dir }), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
       S.editPedido = null; S.carrito = {}; S.dev = {}; S.devTocado = {}; S.cliTab = "mis"; S.misSub = "pend"; CPW.paso = 1; CPW.grupo = ""; CPW.fin = null;
       renderView(); window.scrollTo(0, 0);
       toast(`Pedido N° ${ed.num} actualizado.`);
@@ -18669,6 +18670,7 @@ async function edGuardar(id, btn) {
     if (!!f.sinBoleta !== !!d.sinBoleta) nuevoEd.sinBoleta = !!f.sinBoleta;
     const historial = histCon(d, nuevoEd, ((S.ses.admin || {}).nombre || "Administrador") + " (administrador)");
     await conReintento(() => ref.update({ ...repUpd, ...cupUpd, historial, items: its, bidones: bid, total, ...(d.conIva ? { iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim(), editado: Date.now(), editadoPor: (S.ses.admin || {}).nombre || "Administrador", ...sbUpd }));
+    try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, nuevoEd, { id }), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
     const p = S.pedidos.find(x => x.id === id); if (p) Object.assign(p, repUpd, cupUpd, sbUpd, { historial, editado: Date.now(), items: its, bidones: bid, total, fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim() });
     S.edPed = ""; S.edF = null; refrescarEd();
     toast(`Pedido #${codigo(id)} actualizado.`);
@@ -25520,6 +25522,24 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
     M.enviando = false; pintar(true);
     const t2 = document.getElementById("msj-texto"); if (t2) t2.focus();
   }
+
+  /* Aviso automático al repartidor cuando se edita un pedido (lo edita el administrador o el cliente). Llega como mensaje en
+     Mensajes y como notificación en su teléfono. Si el pedido no tiene repartidor, va al grupo «Repartidores». */
+  window.avisarCambioRep = async (p, historial, nAntes) => {
+    try {
+      const me = yo(); if (!me || !S.db || !p || !Array.isArray(historial) || historial.length <= (nAntes || 0)) return;
+      if (me.col === "repartidores" || p.estado === "entregado" || p.estado === "cancelado") return;
+      const cambios = (historial[historial.length - 1] || {}).cambios || []; if (!cambios.length) return;
+      const cod = String(p.id).slice(-5).toUpperCase(), chat = me.col === "clientes" ? "r-" + p.id : p.repartidorId ? chatPriv(me.key, "repartidores:" + p.repartidorId) : "g-rep";
+      const texto = (`✏️ Cambió el pedido #${cod}${p.clienteNombre ? " de " + p.clienteNombre : ""}${me.col === "clientes" ? " (lo modificó el cliente)" : ""}:\n• ` + cambios.join("\n• ")).slice(0, 1000);
+      const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const x = { chat, deKey: me.key, deNom: me.nombre, dePortal: S.portal, en: Date.now(), texto, auto: "cambio_pedido",
+        pedido: { id: p.id, cod: String(cod).toUpperCase(), cliente: p.clienteNombre || "", fecha: p.fechaEntrega || "", horario: p.horario || "" } };
+      if (esRP(chat)) { x.clienteId = me.col === "clientes" ? me.id : p.clienteId || ""; x.pedidoId = p.id; if (!x.clienteId) return; }
+      await conReintento(() => S.db.doc("mensajes/" + id).set(x));
+      if (!M.docs.some(m => m.id === id)) M.docs.push(Object.assign({ id }, x));
+    } catch (e) { console.warn("aviso cambio pedido", e); }
+  };
 
   /* ---------- Editar y eliminar mensajes propios (mantener apretado el mensaje) ---------- */
   const msjDe = id => { const me = yo(), m = M.docs.find(x => x.id === id); return me && m && m.deKey === me.key && !m.borrado ? m : null; };
