@@ -5863,7 +5863,7 @@ function dirsCli(c) {
   return r;
 }
 /* Cada dirección puede ser «Local comercial» (pedido con factura) o «Particular» (sin factura, con boleta). Sin definir: el tipo de la cuenta. */
-const dirTipoEf = (d, c) => (d && (d.tipo === "Local comercial" || d.tipo === "Particular")) ? d.tipo : ((c || S.ses.cliente || {}).tipo === "Local comercial" ? "Local comercial" : "Particular");
+const dirTipoEf = (d, c) => { if (d && (d.tipo === "Local comercial" || d.tipo === "Particular")) return d.tipo; const x = c || cliEf() || S.ses.cliente || {}; return (x.prfTipo || x.tipo) === "Local comercial" ? "Local comercial" : "Particular"; };
 /* Tipo de la dirección elegida para el pedido (la que está escrita en Datos de entrega). */
 function dirSelTipo(c) {
   c = c || cliEf() || S.ses.cliente || {}; const ds = dirsCli(c), act = $("#e-dir") ? dirNorm(eDirAct()) : "";
@@ -6018,7 +6018,7 @@ function perfilCliHTML() {
       ${(() => { subPerfil("cliente"); const f = fotoDe("cliente"); return `<div class="perf-av-w">${f ? `<button type="button" class="perf-av pf-ver" data-k="cliente" aria-label="Ver foto de perfil en grande"><img src="${f}" alt=""></button>` : `<span class="perf-av" aria-hidden="true">${inicial}</span>`}${insigniaHTML(c.id, "grande")}
         <label class="perf-cam${PERF.ocupado ? " ocupado" : ""}" title="${f ? "Cambiar foto de perfil" : "Subir foto de perfil"}"><span aria-hidden="true">${PERF.ocupado ? "⏳" : "📷"}</span><input type="file" accept="image/*" class="pf-foto-in" data-k="cliente" aria-label="${f ? "Cambiar foto de perfil" : "Subir foto de perfil"}" hidden ${PERF.ocupado ? "disabled" : ""}></label></div>`; })()}
       <div class="perf-id"><h2>${esc(c.nombre)}</h2>
-        <p>${c.tipo ? `<span class="perf-chip">${esc(c.tipo)}</span>` : ""}${num ? `<span class="perf-chip">Cliente N° ${esc(num)}</span>` : ""}</p>
+        <p>${c.tipo ? `<span class="perf-chip">${esc(c.tipo)}</span>` : ""}</p>
         ${creado ? `<small>Cliente desde el ${esc(fmtFecha(ymd(new Date(creado))))}</small>` : ""}
         <div class="perf-foto-acc"><span class="avisos-slot">${avisosBtnHTML()}</span><label class="link">${PERF.ocupado ? "Guardando foto…" : fotoDe("cliente") ? "📷 Cambiar foto" : "📷 Subir foto de perfil"}<input type="file" accept="image/*" class="pf-foto-in" data-k="cliente" hidden ${PERF.ocupado ? "disabled" : ""}></label>${fotoDe("cliente") && !PERF.ocupado ? `<button type="button" class="link" data-act="pf-quitar" data-k="cliente">Quitar foto</button>` : ""}</div></div>
     </section>
@@ -6111,7 +6111,9 @@ const perfilAct = () => { const c = S.ses.cliente; return c && c.perfilId ? perf
 function cliEf() {
   const c = S.ses.cliente, p = perfilAct(); if (!c || !p) return c;
   const conDir = !!p.direccion;
-  return Object.assign({}, c, { telefono: p.telefono || c.telefono, direccion: conDir ? p.direccion : c.direccion, depto: conDir ? (p.depto || "") : c.depto, comuna: conDir ? (p.comuna || "") : c.comuna, dirNombre: conDir ? (p.dirNombre || "Principal") : c.dirNombre, direcciones: Array.isArray(p.direcciones) ? p.direcciones : [], favoritos: Array.isArray(p.favoritos) ? p.favoritos : [] });
+  /* Perfil local comercial o particular: define si sus pedidos van con factura (sus direcciones pueden tener su propio tipo). */
+  const pt = p.tipo === "Local comercial" || p.tipo === "Particular" ? p.tipo : "";
+  return Object.assign({}, c, { prfTipo: pt, dirTipo: pt ? (conDir ? (p.dirTipo || pt) : pt) : (conDir ? (p.dirTipo || "") : c.dirTipo), telefono: p.telefono || c.telefono, direccion: conDir ? p.direccion : c.direccion, depto: conDir ? (p.depto || "") : c.depto, comuna: conDir ? (p.comuna || "") : c.comuna, dirNombre: conDir ? (p.dirNombre || "Principal") : c.dirNombre, direcciones: Array.isArray(p.direcciones) ? p.direcciones : [], favoritos: Array.isArray(p.favoritos) ? p.favoritos : [] });
 }
 /* Pedidos que ve el perfil en uso: la cuenta principal ve todos; cada perfil, solo los suyos. */
 const pedDelPerfil = p => { const a = perfilAct(); return !a || p.perfilId === a.id; };
@@ -6144,11 +6146,12 @@ function prfCardHTML() {
       <label class="campo"><span>Teléfono</span><input name="telefono" type="tel" inputmode="tel" value="${esc(f.telefono || "")}" placeholder="${esc(c.telefono || "+569…")}"></label>
       <label class="campo"><span>Dirección de despacho</span><input name="direccion" value="${esc(f.direccion || "")}" placeholder="${esc(c.direccion ? "Si la dejas vacía usa: " + c.direccion : "Calle y número")}" autocomplete="off"></label>
       <div class="prf-2"><label class="campo"><span>Casa / Depto</span><input name="depto" value="${esc(f.depto || "")}" placeholder="Opcional"></label><label class="campo"><span>Comuna</span><input name="comuna" value="${esc(f.comuna || "")}" placeholder="${esc(c.comuna || "")}"></label></div>
+      <fieldset class="campo pd-tipo"><legend>Tipo de perfil</legend>${(() => { const t = f.tipo === "Local comercial" || f.tipo === "Particular" ? f.tipo : (c.tipo === "Local comercial" ? "Local comercial" : "Particular"); return [["Particular", "🏠 Particular", "Sin factura (con boleta)"], ["Local comercial", "🏪 Local comercial", "Pedidos con factura"]].map(([v, l, s2]) => `<label class="pd-tipo-op"><input type="radio" name="tipo" value="${v}" ${t === v ? "checked" : ""}><span><b>${l}</b><small>${s2}</small></span></label>`).join(""); })()}</fieldset>
       <p class="err" role="alert">${esc(PRF.err || "")}</p>
       <div class="prf-form-a">${f.id ? `<button type="button" class="link prf-borrar" data-act="prf-borrar" data-id="${esc(f.id)}">Eliminar perfil</button>` : ""}<button type="button" class="btn suave" data-act="prf-cancelar">Cancelar</button><button type="submit" class="btn primario" ${PRF.ocupado ? "disabled" : ""}>${PRF.ocupado ? "Guardando…" : f.id ? "Guardar" : "Crear perfil"}</button></div></form>`;
   return `<section class="perf-card prf-card" id="prf-card"><h3>👥 Perfiles de la cuenta</h3>
     <p class="muted-s">Crea un perfil para cada persona que pide con esta cuenta. Cada uno tiene su dirección de despacho, sus favoritos y sus pedidos; los precios son los mismos para todos.</p>
-    <ul class="prf-l">${it("", c.nombre, "Cuenta principal · ve todos los pedidos", false)}${ps.map(p => it(p.id, p.nombre, [p.direccion ? [p.direccion, p.comuna].filter(Boolean).join(", ") : "Dirección de la cuenta", p.telefono].filter(Boolean).join(" · "), true)).join("")}</ul>
+    <ul class="prf-l">${it("", c.nombre, "Cuenta principal · ve todos los pedidos", false)}${ps.map(p => it(p.id, p.nombre, [p.tipo === "Local comercial" ? "🏪 Local comercial" : p.tipo === "Particular" ? "🏠 Particular" : "", p.direccion ? [p.direccion, p.comuna].filter(Boolean).join(", ") : "Dirección de la cuenta", p.telefono].filter(Boolean).join(" · "), true)).join("")}</ul>
     ${form || `<button type="button" class="btn suave perf-btn" data-act="prf-nuevo">＋ Crear perfil</button>`}</section>`;
 }
 function prfCerrarModal() { const m = document.getElementById("prf-modal"); if (m) m.remove(); }
@@ -6202,7 +6205,8 @@ document.addEventListener("submit", e => {
   if (!e.target || e.target.id !== "prf-form") return;
   e.preventDefault();
   const fm = e.target, v = n => String((fm.elements[n] || {}).value || "").trim(), f = PRF.form || {};
-  const d = { nombre: v("nombre"), telefono: v("telefono"), direccion: v("direccion"), depto: v("depto"), comuna: v("comuna") };
+  const tp = (fm.querySelector('input[name="tipo"]:checked') || {}).value;
+  const d = { nombre: v("nombre"), telefono: v("telefono"), direccion: v("direccion"), depto: v("depto"), comuna: v("comuna"), tipo: tp === "Local comercial" ? "Local comercial" : "Particular" };
   const msg = m => { PRF.err = m; const er = fm.querySelector(".err"); if (er) er.textContent = m; };
   if (d.nombre.length < 2) return msg("Escribe el nombre del perfil.");
   if (perfilesCli().some(x => x.id !== f.id && x.nombre.toLowerCase() === d.nombre.toLowerCase())) return msg("Ya hay un perfil con ese nombre.");
