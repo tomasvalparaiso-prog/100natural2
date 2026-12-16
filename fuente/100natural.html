@@ -4045,6 +4045,7 @@ function fondoElegir() {
         ${a && a.t === "img" ? `<button type="button" class="fon-it" data-f="mia" aria-pressed="true"><span class="fon-pr" style="background:url('${a.v}') center/cover"></span><span>Mi foto</span></button>` : ""}
         ${FONDOS.map(([k, n, css, mini]) => `<button type="button" class="fon-it" data-f="${k}" aria-pressed="${!!(a && a.t === "g" && a.v === k)}"><span class="fon-pr" style='background:${(mini || css).replace(/'/g, "&#39;")}'></span><span>${esc(n)}</span></button>`).join("")}
         <button type="button" class="fon-it" data-f="sin" aria-pressed="${!a}"><span class="fon-pr fon-sin" aria-hidden="true">🌤️</span><span>Según el clima</span></button>
+        <button type="button" class="fon-it" data-f="nada" aria-pressed="${!!(a && a.t === "sin")}"><span class="fon-pr fon-sin" aria-hidden="true">⊘</span><span>Sin fondo</span></button>
       </div></div>`; };
   pinta(); document.body.appendChild(m);
   m.addEventListener("click", e => {
@@ -4053,6 +4054,7 @@ function fondoElegir() {
     if (k === "x") return m.remove();
     if (k === "mia") return;
     if (k === "sin") { fondoGuardar(null); toast("🌤️ Fondo según el clima."); }
+    else if (k === "nada") { if (fondoGuardar({ t: "sin" })) toast("Fondo quitado."); }
     else if (fondoGuardar({ t: "g", v: k })) toast("🖼️ Fondo aplicado.");
     fondoAplicar(); m.remove(); /* al elegir un fondo se cierra la ventana */
   });
