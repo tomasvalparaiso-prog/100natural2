@@ -10367,13 +10367,28 @@ function prioBtnHTML(p) {
   if (!(S.portal === "admin" && S.ses.admin) || p.estado === "entregado" || p.estado === "cancelado") return "";
   return `<button type="button" class="btn chico suave prio-btn" data-act="ped-prio" data-id="${esc(p.id)}" aria-pressed="${!!p.prioridad}">${p.prioridad ? "Quitar prioridad" : "⚡ Dar prioridad"}</button>`;
 }
+/* Los miércoles, los pedidos de Barbones Curauma y Barbones Ritoque van con prioridad (se marcan solos).
+   Si el administrador les quita la prioridad, se respeta (prioridadNo). */
+const PRIO_MIE_IDS = ["barbonescurauma", "britoque"], PRIO_MIE_RE = /barbones\s*(curauma|ritoque)/i, PRIO_MIE_HECHO = new Set();
+const esPrioMie = p => !!p && !!p.fechaEntrega && p.estado !== "entregado" && p.estado !== "cancelado" && !p.prioridadNo
+  && new Date(p.fechaEntrega + "T12:00:00").getDay() === 3 && (PRIO_MIE_IDS.includes(p.clienteId) || PRIO_MIE_RE.test(String(p.clienteNombre || "")));
+function prioMiercoles(lista) {
+  if (!S.db || !["admin", "repartidor", "agua", "papas"].includes(S.portal)) return;
+  const h = hoy();
+  for (const p of lista) {
+    if (p.prioridad || p.fechaEntrega < h || !esPrioMie(p)) continue;
+    p.prioridad = true; p.prioridadPor = "Automático (miércoles)";
+    if (PRIO_MIE_HECHO.has(p.id)) continue; PRIO_MIE_HECHO.add(p.id);
+    conReintento(() => S.db.doc("pedidos/" + p.id).update({ prioridad: true, prioridadPor: "Automático (miércoles)", prioridadEn: Date.now(), prioridadAuto: "miercoles" })).catch(e => console.warn("prio miércoles", e));
+  }
+}
 async function cambiarPrio(id, btn) {
   if (!S.db) return;
   const p = S.pedidos.find(x => x.id === id); const v = !(p && p.prioridad);
   ocupar(btn, true, "…");
   try {
-    await conReintento(() => S.db.doc("pedidos/" + id).update({ prioridad: v, prioridadPor: v ? (S.ses.admin.nombre || "Administrador") : null, prioridadEn: v ? Date.now() : null }));
-    if (p) p.prioridad = v;
+    await conReintento(() => S.db.doc("pedidos/" + id).update({ prioridad: v, prioridadPor: v ? (S.ses.admin.nombre || "Administrador") : null, prioridadEn: v ? Date.now() : null, prioridadNo: v ? null : true }));
+    if (p) { p.prioridad = v; p.prioridadNo = v ? null : true; }
     /* Aviso push a los repartidores (al que lo lleva o, si nadie lo ha tomado, a todos). */
     if (v) conReintento(() => S.db.doc("avisos_push/prio_" + id + "_" + Date.now().toString(36)).set({ tipo: "prioridad", pedido: id, por: S.ses.admin.nombre || "Administrador", en: Date.now() })).catch(() => {});
     renderListas();
@@ -19341,6 +19356,7 @@ function suscribir() {
     S.prioVistos = new Set(lista.filter(p => p.prioridad).map(p => p.id));
     if (!snap.metadata.fromCache || S.vistos) S.vistos = new Set(lista.map(p => p.id));
     lista.forEach(nomPed);
+    try { prioMiercoles(lista); } catch (_) {}
     S.pedidos = lista; S.cargado = true;
     try { llegaCliAlerta(lista); } catch (_) {}
     renderListas();
