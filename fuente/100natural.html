@@ -21533,7 +21533,31 @@ const BFAV_SEL = '#view .ag-main-tabs > button, #view .pa-main-tabs > button, #v
 const BFAV_NO = new Set(["salir", "ad-oscuro", "bfav-abrir", "cli-intro", "ini-portal", "pv-inicio", "cli-inicio", "nav-volver", "colap-volver"]);
 function bfavClave() { const u = (S.ses && S.ses[S.portal]) || {}; return `pya.bfav.${S.portal}.${u.id || u.usuario || "x"}`; }
 function bfavLista() { try { const l = JSON.parse(localStorage.getItem(bfavClave()) || "[]"); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
-function bfavGuardar(l) { try { localStorage.setItem(bfavClave(), JSON.stringify(l.slice(0, 40))); } catch (_) {} }
+/* Los botones favoritos se guardan en la cuenta (colección «preferencias»), así se ven iguales en todos los dispositivos;
+   en el teléfono queda una copia para abrir rápido y funcionar sin conexión. */
+function bfavGuardar(l, deNube) {
+  const v = l.slice(0, 40); try { localStorage.setItem(bfavClave(), JSON.stringify(v)); } catch (_) {}
+  if (!deNube) { const en = Date.now(); try { localStorage.setItem(bfavClave() + ".en", String(en)); } catch (_) {} bfavSubir(v, en); }
+}
+const bfavDocId = () => { const u = (S.ses && S.ses[S.portal]) || {}, id = u.id || u.usuario; return id && !u.demo ? `${S.portal}__${String(id).replace(/[\/]/g, "_")}` : ""; };
+function bfavSubir(l, en) {
+  const id = bfavDocId(); if (!id || !S.db) return; const u = S.ses[S.portal] || {};
+  S.db.doc("preferencias/" + id).set({ portal: S.portal, usuario: String(u.id || u.usuario || ""), ...(S.portal === "cliente" ? { clienteId: u.id } : {}), bfav: l, bfavEn: en }).catch(e => console.warn("preferencias", e));
+}
+const BFAVN = { id: "", un: null };
+function bfavSync() {
+  const id = bfavDocId(); if (!S.db || id === BFAVN.id) return;
+  if (BFAVN.un) { try { BFAVN.un(); } catch (_) {} BFAVN.un = null; } BFAVN.id = id; if (!id) return;
+  try {
+    BFAVN.un = S.db.doc("preferencias/" + id).onSnapshot(sn => {
+      if (bfavDocId() !== id) return;
+      const d = sn.exists ? sn.data() || {} : null, loc = Number(localStorage.getItem(bfavClave() + ".en")) || 0;
+      if (d && Array.isArray(d.bfav) && (Number(d.bfavEn) || 0) > loc) { bfavGuardar(d.bfav, true); try { localStorage.setItem(bfavClave() + ".en", String(Number(d.bfavEn) || Date.now())); } catch (_) {} try { bfavTilesPintar(); } catch (_) {} const m = document.getElementById("bfav-modal"); if (m && !m.hidden) try { bfavAbrir(); } catch (_) {} }
+      else if ((!d || !Array.isArray(d.bfav)) && bfavLista().length) bfavSubir(bfavLista(), loc || Date.now()); /* primera vez: sube los de este teléfono */
+    }, e => console.warn("preferencias", e));
+  } catch (e) { console.warn("preferencias", e); }
+}
+setInterval(() => { try { bfavSync(); } catch (_) {} }, 2000);
 function bfavId(b) { return ["act", "t", "l", "p"].map(k => (b.dataset || {})[k] || "").join("|"); }
 function bfavTileHTML(cls) {
   const n = bfavLista().length;
