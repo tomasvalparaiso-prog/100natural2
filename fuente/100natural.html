@@ -17266,7 +17266,8 @@ const PDIA = { f: "todos" };
 function renderPdia() {
   const el = $("#pdia-panel"); if (!el) return;
   const h = hoy(), ps = (S.pedidos || []).filter(p => p.fechaEntrega === h);
-  const hr = p => String(p.hDesde || p.horario || "99"), ord = (a, b) => hr(a).localeCompare(hr(b)) || (a.creado || 0) - (b.creado || 0);
+  /* Del último ingresado al primero. */
+  const cms = p => { const c = p.creado; return (c && (typeof c.toMillis === "function" ? c.toMillis() : c.seconds ? c.seconds * 1000 : Number(c) || Date.parse(c))) || 0; }, ord = (a, b) => cms(b) - cms(a);
   const grupos = [["pendiente", "🕒 Pendientes", ps.filter(p => !p.estado || p.estado === "pendiente")], ["en_camino", "🛵 En camino", ps.filter(p => p.estado === "en_camino")], ["entregado", "✅ Entregados", ps.filter(p => p.estado === "entregado")], ["cancelado", "🚫 Cancelados", ps.filter(p => p.estado === "cancelado")]];
   const fam = (p, f) => itSub(items(p).filter(i => (PROD[i.id] || {}).fam === f));
   const vivos = ps.filter(p => p.estado !== "cancelado"), monto = vivos.reduce((t, p) => t + (Number(p.total) || 0), 0), mPap = vivos.reduce((t, p) => t + fam(p, "papa"), 0), mAgu = vivos.reduce((t, p) => t + fam(p, "agua") + cargoBid(p), 0), sinRep = vivos.filter(p => (!p.estado || p.estado === "pendiente") && !p.repartidorId).length;
