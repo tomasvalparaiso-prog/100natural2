@@ -4007,7 +4007,7 @@ function fondoGuardar(f) { try { if (f) localStorage.setItem(fondoClave(), JSON.
 const fondoCss = f => !f ? "" : f.t === "img" ? `url("${f.v}") center/cover` : ((FONDOS.find(x => x[0] === f.v) || [])[2] || "");
 /* Se muestra solo en la página de inicio de cada página. */
 function fondoAplicar() {
-  const P = S.portal, enInicio = !!(S.ses && S.ses[P]) && (P === "cliente" ? S.cliTab === "inicio" : typeof otrNotDonde === "function" && !!otrNotDonde());
+  const P = S.portal, enInicio = !!(S.ses && S.ses[P]) && (cfEnInicio() || (P === "cliente" ? S.cliTab === "inicio" : typeof otrNotDonde === "function" && !!otrNotDonde()));
   const f = enInicio ? fondoLeer() : null, css = fondoCss(f);
   let el = document.getElementById("fondo-esc");
   if (!css) { document.documentElement.classList.remove("con-fondo"); if (el) el.remove(); return; }
@@ -4029,13 +4029,13 @@ function fondoElegir() {
   const act = fondoLeer();
   const m = document.createElement("div"); m.className = "fon-m"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Fondo de escritorio");
   const pinta = () => { const a = fondoLeer();
-    m.innerHTML = `<div class="fon-c"><div class="fon-h"><b>🖼️ Fondo de escritorio</b><button type="button" class="fon-x" data-f="x" aria-label="Cerrar">✕</button></div>
-      <p class="fon-s">Elige un fondo para tu página de inicio o sube una foto tuya.</p>
+    m.innerHTML = `<div class="fon-c"><div class="fon-h"><b>🖼️ Fondos de escritorio</b><button type="button" class="fon-x" data-f="x" aria-label="Cerrar">✕</button></div>
+      <p class="fon-s">Elige un fondo para tu página de inicio o sube una foto tuya. «Según el clima» cambia solo con el tiempo que hace.</p>
       <div class="fon-g">
         <label class="fon-it fon-sub"><input type="file" accept="image/*" hidden><span class="fon-pr fon-mas" aria-hidden="true">＋</span><span>Subir mi foto</span></label>
         ${a && a.t === "img" ? `<button type="button" class="fon-it" data-f="mia" aria-pressed="true"><span class="fon-pr" style="background:url('${a.v}') center/cover"></span><span>Mi foto</span></button>` : ""}
         ${FONDOS.map(([k, n, css, mini]) => `<button type="button" class="fon-it" data-f="${k}" aria-pressed="${!!(a && a.t === "g" && a.v === k)}"><span class="fon-pr" style='background:${(mini || css).replace(/'/g, "&#39;")}'></span><span>${esc(n)}</span></button>`).join("")}
-        <button type="button" class="fon-it" data-f="sin" aria-pressed="${!a}"><span class="fon-pr fon-sin" aria-hidden="true">⊘</span><span>Sin fondo</span></button>
+        <button type="button" class="fon-it" data-f="sin" aria-pressed="${!a}"><span class="fon-pr fon-sin" aria-hidden="true">🌤️</span><span>Según el clima</span></button>
       </div></div>`; };
   pinta(); document.body.appendChild(m);
   m.addEventListener("click", e => {
@@ -4043,7 +4043,7 @@ function fondoElegir() {
     const b = e.target.closest("[data-f]"); if (!b) return; const k = b.dataset.f;
     if (k === "x") return m.remove();
     if (k === "mia") return;
-    if (k === "sin") { fondoGuardar(null); toast("Fondo quitado."); }
+    if (k === "sin") { fondoGuardar(null); toast("🌤️ Fondo según el clima."); }
     else if (fondoGuardar({ t: "g", v: k })) toast("🖼️ Fondo aplicado.");
     fondoAplicar(); m.remove(); /* al elegir un fondo se cierra la ventana */
   });
@@ -4060,9 +4060,9 @@ const FONDO_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" s
 function fondoBoton(g, tipo) {
   if (!g || g.querySelector(":scope > [data-fondo]")) return;
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("data-fondo", "1");
-  if (tipo === "cli") { b.className = "cli-ini-tile"; b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#0891b2">${FONDO_SVG}</span><span class="rep-tt">Fondo de escritorio</span>`; }
-  else if (tipo === "adm") { b.className = "local-btn l-fondo"; b.innerHTML = FONDO_SVG + "Fondo de escritorio"; }
-  else b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#0891b2">${FONDO_SVG}</span><span class="rep-tt">Fondo de escritorio</span>`;
+  if (tipo === "cli") { b.className = "cli-ini-tile"; b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#0891b2">${FONDO_SVG}</span><span class="rep-tt">Fondos de escritorio</span>`; }
+  else if (tipo === "adm") { b.className = "local-btn l-fondo"; b.innerHTML = FONDO_SVG + "Fondos de escritorio"; b.style.color = "#0891b2"; }
+  else b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#0891b2">${FONDO_SVG}</span><span class="rep-tt">Fondos de escritorio</span>`;
   const bl = g.querySelector(":scope > [data-bloq]"); if (bl) g.insertBefore(b, bl); else g.appendChild(b);
 }
 const PROT_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="m5.5 14 4-4.5 3 3 2-2 4 3.5"/><circle cx="16" cy="7.5" r="1.3"/></svg>`;
@@ -4214,7 +4214,8 @@ document.addEventListener("click", e => {
 });
 function bloqBoton(g, tipo) {
   protBoton(g, tipo);
-  /* Sin botón «Fondo de escritorio» */
+  /* Botón «Fondos de escritorio» en la página de inicio de cada página (va antes de «Bloquear pantalla»). */
+  fondoBoton(g, tipo);
   if (!g || g.querySelector(":scope > [data-bloq]")) return;
   const b = document.createElement("button"); b.type = "button"; b.setAttribute("data-bloq", "1");
   if (tipo === "cli") { b.className = "cli-ini-tile"; b.innerHTML = `<span class="rep-ti" aria-hidden="true" style="color:#475569">${BLOQ_SVG}</span><span class="rep-tt">Bloquear pantalla</span>`; }
@@ -21345,7 +21346,8 @@ function cfCapas(t) {
   }[t] || "";
 }
 function cfAplicar(forzar) {
-  const t0 = cfTipo(), on = !!t0 && cfEnInicio(), h = new Date().getHours();
+  /* Si el usuario eligió un fondo en «Fondos de escritorio», ese manda; si no, fondo según el clima. */
+  const t0 = cfTipo(), on = !!t0 && cfEnInicio() && !fondoLeer(), h = new Date().getHours();
   /* Amanecer (6 a 8 h) y atardecer (18 a 21 h): el cielo despejado o parcial cambia de color. */
   const luz = (t0 === "sol" || t0 === "parcial") ? (h >= 18 ? "ocaso" : h < 8 ? "alba" : "") : "", t = t0 + (luz ? "-" + luz : "");
   if (!forzar && on === CF.on && t === CF.t) return;
