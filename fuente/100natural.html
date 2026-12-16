@@ -24380,7 +24380,7 @@ main .tabs.bi-sub-ocu.bi-sub-ocu{display:none!important}
   ivaLineHTML = function (p, neto) {
     /* Sin boleta: el precio final es lo que se cobra (incluye envases no devueltos, despacho y descuentos), igual al total. */
     if (p && p.sinBoleta) { const loc = (() => { try { return S.portal === "admin" && typeof AD !== "undefined" && (AD.local === "papas" || AD.local === "agua") ? AD.local : ""; } catch (_) { return ""; } })(), cg = Number((p.bidones || {}).cargo) || 0, tt = Number(p.total);
-      const n = Math.round(loc ? (Number(neto) || 0) + (loc === "agua" ? cg : 0) : (p.total !== undefined && p.total !== null && p.total !== "" && Number.isFinite(tt) ? tt : Number(neto) || 0)); return `<p class="iva-des sb-des"><span class="sb-tag">Venta sin boleta / factura</span>${n ? `<span class="iva-t">Precio final <b>${clp(n)}</b></span>` : ""}</p>`; }
+      const n = Math.round(loc ? (Number(neto) || 0) + (loc === "agua" ? cg : 0) : (p.total !== undefined && p.total !== null && p.total !== "" && Number.isFinite(tt) ? tt : Number(neto) || 0)); return _iva(Object.assign({}, p, { conIva: false }), neto) /* cupón, descuentos y despacho también en ventas sin boleta */ + `<p class="iva-des sb-des"><span class="sb-tag">Venta sin boleta / factura</span>${n ? `<span class="iva-t">Precio final <b>${clp(n)}</b></span>` : ""}</p>`; }
     return _iva(p, neto);
   }; } catch (er) { console.warn("iva", er); }
 
