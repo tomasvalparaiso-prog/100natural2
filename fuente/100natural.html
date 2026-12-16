@@ -2968,8 +2968,8 @@ function pintarVacios() {
     ${tams.map(t => { const max = n[t] + Math.max(0, saldo[t]); return `<div class="bid-fila">
       <span class="bid-tit">Bidón ${t} L <small>pides ${n[t]}${saldo[t] > 0 ? ` · ${saldo[t]} prestados de antes` : ""}</small></span>
       <div class="bid-step"><button type="button" class="c-menos" data-act="dev-q" data-t="${t}" data-d="-1" aria-label="Uno menos">−</button><b id="dev-n-${t}">${S.dev[t]}</b><button type="button" class="c-mas" data-act="dev-q" data-t="${t}" data-d="1" aria-label="Uno más" ${S.dev[t] >= max ? "disabled" : ""}>+</button></div>
-      <span class="bid-res" id="dev-res-${t}">${devResTxt(t, n[t], S.dev[t], saldo[t], bidModo(S.dev))}</span>
-    </div>`; }).join("")}${sinMontoBid() || !tams.some(t => S.dev[t] < n[t]) ? "" : bidModoHTML(S.dev)}`;
+      <span class="bid-res" id="dev-res-${t}">${devResTxt(t, n[t], S.dev[t], saldo[t], "vender")}</span>
+    </div>`; }).join("")}`;
 }
 function devResTxt(t, n, d, saldo, modo) {
   const q = n - d, tot = Math.max(0, saldo) + q;
@@ -2979,8 +2979,7 @@ function devResTxt(t, n, d, saldo, modo) {
 }
 const cargoBid = p => Number(((p || {}).bidones || {}).cargo) || 0;
 function cargoCarrito() {
-  const cli = S.ses.cliente; if (!cli) return 0;
-  if (bidModo(S.dev) === "prestar") return 0;
+  const cli = S.ses.cliente; if (!cli) return 0; /* Pedido creado por el cliente: el bidón que no devuelve siempre se cobra. */
   const n = bidonesCarrito(), saldo = saldoBidones(cli.id, S.editPedido && S.editPedido.id);
   let c = 0;
   for (const t of TAM_BIDON) if (n[t] > 0) {
@@ -3020,7 +3019,7 @@ function adPintarVacios() {
 function bidonesDoc() {
   const n = bidonesCarrito(), o = {};
   for (const t of TAM_BIDON) if (n[t] > 0) { const d = Math.max(0, Number((S.dev || {})[t]) || 0); o[t] = { pedidos: n[t], devueltos: d, pendientes: n[t] - d }; }
-  if (Object.keys(o).length) { o.cargo = cargoCarrito(); o.modo = bidModo(S.dev); }
+  if (Object.keys(o).length) { o.cargo = cargoCarrito(); o.modo = "vender"; }
   return o;
 }
 const detalle = p => p.fam === "agua" ? p.cat : p.fam === "helado" ? "Helado · unidad" : p.fam === "perro" ? (p.id === "cama" ? "Cama premium · unidad" : "Comida casera · unidad") : p.fam === "completo" ? (p.id === "comp" ? "Completo · unidad" : `Bebida · ${p.medida}`) : p.fam === "pizzac" ? "Pizza congelada · unidad" : p.fam === "jugo" ? (p.medida === "agregado" ? "Agregado para el jugo" : p.medida === "fruta" ? "Se suma a un jugo" : "Jugo natural · vaso") : p.fam === "fruta" ? "Próximamente" : `Bolsa ${p.medida}`;
