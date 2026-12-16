@@ -7953,6 +7953,17 @@ function fechaEntregaHTML(p) {
 /* Repartidor Juan Huiman: no ve la línea «Entregado …» ni la hora de entrega. */
 /* Repartidores no ven la línea «✅ Entregado … a las …» ni la hora de entrega. */
 const sinHoraEntrega = () => S.portal === "repartidor" || (S.portal === "admin" && AD.local === "rep");
+/* Quién creó el pedido: el cliente, el administrador (también cuando lo hace en nombre del cliente), un repartidor o el punto de venta. */
+function creadoPorTxt(p) {
+  if (!p) return ""; const o = p.origen || "", sol = String(p.solicitante || ""), cp = String(p.creadoPor || "");
+  const nomAdm = (sol.match(/^(.+?) \(administrador\)$/) || sol.match(/ingresado por (.+)$/) || [])[1] || (cp && !/^[a-z0-9._-]+$/i.test(cp) ? cp : "");
+  if (o === "cliente") return /\(administrador\)$/.test(sol) ? `Administrador${nomAdm ? " (" + nomAdm + ")" : ""} en nombre del cliente` : `Cliente${p.clienteNombre ? " (" + p.clienteNombre + ")" : ""}`;
+  if (o === "admin") return `Administrador${nomAdm ? " (" + nomAdm + ")" : cp ? " (" + cp + ")" : ""}`;
+  if (o === "repartidor") return `Repartidor${p.creadoPorNombre ? " (" + p.creadoPorNombre + ")" : cp ? " (" + cp + ")" : ""}`;
+  if (o === "pos") return "Punto de venta";
+  if (o === "ingreso_sacos") return "Local papas";
+  return "";
+}
 function creadoHTML(p) {
   const t = Number(p && p.creado) || 0;
   const te = p && p.estado === "entregado" && !sinHoraEntrega() ? Number(p.entregado) || 0 : 0, quien = p && (p.entregadoPor || p.repartidorNombre);
@@ -7961,7 +7972,8 @@ function creadoHTML(p) {
   /* Ahora también en Repartidores › Pedidos se muestra la hora en que se hizo el pedido. */
   const soloFecha = false;
   const cre = t ? (soloFecha ? (k => { const r = relativo(k); return r ? r.toLowerCase() : "el " + fmtFecha(k); })(ymd(new Date(t))) : cuandoMs(t)) : "";
-  return fechaEntregaHTML(p) + (t && !soloFecha ? `<p class="creado-en">🕒 Creado ${esc(cre)}</p>` : "") + (te ? `<p class="creado-en entregado-en">✅ Entregado ${esc(cuandoMs(te))}${quien ? ` · por ${esc(quien)}` : ""}</p>` : "") + edicionesHTML(p);
+  const por = creadoPorTxt(p);
+  return fechaEntregaHTML(p) + (t && !soloFecha ? `<p class="creado-en">🕒 Creado ${esc(cre)}${por ? ` · por <b>${esc(por)}</b>` : ""}</p>` : por ? `<p class="creado-en">🕒 Creado por <b>${esc(por)}</b></p>` : "") + (te ? `<p class="creado-en entregado-en">✅ Entregado ${esc(cuandoMs(te))}${quien ? ` · por ${esc(quien)}` : ""}</p>` : "") + edicionesHTML(p);
 }
 /* Las ediciones de un pedido solo se muestran dentro de la página Administrador. */
 const verEdiciones = () => S.portal === "admin" && !!S.ses.admin;
