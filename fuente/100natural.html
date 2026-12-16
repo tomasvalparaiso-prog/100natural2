@@ -648,6 +648,7 @@ body.banner-mini .banner-flot{transform:translate(-50%,0);visibility:visible;tra
 @media (orientation:landscape) and (max-height:540px){.banner-flot,.usu-flot{display:none!important}}
 body.banner-mini.con-usu:not(.usu-oculta) .usu-flot{transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition:transform .22s ease,visibility 0s}
 /* Todas las páginas: al bajar se esconde el botón con el nombre de usuario; al subir vuelve a aparecer. */
+html.usu-baja .adt-bar.adt-bar{transform:translateY(calc(-100% - 24px))!important;opacity:0!important;pointer-events:none!important}
 html.usu-baja body.banner-mini.con-usu .usu-flot{transform:translate(-50%,calc(-100% - var(--banner-h,0px) - env(safe-area-inset-top,0px) - 20px));visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility 0s .22s}
 
 html{scroll-padding-top:calc(var(--banner-h,70px) + 16px)}
@@ -3227,11 +3228,11 @@ const bannerH = () => { const b = document.querySelector(".banner-flot"); return
     document.body.classList.toggle("usu-oculta", !!(w && w.hidden));
   };
   window.addEventListener("scroll", () => requestAnimationFrame(usuFlot), { passive: true }); setInterval(usuFlot, 1500);
-  /* Todas las páginas: al bajar se esconde el botón con el nombre de usuario; al subir vuelve a aparecer. */
+  /* Todas las páginas: al bajar se esconden el botón con el nombre de usuario y la barra superior; vuelven a aparecer solo al llegar arriba de la página (o mientras está abierto el buscador o un panel de la barra). */
   let yAnt = window.scrollY;
   window.addEventListener("scroll", () => {
-    const y = window.scrollY, bq = document.getElementById("ub-bq"), abierto = !!(bq && !bq.hidden && bq.offsetParent);
-    if (y < 40 || y < yAnt - 6 || abierto) document.documentElement.classList.remove("usu-baja"); else if (y > yAnt + 6) document.documentElement.classList.add("usu-baja");
+    const y = window.scrollY, bq = document.getElementById("ub-bq"), abierto = !!(bq && !bq.hidden && bq.offsetParent) || !!document.getElementById("adt-pan");
+    if (y < 40 || abierto) document.documentElement.classList.remove("usu-baja"); else if (y > yAnt + 6) document.documentElement.classList.add("usu-baja");
     yAnt = y;
   }, { passive: true });
   let t = false; const f = () => { t = false; const bn = document.getElementById("banner"), lim = bn ? bn.getBoundingClientRect().bottom + window.scrollY - 20 : 90; const mini = window.scrollY > lim; if (document.body.classList.contains("banner-mini") !== mini) document.body.classList.toggle("banner-mini", mini); document.documentElement.style.setProperty("--banner-h", Math.round(bannerH()) + "px"); if (bn && bn.offsetWidth) document.documentElement.style.setProperty("--banner-w", bn.offsetWidth + "px"); };
