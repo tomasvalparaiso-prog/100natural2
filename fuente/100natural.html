@@ -11255,7 +11255,7 @@ const INS_CAJA = { tapas: 1000 };
 const INS_UNI = { sal: ["saco", "sacos"] };
 /* Ingresar insumos: los sellos se suman y restan de 500 en 500 unidades (el stock se guarda en sellos). */
 const INS_PASO = { sellos: 500 };
-const insTxt = (k, v) => { const f = INS_CAJA[k]; v = Number(v) || 0; if (INS_UNI[k]) return `${fmtN(v)} ${Math.abs(v) === 1 ? INS_UNI[k][0] : INS_UNI[k][1]}`; if (!f) return fmtN(v); const cj = v / f; return `${Number.isInteger(cj) ? fmtN(cj) : fmtL(cj)} ${Math.abs(cj) === 1 ? "caja" : "cajas"} · ${fmtN(v)} tapas`; };
+const insTxt = (k, v) => { const f = INS_CAJA[k]; v = Number(v) || 0; if (INS_UNI[k]) return `${fmtN(v)} ${Math.abs(v) === 1 ? INS_UNI[k][0] : INS_UNI[k][1]}`; if (!f) return fmtN(v); return `${fmtN(v)} ${Math.abs(v) === 1 ? "tapa" : "tapas"}`; }; /* tapas: se muestran por unidad */
 const INS = { pend: Object.fromEntries(INSUMOS.map(([k]) => [k, 0])), modo: "ing", doc: {}, sub: {}, guardando: false };
 const insLocal = () => S.portal === "papas" || (S.portal === "admin" && AD.local === "papas") ? "papas" : "agua";
 function subIns(loc) {
