@@ -3135,7 +3135,9 @@ function perfil(id, d) {
   return { id, usuario: String(d.usuario || id), nombre: nomOk(String(d.nombre || id)), telefono: String(d.telefono || ""), direccion: String(d.direccion || ""), depto: String(d.depto || ""), comuna: String(d.comuna || ""), email: String(d.email || ""), tipo: String(d.tipo || ""),
     ocultos: Array.isArray(d.ocultos) ? d.ocultos.filter(x => PROD[x]) : [],
     favoritos: Array.isArray(d.favoritos) ? d.favoritos.filter(x => PROD[x] && !PROX_IDS.has(x)) : [],
-    perfiles: Array.isArray(d.perfiles) ? d.perfiles.filter(x => x && x.id && x.nombre) : [], dirConf: Array.isArray(d.dirConf) ? d.dirConf.map(String).slice(-20) : [], precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "" };
+    perfiles: Array.isArray(d.perfiles) ? d.perfiles.filter(x => x && x.id && x.nombre) : [], dirConf: Array.isArray(d.dirConf) ? d.dirConf.map(String).slice(-20) : [], precios: d.precios && typeof d.precios === "object" ? d.precios : {}, sinIva: !!d.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(d.pagoFijo) ? d.pagoFijo : "",
+    /* Mis direcciones de entrega: se conservan al volver a entrar (antes se perdían la segunda y siguientes). */
+    direcciones: Array.isArray(d.direcciones) ? d.direcciones.filter(x => x && x.direccion).map(x => ({ id: String(x.id || "d" + Math.random().toString(36).slice(2, 8)), nombre: String(x.nombre || "Otra dirección"), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), ...(x.tipo ? { tipo: String(x.tipo) } : {}) })) : [], dirNombre: String(d.dirNombre || ""), dirTipo: String(d.dirTipo || "") };
 }
 /* Precio del producto para el cliente con sesión (sus precios especiales, sea local o particular). */
 const precioMio = id => { const c = S.ses.cliente; return c ? precioCli(id, c.precios || {}, !!c.sinIva, c.tipo || "") : PROD[id].precio; };
