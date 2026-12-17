@@ -5570,7 +5570,7 @@ document.addEventListener("click", e => {
 /* ---------- Cliente ---------- */
 const esLocal = () => !!(S.ses.cliente && S.ses.cliente.tipo === "Local comercial");
 /* Pedidos grupales: solo clientes Particulares (también el perfil en uso debe ser Particular). */
-const grpPuede = () => { const c = S.ses.cliente; if (!c || esLocal()) return false; try { const p = perfilAct(); if (p && p.tipo === "Local comercial") return false; } catch (_) {} return true; };
+const grpPuede = () => { const c = S.ses.cliente; if (!c) return false; let p = null; try { p = perfilAct(); } catch (_) {} if (p && p.tipo === "Particular") return true; if (p && p.tipo === "Local comercial") return false; return !esLocal(); }; /* perfil Particular dentro de una cuenta Local comercial: sí puede */
 /* Precios: los clientes particulares los ven siempre; en los locales comerciales solo los ve la persona autorizada a pagar
    (después de entrar en Pagos con su usuario). Las demás páginas no usan esta regla. */
 const verPrecios = () => { if (S.portal !== "cliente" || !esLocal()) return true; try { return pagoOk(); } catch (_) { return false; } };
@@ -21193,7 +21193,7 @@ function grpCardHTML(g, rel) {
   </article>`;
 }
 function grpPagHTML() {
-  const c = S.ses.cliente || {}, comuna = String(c.comuna || "").toLowerCase();
+  const c = cliEf() || S.ses.cliente || {}, comuna = String(c.comuna || "").toLowerCase();
   const abiertos = GRP.lista.filter(grpAbierto).sort((a, b) => ((String(b.comuna || "").toLowerCase() === comuna) - (String(a.comuna || "").toLowerCase() === comuna)) || String(a.fecha).localeCompare(String(b.fecha)));
   const props = GRP.lista.filter(g => g.clienteId === c.id && g.estado !== "abierto" && g.estado !== "cerrado");
   const form = GRP.prop ? `<div class="card grp-prop"><h3 class="busq-h">Proponer un grupo</h3>
@@ -21225,7 +21225,7 @@ async function grpVecinos() {
 }
 const GRPO_LS = "pya.grpOportNo";
 function grpOport() {
-  const c = S.ses.cliente; if (S.portal !== "cliente" || !c || !grpPuede()) return null;
+  const c = cliEf() || S.ses.cliente; if (S.portal !== "cliente" || !c || !grpPuede()) return null;
   let no = {}; try { no = JSON.parse(localStorage.getItem(GRPO_LS) || "{}") || {}; } catch (_) {}
   const abiertos = GRP.lista.filter(g => grpAbierto(g) && !grpSoyMiembro(g));
   if (GRPV.geo !== c.id) { GRPV.geo = c.id; grpGeoPedir([[c.direccion, c.comuna], ...abiertos.filter(g => g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); }
@@ -21277,7 +21277,7 @@ function grpPintarEntrega() {
 setInterval(() => { if (S.portal === "cliente" && $("#e-grupo")) grpPintarEntrega(); }, 1500);
 async function grpProponer() {
   const err = $("#grp-p-err"); if (err) err.textContent = "";
-  const c = S.ses.cliente; if (!c || !S.db) return;
+  const c = cliEf() || S.ses.cliente; if (!c || !S.db) return; const paG = perfilAct();
   const v = id => (($("#" + id) || {}).value || "").trim();
   const tipo = GRP.ptipo === "calle" ? "calle" : GRP.ptipo === "cerca" ? "cerca" : "edificio", comuna = v("grp-p-com"), nom = v("grp-p-nom"), dir = tipo === "calle" ? nom : tipo === "cerca" ? String(c.direccion || "") : v("grp-p-dir");
   if (tipo === "cerca" && !dir) { if (err) err.textContent = "Primero guarda tu dirección en Mi perfil."; return; }
@@ -21287,7 +21287,7 @@ async function grpProponer() {
   const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   try {
     let geo = grpGeoDe(dir, comuna); if (!geo && tipo !== "calle") { try { geo = await distGeo(dir, nomComuna(comuna)); } catch (_) {} }
-    const dg = { tipo, nombre: nom || (tipo === "cerca" ? "Vecinos cerca de " + grpCalle(dir) : dir), direccion: dir, comuna, fechaPropuesta: v("grp-p-fecha"), nota: v("grp-p-nota"), estado: "pendiente", clienteId: c.id, clienteNombre: c.nombre || "", telefono: c.telefono || "", creado: Date.now() };
+    const dg = { tipo, nombre: nom || (tipo === "cerca" ? "Vecinos cerca de " + grpCalle(dir) : dir), direccion: dir, comuna, fechaPropuesta: v("grp-p-fecha"), nota: v("grp-p-nota"), estado: "pendiente", clienteId: c.id, clienteNombre: paG ? `${paG.nombre} (perfil de ${c.nombre || ""})` : c.nombre || "", telefono: c.telefono || "", ...(paG ? { perfilId: paG.id } : {}), creado: Date.now() };
     if (geo && geo.lat != null) Object.assign(dg, { lat: geo.lat, lng: geo.lng }); if (tipo === "cerca") dg.radio = GRP_RADIO;
     await conReintento(() => S.db.collection("grupos").doc(id).set(dg));
     GRP.prop = false; grpPintar(); toast("¡Gracias! Revisaremos tu propuesta y te avisaremos cuando el grupo esté abierto.");
