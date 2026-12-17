@@ -3375,12 +3375,12 @@ function renderUsuBar() {
   document.body.classList.toggle("con-usu", !!(u && !u.demo && u.nombre));
   document.body.classList.toggle("cli-part", (S.portal === "cliente" || S.portal === "cfd") && !!u); /* Clientes particulares: barra inferior flotante. */
   if (!u || u.demo || !u.nombre) { w.hidden = true; return; }
-  const tab = document.querySelector("#tab-" + S.portal), ico = tab && tab.querySelector(".pt-i svg"), nomP = S.portal === "cliente" ? (u.tipo || "Cliente") : ({ repartidor: "Repartidores", agua: "Local agua", papas: "Local papas", pizzas: "Local pizzas", prov: "Proveedores", pos: "Punto de venta", utfsm: "UTFSM", prueba: "Interfaces", cfd: "Interfaces", admin: "Administrador" }[S.portal] || (tab && tab.querySelector(".pt-t") || {}).textContent || "");
-  const ini = String(u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
+  const tab = document.querySelector("#tab-" + S.portal), ico = tab && tab.querySelector(".pt-i svg"), nomP = S.portal === "cliente" ? (cliTipoEf() || "Cliente") : ({ repartidor: "Repartidores", agua: "Local agua", papas: "Local papas", pizzas: "Local pizzas", prov: "Proveedores", pos: "Punto de venta", utfsm: "UTFSM", prueba: "Interfaces", cfd: "Interfaces", admin: "Administrador" }[S.portal] || (tab && tab.querySelector(".pt-t") || {}).textContent || "");
+  const ini = String(S.portal === "cliente" ? cliNomEf() || u.nombre : u.nombre).trim().split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   if (PERF_COL[S.portal]) subPerfil(S.portal);
   const fotoU = PERF_COL[S.portal] ? fotoDe(S.portal) : "";
   document.getElementById("usu-bar").innerHTML = `<span class="ub-av-w"><span class="ub-av" aria-hidden="true">${fotoU ? `<img src="${fotoU}" alt="">` : esc(ini)}</span>${S.portal === "cliente" && S.ses.cliente ? insigniaHTML(S.ses.cliente.id, "ub") : ""}</span>${S.portal === "cliente" && perfilAct() ? `<span class="ub-t"><small>${esc(u.nombre)} · perfil</small><b>${esc(perfilAct().nombre)}</b></span>` : `<span class="ub-t"><small>Usuario</small><b>${esc(u.nombre)}</b></span>`}${(() => { /* Ícono del tipo de usuario, sin texto (el nombre queda como descripción para lectores de pantalla). */
-    const cliL = (S.portal === "cliente" || S.portal === "cfd") && /local|comercial|empresa/i.test(String(u.tipo || "")), svg = cliL ? (() => { try { return TI.tienda; } catch (_) { return ico ? ico.outerHTML : ""; } })() : ico ? ico.outerHTML : "", nom = nomP || "Usuario";
+    const cliL = (S.portal === "cliente" || S.portal === "cfd") && /local|comercial|empresa/i.test(String((S.portal === "cliente" ? cliTipoEf() : u.tipo) || "")), svg = cliL ? (() => { try { return TI.tienda; } catch (_) { return ico ? ico.outerHTML : ""; } })() : ico ? ico.outerHTML : "", nom = nomP || "Usuario";
     return svg ? `<span class="ub-p ub-p-ico" role="img" aria-label="${esc(nom)}" title="${esc(nom)}">${svg}</span>` : ""; })()}`;
   w.hidden = false; pintarNotisUB(); ubbqMontar();
 }
@@ -3398,7 +3398,7 @@ function renderHeader() {
   $("#portales").classList.toggle("solo", solo || (enCfd && !S.ses.admin)); $("#portales").classList.toggle("cfd-solo", enCfd && !!S.ses.admin);
   /* Clientes: con sesión iniciada, el botón muestra el nombre y el tipo de usuario, y al lado va el botón Salir. */
   const c = S.ses.cliente, tc = $("#tab-cliente"), tt = tc && tc.querySelector(".pt-t");
-  if (tt) { const html = c ? `<b class="pt-nom">${esc(c.nombre)}</b><small class="pt-tipo">${esc(c.tipo || "Cliente")}</small>` : "Clientes"; if (tt.innerHTML !== html) tt.innerHTML = html; tc.classList.toggle("con-ses", !!c); tc.setAttribute("aria-label", c ? `Clientes: ${c.nombre}, ${c.tipo || "cliente"}` : "Clientes"); }
+  if (tt) { const html = c ? `<b class="pt-nom">${esc(cliNomEf() || c.nombre)}</b><small class="pt-tipo">${esc(cliTipoEf() || "Cliente")}</small>` : "Clientes"; if (tt.innerHTML !== html) tt.innerHTML = html; tc.classList.toggle("con-ses", !!c); tc.setAttribute("aria-label", c ? `Clientes: ${c.nombre}, ${c.tipo || "cliente"}` : "Clientes"); }
   let sb = $("#tab-salir");
   if (!sb && tc) { $("#portales").insertAdjacentHTML("beforeend", `<button type="button" id="tab-salir" class="pt-salir" data-act="salir" data-k="cliente" hidden><span class="pt-i"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span><span class="pt-t">Salir</span></button>`); sb = $("#tab-salir"); }
   if (sb) sb.hidden = true; /* Salir va al final de la pantalla de Clientes. */
@@ -5569,6 +5569,9 @@ document.addEventListener("click", e => {
 
 /* ---------- Cliente ---------- */
 const esLocal = () => !!(S.ses.cliente && S.ses.cliente.tipo === "Local comercial");
+/* Nombre y tipo del cliente según el perfil en uso (sin perfil, o perfil sin tipo: los de la cuenta). */
+const cliNomEf = () => { const c = S.ses.cliente || {}; let p = null; try { p = perfilAct(); } catch (_) {} return p ? p.nombre : c.nombre || ""; };
+const cliTipoEf = () => { const c = S.ses.cliente || {}; let p = null; try { p = perfilAct(); } catch (_) {} return p && (p.tipo === "Local comercial" || p.tipo === "Particular") ? p.tipo : c.tipo || ""; };
 /* Pedidos grupales: solo clientes Particulares (también el perfil en uso debe ser Particular). */
 const grpPuede = () => { const c = S.ses.cliente; if (!c) return false; let p = null; try { p = perfilAct(); } catch (_) {} if (p && p.tipo === "Particular") return true; if (p && p.tipo === "Local comercial") return false; return !esLocal(); }; /* perfil Particular dentro de una cuenta Local comercial: sí puede */
 /* Precios: los clientes particulares los ven siempre; en los locales comerciales solo los ve la persona autorizada a pagar
@@ -6019,13 +6022,13 @@ function perfilCliHTML() {
   const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const esp = Object.keys(c.precios || {}).filter(id => PROD[id] && Number(c.precios[id]) > 0);
   const fila = (l, v, vacioTxt) => `<div class="perf-f"><dt>${l}</dt><dd>${v ? v : `<span class="perf-vacio">${vacioTxt || "Sin registrar"}</span>`}</dd></div>`;
-  const inicial = esc(((c.nombre || "").trim()[0] || "👤").toUpperCase());
+  const inicial = esc(((cliNomEf() || c.nombre || "").trim()[0] || "👤").toUpperCase());
   return `<div class="perf">
     <section class="perf-top">
       ${(() => { subPerfil("cliente"); const f = fotoDe("cliente"); return `<div class="perf-av-w">${f ? `<button type="button" class="perf-av pf-ver" data-k="cliente" aria-label="Ver foto de perfil en grande"><img src="${f}" alt=""></button>` : `<span class="perf-av" aria-hidden="true">${inicial}</span>`}${insigniaHTML(c.id, "grande")}
         <label class="perf-cam${PERF.ocupado ? " ocupado" : ""}" title="${f ? "Cambiar foto de perfil" : "Subir foto de perfil"}"><span aria-hidden="true">${PERF.ocupado ? "⏳" : "📷"}</span><input type="file" accept="image/*" class="pf-foto-in" data-k="cliente" aria-label="${f ? "Cambiar foto de perfil" : "Subir foto de perfil"}" hidden ${PERF.ocupado ? "disabled" : ""}></label></div>`; })()}
-      <div class="perf-id"><h2>${esc(c.nombre)}</h2>
-        <p>${c.tipo ? `<span class="perf-chip">${esc(c.tipo)}</span>` : ""}</p>
+      <div class="perf-id"><h2>${esc(cliNomEf() || c.nombre)}</h2>
+        <p>${cliTipoEf() ? `<span class="perf-chip">${esc(cliTipoEf())}</span>` : ""}${perfilAct() ? ` <span class="perf-chip">👤 Perfil de ${esc(c.nombre)}</span>` : ""}</p>
         ${creado ? `<small>Cliente desde el ${esc(fmtFecha(ymd(new Date(creado))))}</small>` : ""}
         <div class="perf-foto-acc"><span class="avisos-slot">${avisosBtnHTML()}</span><label class="link">${PERF.ocupado ? "Guardando foto…" : fotoDe("cliente") ? "📷 Cambiar foto" : "📷 Subir foto de perfil"}<input type="file" accept="image/*" class="pf-foto-in" data-k="cliente" hidden ${PERF.ocupado ? "disabled" : ""}></label>${fotoDe("cliente") && !PERF.ocupado ? `<button type="button" class="link" data-act="pf-quitar" data-k="cliente">Quitar foto</button>` : ""}</div></div>
     </section>
@@ -6039,13 +6042,13 @@ function perfilCliHTML() {
     </div>
     ${misTrabajosHTML()}
     <section class="perf-card"><h3>Datos de contacto</h3><dl>
-      ${fila("Nombre", esc(c.nombre))}
+      ${fila("Nombre", esc(cliNomEf() || c.nombre))}
       ${fila("Usuario", esc(c.usuario || c.id))}
-      ${fila("Teléfono", c.telefono ? telWaHTML(c.telefono) : "")}
+      ${(() => { const t = (cliEf() || c).telefono; return fila("Teléfono", t ? telWaHTML(t) : ""); })()}
       ${fila("Correo", esc(c.email))}
     </dl></section>
     ${perfDirsHTML(prfDirObj(c))}
-    <section class="perf-card"><h3>Condiciones</h3><dl><dt>Tipo de cliente</dt><dd>${esc(c.tipo || "Particular")}</dd>
+    <section class="perf-card"><h3>Condiciones</h3><dl><dt>Tipo de cliente</dt><dd>${esc(cliTipoEf() || "Particular")}${perfilAct() && perfilAct().tipo ? ` <small class="muted-s">(del perfil)</small>` : ""}</dd>
       ${fila("Forma de pago", c.pagoFijo ? `<b>${esc(c.pagoFijo)}</b> <small class="muted-s">(fija)</small>` : "", "La eliges en cada pedido")}
       ${fila("Precios", c.sinIva ? "Netos (sin IVA)" : "Con IVA incluido")}
       ${fila("Precios especiales", esp.length ? `${fmtN(esp.length)} producto${esp.length === 1 ? "" : "s"}` : "", "No tiene")}
