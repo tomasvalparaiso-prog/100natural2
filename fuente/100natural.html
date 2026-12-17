@@ -19492,7 +19492,7 @@ document.addEventListener("click", e => {
   else if (a === "cli-referidos") { if (!esLocal()) abrirReferidos(); }
   else if (a === "cli-combos") abrirCombos();
   else if (a === "cli-gpd") abrirGpd();
-  else if (a === "cli-grupos") { if (grpPuede()) abrirGrupos(); else toast("Los pedidos grupales son solo para clientes particulares."); }
+  else if (a === "cli-grupos") { if (grpPuede()) abrirGrupos(); else toast("Por el momento, los clientes tipo Local comercial no pueden hacer pedidos grupales."); }
   else if (a === "cli-recetas") abrirRecetas();
   else if (a === "fid-cerrar") { const m = b.closest(".pagina-cli"); if (m) m.remove(); }
   else if (a === "combo-agregar") comboAgregar(b.dataset.id);
@@ -21164,7 +21164,7 @@ const grpSoyMiembro = g => grpMios().some(p => p.grupoId === g.id);
 const grpN = g => Number(GRP.conteo[g.id]) || 0;
 /* Descuento que tendría este cliente al pedir ahora (contándose a sí mismo). */
 const grpPctCon = g => grpPct(grpN(g) + (grpSoyMiembro(g) ? 0 : 1));
-function grupoSel() { const g = GRP.sel ? GRP.lista.find(x => x.id === GRP.sel) : null; return S.portal === "cliente" && S.ses.cliente && !S.editPedido && grpAbierto(g) ? g : null; }
+function grupoSel() { const g = GRP.sel ? GRP.lista.find(x => x.id === GRP.sel) : null; return S.portal === "cliente" && S.ses.cliente && !S.editPedido && grpPuede() && grpAbierto(g) ? g : null; }
 function grpElegir(id) {
   GRP.sel = id || ""; GRP.dirPuesta = "";
   try { if (GRP.sel) sessionStorage.setItem("pya.grupoSel", GRP.sel); else sessionStorage.removeItem("pya.grupoSel"); } catch (_) {}
