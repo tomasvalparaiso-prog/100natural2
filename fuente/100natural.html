@@ -9364,6 +9364,16 @@ function usuFormHTML(t, u, cols) {
       <div class="acciones"><button type="button" class="btn chico primario" data-act="usu-guardar" data-id="${esc(u.id)}">Guardar cambios</button><button type="button" class="btn chico suave" data-act="usu-edit-no">Cancelar</button></div>
     </div></td></tr>`;
 }
+/* Repartidores › «🕒 Horario del local» en pedidos de Local comercial: muestra el horario guardado en Lista clientes. */
+const HORLOC = {};
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest('[data-act="rep-horloc"]'); if (!b) return;
+  const cid = b.dataset.cli, box = b.parentElement && b.parentElement.querySelector(`.rep-horloc[data-cli="${CSS.escape(cid)}"]`); if (!box) return;
+  if (!box.hidden) { box.hidden = true; b.setAttribute("aria-expanded", "false"); return; }
+  box.hidden = false; b.setAttribute("aria-expanded", "true");
+  if (!(cid in HORLOC)) { box.textContent = "Cargando horario…"; try { const d = await S.db.doc("clientes/" + cid).get(); HORLOC[cid] = d.exists ? String((d.data() || {}).horarioLocal || "") : ""; } catch (_) { box.textContent = "No se pudo cargar el horario. Revisa tu conexión."; return; } }
+  box.textContent = HORLOC[cid] ? "🕒 " + HORLOC[cid] : "Este local todavía no tiene horario guardado.";
+});
 /* Horario del local: el campo se ve solo cuando el tipo elegido es Local comercial. */
 document.addEventListener("change", e => { const r = e.target; if (!r || r.name !== "ue-tipo") return; const b = r.closest(".usu-form"), h = b && b.querySelector(".ue-hor-box"); if (h) h.hidden = r.value !== "Local comercial"; });
 async function guardarUsuario(id, btn) {
@@ -10768,7 +10778,7 @@ function comandaHTML(p, me, conFecha) {
       <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}
       ${p.solicitante ? `<span class="quien">Pedido por ${esc(p.solicitante)}</span>` : ""}
       <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small></span>
-      <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
+      <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" && p.clienteTipo === "Local comercial" && p.clienteId ? `<button type="button" class="msj-ped-btn" data-act="rep-horloc" data-cli="${esc(p.clienteId)}" aria-expanded="false">🕒 Horario del local</button><span class="rep-horloc" data-cli="${esc(p.clienteId)}" hidden></span>` : ""}${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
     </div>
     ${itemsHTML(items(p), true)}
     ${pedKgHTML(p)}
@@ -25316,6 +25326,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .comp-n-t{margin:0;font-weight:800}.comp-req{font-style:normal;font-size:.72rem;font-weight:800;color:#fff;background:#ea580c;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.comp-ok{font-size:.8rem;color:#16a34a;margin-left:6px}
 .comp-n-btn{width:100%;justify-content:center;cursor:pointer}.comp-n-ok{display:flex;gap:12px;align-items:center}.comp-n-ok img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.comp-n-ok>div{display:grid;gap:6px}.comp-n-ok label{cursor:pointer}
 .dist-res-li .s{color:#b45309}.dist-ped{color:#b45309}
+.rep-horloc{display:block;margin:6px 0 0;padding:6px 10px;border-radius:12px;background:rgba(14,116,144,.08);border:1px solid rgba(14,116,144,.25);font-size:.88rem;font-weight:600}.rep-horloc[hidden]{display:none}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
 
 /* Páginas como perfiles (estilo «¿Quién está viendo?»): al tocar el logo, cada página es un círculo de color con su ícono y el nombre debajo. */
