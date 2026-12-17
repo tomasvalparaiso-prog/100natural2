@@ -16240,7 +16240,7 @@ function invAdHTML() {
   return `<div class="inv-gen inv-gen-${loc}">
     <div class="inv-gen-tabs" role="tablist" aria-label="Local">${[["papa", "🥔", "Local papas", "Producción, sacos e insumos"], ["agua", "💧", "Local agua", "Producción e insumos"], ["furgon", "🚐", "Furgones", "Expert y Boxer"], ["total", "🧮", "Inventario total", "Agua de ambos locales"]].map(([k, e, l, sub]) => `<button type="button" role="tab" class="inv-gen-t inv-gen-t-${k}" data-act="invad-fam" data-g="${k}" aria-selected="${loc === k}"><span class="inv-gen-e" aria-hidden="true">${e}</span><span class="inv-gen-l"><b>${l}</b><small>${sub}</small></span></button>`).join("")}</div>
     <section class="inv-loc ${loc === "papa" ? "inv-loc-papa" : loc === "total" ? "inv-loc-total" : loc === "furgon" ? "inv-loc-furgon" : "inv-loc-agua"}" role="tabpanel">${cuerpo}</section></div>
-    ${invAjHistHTML()}`;
+    ${invAjHistHTML(loc)}`;
 }
 const invAjNom = id => { if (String(id).startsWith("kg:")) { const c = CORTE_DE[String(id).slice(3)]; const l = (CORTES.find(([k]) => k === c) || [])[1]; return (l || "Papas") + " (kilos)"; } if (String(id).startsWith("pa:")) { const p = PROD[String(id).slice(3)]; return p ? `${etiqueta(p)} · ${detalle(p)} (Local papas)` : id; } if (/^insp?:/.test(String(id))) { const k = String(id).split(":")[1]; return (INS_NOM[k] || k) + (String(id).startsWith("insp:") ? " (Local papas)" : ""); } const p = PROD[id]; return p ? `${etiqueta(p)} · ${detalle(p)}` : id; };
 /* Papas por corte: el ajuste se hace en kilos (igual que se muestra el inventario). */
@@ -16256,11 +16256,27 @@ function invAjFormHTML() {
     <div class="acciones"><button type="button" class="btn primario" data-act="invaj-ok" ${f.guardando ? "disabled" : ""}>${f.guardando ? "Guardando…" : ing ? "Agregar al stock" : "Quitar del stock"}</button><button type="button" class="btn suave" data-act="invaj-no">Cancelar</button></div>
   </div></td></tr>`;
 }
-function invAjHistHTML() {
+/* Local agua › Ajustes de productos, separados en:
+   – Automáticos: lo que descuentan solos los pedidos entregados y las ventas del punto de venta.
+   – Manuales: los «± Ajustar» que hace una persona. */
+const INVAJ = { auto: 30 };
+function invAjAutoHTML() {
+  const L = [...(S.pedidos || []), ...ventasComoPed(null)].filter(p => p.estado === "entregado" && String(p.fechaEntrega || "") >= AG_STOCK_DESDE)
+    .map(p => ({ p, its: items(p).filter(i => AGUA_MAP[i.id] && Number(i.cant) > 0) })).filter(x => x.its.length)
+    .sort((a, b) => String(b.p.fechaEntrega).localeCompare(String(a.p.fechaEntrega)) || (Number(b.p.entregadoEn || b.p.creado) || 0) - (Number(a.p.entregadoEn || a.p.creado) || 0));
+  const tot = L.reduce((a, x) => a + x.its.reduce((b, i) => b + (Number(i.cant) || 0), 0), 0);
+  return `<h4 class="sec invaj-sub">⚙️ Ajustes automáticos <small>(automático) · ${fmtN(L.length)}</small></h4>
+    <p class="muted-s">Lo que se descuenta solo del stock: pedidos entregados y ventas del punto de venta${L.length ? ` · −${fmtN(tot)} unidades en total` : ""}.</p>
+    ${L.length ? `<ul class="log">${L.slice(0, INVAJ.auto).map(({ p, its }) => `<li><time>${esc(pzFY(p.fechaEntrega))}</time><div><p class="who">${its.map(i => `−${fmtN(Number(i.cant) || 0)} · ${esc(PROD[i.id] ? `${etiqueta(PROD[i.id])} · ${detalle(PROD[i.id])}` : i.id)}`).join("<br>")}</p><p class="what">${p.esVenta ? `🏪 ${esc(p.clienteNombre || "Venta en local")}` : `🚚 Pedido #${esc(codigo(p.id))}${p.clienteNombre ? " · " + esc(p.clienteNombre) : ""} · entregado`}</p></div></li>`).join("")}</ul>
+    ${L.length > INVAJ.auto ? `<button type="button" class="btn chico suave" data-act="invaj-auto-mas">Ver más (${fmtN(L.length - INVAJ.auto)})</button>` : ""}` : `<p class="muted">Aún no hay pedidos entregados ni ventas de agua.</p>`}`;
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-act="invaj-auto-mas"]')) { INVAJ.auto += 50; renderInvAd(true); } });
+function invAjHistHTML(loc) {
   subAj();
-  const L = AJ.docs.slice().sort((a, b) => (b.en || 0) - (a.en || 0));
-  if (!L.length) return "";
-  return `<h3 class="sec">Ajustes de productos <small>${fmtN(L.length)}</small></h3>
+  const agua = loc === "agua";
+  const L = AJ.docs.slice().filter(d => !agua || (d.loc !== "papas" && (AGUA_MAP[d.prod] || (PROD[d.prod] || {}).fam === "agua"))).sort((a, b) => (b.en || 0) - (a.en || 0));
+  if (!L.length && !agua) return "";
+  return `<h3 class="sec">Ajustes de productos ${agua ? "" : `<small>${fmtN(L.length)}</small>`}</h3>${agua ? invAjAutoHTML() + `<h4 class="sec invaj-sub">✋ Ajustes manuales <small>(manual) · ${fmtN(L.length)}</small></h4>${L.length ? "" : `<p class="muted">Aún no hay ajustes manuales.</p>`}` : ""}
     <ul class="log">${L.slice(0, 100).map(d => `<li><time>${esc(pzFY(d.fecha))}</time><div><p class="who">${Number(d.cant) > 0 ? "+" : "−"}${d.kg != null ? `${fmtN(Math.abs(Number(d.kg) || 0))} kg · ${esc(invAjNom("kg:" + d.prod))}` : `${fmtN(Math.abs(Number(d.cant) || 0))} · ${esc(invAjNom(d.loc === "papas" ? "pa:" + d.prod : d.prod))}`}</p><p class="what">${Number(d.cant) > 0 ? "Agregó" : "Quitó"} ${esc(d.porNombre || "")}</p>${d.motivo ? `<p class="ped-nota">📝 ${esc(d.motivo)}</p>` : ""}
       ${INVAD.del === d.id ? `<div class="acciones"><span class="estado-txt">¿Eliminar este ajuste? El stock vuelve a como estaba.</span><button type="button" class="btn chico peligro" data-act="invaj-del-si" data-id="${esc(d.id)}">Sí, eliminar</button><button type="button" class="btn chico suave" data-act="invaj-del-no">No</button></div>` : `<button type="button" class="link" data-act="invaj-del" data-id="${esc(d.id)}">Eliminar</button>`}</div></li>`).join("")}</ul>
     <p class="muted-s">Los ajustes de dispensadores e insumos quedan en Local agua › Ingresar insumos / Consumo de insumos.</p>`;
