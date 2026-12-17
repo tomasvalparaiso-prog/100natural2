@@ -5569,6 +5569,8 @@ document.addEventListener("click", e => {
 
 /* ---------- Cliente ---------- */
 const esLocal = () => !!(S.ses.cliente && S.ses.cliente.tipo === "Local comercial");
+/* Pedidos grupales: solo clientes Particulares (también el perfil en uso debe ser Particular). */
+const grpPuede = () => { const c = S.ses.cliente; if (!c || esLocal()) return false; try { const p = perfilAct(); if (p && p.tipo === "Local comercial") return false; } catch (_) {} return true; };
 /* Precios: los clientes particulares los ven siempre; en los locales comerciales solo los ve la persona autorizada a pagar
    (después de entrar en Pagos con su usuario). Las demás páginas no usan esta regla. */
 const verPrecios = () => { if (S.portal !== "cliente" || !esLocal()) return true; try { return pagoOk(); } catch (_) { return false; } };
@@ -5773,7 +5775,7 @@ function vistaCliente() {
     <button role="tab" class="cli-solo-ini" data-act="cli-tab" data-t="perf" aria-selected="${S.cliTab === "perf"}"><span class="rep-ti" aria-hidden="true">${CLI2_ICO.user}</span><span class="rep-tt">Perfil</span></button>
     <button type="button" class="cli-solo-ini" data-act="cli-combos"><span class="rep-ti" aria-hidden="true" style="color:#9333ea!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span class="rep-tt">Combos y packs</span></button>
     <button type="button" class="cli-solo-ini" data-act="cli-gpd"><span class="rep-ti" aria-hidden="true" style="color:#0d9488!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.5 14.4c2.6-.2 4.3 1.4 4.8 4.6"/></svg></span><span class="rep-tt">Mis grupos de pedidos</span><span class="cnt" id="cnt-gpd"></span></button>
-    ${esLocal() ? "" : `<button type="button" class="cli-solo-ini" data-act="cli-grupos"><span class="rep-ti" aria-hidden="true" style="color:#2563eb!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 9h5a1 1 0 0 1 1 1v11"/><path d="M8 8h2M8 12h2M8 16h2"/><path d="M2 21h20"/></svg></span><span class="rep-tt">Pedidos grupales</span></button>`}
+    ${!grpPuede() ? "" : `<button type="button" class="cli-solo-ini" data-act="cli-grupos"><span class="rep-ti" aria-hidden="true" style="color:#2563eb!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 9h5a1 1 0 0 1 1 1v11"/><path d="M8 8h2M8 12h2M8 16h2"/><path d="M2 21h20"/></svg></span><span class="rep-tt">Pedidos grupales</span></button>`}
     <button type="button" class="cli-solo-ini" data-act="cli-recetas"><span class="rep-ti" aria-hidden="true" style="color:#b45309!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.9A4 4 0 0 1 7 6.1a5 5 0 0 1 10 0 4 4 0 0 1 1 7.8V21H6z"/><path d="M6 17h12"/></svg></span><span class="rep-tt">Recetas</span></button>
     ${esLocal() ? "" : `<button type="button" class="cli-solo-ini" data-act="cli-referidos"><span class="rep-ti" aria-hidden="true" style="color:#ea580c!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg></span><span class="rep-tt">Invita y gana</span></button>`}
     <button type="button" class="cli-solo-ini" data-act="cli-compartir"><span class="rep-ti" aria-hidden="true" style="color:#0d9488!important"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></span><span class="rep-tt">Compartir</span></button>
@@ -19490,7 +19492,7 @@ document.addEventListener("click", e => {
   else if (a === "cli-referidos") { if (!esLocal()) abrirReferidos(); }
   else if (a === "cli-combos") abrirCombos();
   else if (a === "cli-gpd") abrirGpd();
-  else if (a === "cli-grupos") { if (!esLocal()) abrirGrupos(); }
+  else if (a === "cli-grupos") { if (grpPuede()) abrirGrupos(); else toast("Los pedidos grupales son solo para clientes particulares."); }
   else if (a === "cli-recetas") abrirRecetas();
   else if (a === "fid-cerrar") { const m = b.closest(".pagina-cli"); if (m) m.remove(); }
   else if (a === "combo-agregar") comboAgregar(b.dataset.id);
@@ -21216,23 +21218,23 @@ function grpPagHTML() {
    o vecinos clientes en su mismo edificio sin grupo) y le avisa en su perfil y en Notificaciones, con un botón a Pedidos grupales. */
 const GRPV = { n: 0, en: 0, id: "", geo: "" };
 async function grpVecinos() {
-  const c = S.ses.cliente; if (!c || esLocal() || !(window.__pya && window.__pya.cliente)) return;
+  const c = S.ses.cliente; if (!c || !grpPuede() || !(window.__pya && window.__pya.cliente)) return;
   if (GRPV.id === c.id && Date.now() - GRPV.en < 10 * 60e3) return;
   GRPV.id = c.id; GRPV.en = Date.now();
   try { const x = await window.__pya.cliente.rpc("grupos_vecinos", { p_cliente: c.id }); if (!x.error && x.data) GRPV.n = Number(x.data.edif) || 0; } catch (_) {}
 }
 const GRPO_LS = "pya.grpOportNo";
 function grpOport() {
-  const c = S.ses.cliente; if (S.portal !== "cliente" || !c || esLocal()) return null;
+  const c = S.ses.cliente; if (S.portal !== "cliente" || !c || !grpPuede()) return null;
   let no = {}; try { no = JSON.parse(localStorage.getItem(GRPO_LS) || "{}") || {}; } catch (_) {}
   const abiertos = GRP.lista.filter(g => grpAbierto(g) && !grpSoyMiembro(g));
   if (GRPV.geo !== c.id) { GRPV.geo = c.id; grpGeoPedir([[c.direccion, c.comuna], ...abiertos.filter(g => g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); }
   const orden = { edif: 0, calle: 1, cerca: 2 }, cand = abiertos.map(g => ({ g, r: grpRel(g, c) })).filter(x => x.r.k in orden).sort((a, b) => orden[a.r.k] - orden[b.r.k] || (a.r.km || 0) - (b.r.km || 0));
-  for (const x of cand) { const k = "g:" + x.g.id; if (!no[k]) return { k, g: x.g, r: x.r, t: x.r.k === "edif" ? `Hay un pedido grupal en tu edificio: «${x.g.nombre || "Grupo"}»` : x.r.k === "calle" ? `Hay un pedido grupal en tu calle: «${x.g.nombre || "Grupo"}»` : `Hay un pedido grupal a ${grpDistTxt(x.r.km)} de ti: «${x.g.nombre || "Grupo"}»`,
+  for (const x of cand) { const k = "g:" + x.g.id; if (!no[k]) return { k, g: x.g, r: x.r, t: x.r.k === "edif" ? `Vecinos que viven en tu mismo edificio arman un pedido grupal: «${x.g.nombre || "Grupo"}»` : `Vecinos que viven cerca tuyo arman un pedido grupal: «${x.g.nombre || "Grupo"}»${x.r.km != null ? ` (a ${grpDistTxt(x.r.km)})` : ""}`,
     s: `Entrega el ${fmtFecha(x.g.fecha, true)}. Únete y paga menos: mientras más vecinos pidan, más descuento para todos.` }; }
   const tieneEdif = GRP.lista.some(g => (g.estado === "abierto" || g.estado === "pendiente") && g.tipo !== "calle" && g.tipo !== "cerca" && grpMismaCom(g.comuna, c.comuna) && grpEdif(g.direccion) === grpEdif(c.direccion));
   const k = "v:" + grpEdif(c.direccion);
-  if (GRPV.n > 0 && !tieneEdif && !no[k]) return { k, t: `${GRPV.n === 1 ? "Otro cliente vive" : `${GRPV.n} clientes viven`} en tu mismo edificio`, s: "Organícense en un pedido grupal: reciben todo el mismo día y, mientras más vecinos pidan, más descuento para todos." };
+  if (GRPV.n > 0 && !tieneEdif && !no[k]) return { k, t: `${GRPV.n === 1 ? "Un vecino vive" : `${GRPV.n} vecinos viven`} en tu mismo edificio`, s: "Organícense en un pedido grupal: reciben todo el mismo día y, mientras más vecinos pidan, más descuento para todos." };
   return null;
 }
 function grpOportHTML() {
@@ -21245,8 +21247,8 @@ document.addEventListener("click", e => {
   if (b.dataset.act === "grp-oport-no") { let no = {}; try { no = JSON.parse(localStorage.getItem(GRPO_LS) || "{}") || {}; } catch (_) {} no[b.dataset.k] = Date.now(); try { localStorage.setItem(GRPO_LS, JSON.stringify(no)); } catch (_) {} try { renderPerfilCli(); } catch (_) {} return; }
   const id = b.dataset.id; try { adtCerrar(); } catch (_) {} abrirGrupos(id || undefined); if (!id) setTimeout(() => { GRP.prop = true; GRP.ptipo = "edificio"; grpPintar(); setTimeout(() => { const f = document.querySelector(".grp-prop"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }, 150);
 }, true);
-setInterval(() => { if (S.portal === "cliente" && S.ses.cliente && S.db && !esLocal()) { subGrupos(); grpVecinos(); const el = document.getElementById("perf-grp-oport"); if (el) { const h = grpOportHTML(); if (el.innerHTML !== h) el.innerHTML = h; } } }, 5000);
-function abrirGrupos(ver) { if (!S.ses.cliente || esLocal()) return; subGrupos(); grpConteo(true); { const c = S.ses.cliente; grpGeoPedir([[c.direccion, c.comuna], ...GRP.lista.filter(g => grpAbierto(g) && g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); } if (ver) GRP.ver = ver; paginaFid("grp-modal", grpPagHTML()); if (ver) setTimeout(() => { const e = document.getElementById("grp-" + ver); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 200); }
+setInterval(() => { if (S.portal === "cliente" && S.ses.cliente && S.db) { const el0 = document.getElementById("perf-grp-oport"); if (!grpPuede()) { if (el0 && el0.innerHTML) el0.innerHTML = ""; return; } subGrupos(); grpVecinos(); const el = el0; if (el) { const h = grpOportHTML(); if (el.innerHTML !== h) el.innerHTML = h; } } }, 5000);
+function abrirGrupos(ver) { if (!S.ses.cliente || !grpPuede()) return; subGrupos(); grpConteo(true); { const c = S.ses.cliente; grpGeoPedir([[c.direccion, c.comuna], ...GRP.lista.filter(g => grpAbierto(g) && g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); } if (ver) GRP.ver = ver; paginaFid("grp-modal", grpPagHTML()); if (ver) setTimeout(() => { const e = document.getElementById("grp-" + ver); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 200); }
 function grpPintar() {
   const m = $("#grp-modal");
   if (m && !(document.activeElement && m.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) { const y = m.scrollTop; m.innerHTML = grpPagHTML(); m.scrollTop = y; }
