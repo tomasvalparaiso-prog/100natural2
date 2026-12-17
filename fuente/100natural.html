@@ -5930,7 +5930,8 @@ function perfDirsHTML(c) {
       <fieldset class="campo pd-tipo"><legend>Pedidos a esta dirección</legend>${(() => { const t = dirTipoEf(ed === "nueva" ? null : d0, c); return [["Particular", "🏠 Particular", "Sin factura (con boleta)"], ["Local comercial", "🏪 Local comercial", "Pedido con factura"]].map(([v, l, s]) => `<label class="pd-tipo-op"><input type="radio" name="pd-tipo" value="${v}" ${t === v ? "checked" : ""}><span><b>${l}</b><small>${s}</small></span></label>`).join(""); })()}</fieldset>
       <p class="err" id="pd-err" role="alert"></p>
       <div class="acciones"><button type="button" class="btn primario" data-act="perf-dir-ok" ${PERF.dirGuardando ? "disabled" : ""}>${PERF.dirGuardando ? "Guardando…" : "Guardar dirección"}</button><button type="button" class="btn suave" data-act="perf-dir-no">Cancelar</button></div></div>` : "";
-  return `<section class="perf-card"><h3>Mis direcciones de entrega</h3>
+  const pa = S.portal === "cliente" ? perfilAct() : null;
+  return `<section class="perf-card"><h3>${pa ? `Direcciones del perfil «${esc(pa.nombre)}»` : "Mis direcciones de entrega"}</h3>${pa && !ds.length ? `<p class="muted-s">Este perfil todavía no tiene dirección propia: sus pedidos usan la de la cuenta${S.ses.cliente && S.ses.cliente.direccion ? ` (${esc(S.ses.cliente.direccion)})` : ""}.</p>` : ""}
     ${ds.length ? `<ul class="pd-lista">${ds.map(d => `<li class="${d.principal ? "pd-prin" : ""}"><span class="pd-ico" aria-hidden="true">${dirIco(d.nombre)}</span><div><b>${esc(d.nombre)}${d.principal ? ` <small class="pd-tag">Principal</small>` : ""}</b><span>${esc([dirTxt(d), d.comuna].filter(Boolean).join(", "))}</span>${dirTipoChip(dirTipoEf(d, c))}
       <div class="pd-acc"><button type="button" class="link" data-act="perf-dir" data-id="${esc(d.id)}">Editar</button>${d.principal ? "" : `<button type="button" class="link" data-act="perf-dir-prin" data-id="${esc(d.id)}">Usar como principal</button>${PERF.dirDel === d.id ? `<span class="estado-txt">¿Eliminar?</span><button type="button" class="link peligro" data-act="perf-dir-del-si" data-id="${esc(d.id)}">Sí</button><button type="button" class="link" data-act="perf-dir-del-no">No</button>` : `<button type="button" class="link peligro" data-act="perf-dir-del" data-id="${esc(d.id)}">Eliminar</button>`}`}</div></div></li>`).join("")}</ul>` : `<p class="muted">Aún no tienes direcciones guardadas.</p>`}
     ${form || `<button type="button" class="btn suave perf-btn" data-act="perf-dir" data-id="nueva">➕ Agregar otra dirección</button>`}</section>`;
@@ -5962,7 +5963,11 @@ document.addEventListener("click", e => {
   else if (a === "perf-tipo-no") { PERF.tipoPend = ""; renderPerfilCli(); }
   else perfTipoGuardar();
 });
+/* Perfil en uso: «Mis direcciones de entrega» muestra y guarda las direcciones propias del perfil (no las de la cuenta). */
+const prfDirObj = c => { const p = perfilAct(); if (!p) return c; return Object.assign({}, c, { direccion: p.direccion || "", depto: p.depto || "", comuna: p.comuna || "", dirNombre: p.dirNombre || "", dirTipo: p.dirTipo || "", direcciones: Array.isArray(p.direcciones) ? p.direcciones : [], tipo: p.tipo || c.tipo, prfTipo: p.tipo === "Local comercial" || p.tipo === "Particular" ? p.tipo : "" }); };
 async function perfDirsGuardar(c, cambio, msg) {
+  { const pa = S.portal === "cliente" ? perfilAct() : null;
+    if (pa) { PERF.dirGuardando = true; const ok = await prfGuardar(perfilesCli().map(x => x.id === pa.id ? Object.assign({}, x, cambio) : x), msg); PERF.dirGuardando = false; if (ok) { PERF.dirEd = false; PERF.dirDel = ""; S.eDirGn = ""; try { pintarEDirs(); } catch (_) {} } renderPerfilCli(); return; } }
   PERF.dirGuardando = true; renderPerfilCli();
   try { await conReintento(() => S.db.doc("clientes/" + c.id).update(cambio)); Object.assign(c, cambio); if (PERF_EXTRA && PERF_EXTRA.id === c.id && PERF_EXTRA.d) Object.assign(PERF_EXTRA.d, cambio); try { guardarSesion(); } catch (_) {} PERF.dirEd = false; PERF.dirDel = ""; toast(msg); try { pintarEDirs(); } catch (_) {} }
   catch (er) { toast(msgError(er)); }
@@ -5971,7 +5976,7 @@ async function perfDirsGuardar(c, cambio, msg) {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-act^="perf-dir"]'); if (!b) return;
   e.preventDefault(); const a = b.dataset.act, id = b.dataset.id || "", c0 = S.ses.cliente; if (!c0 || !S.db) return;
-  const c = Object.assign({}, c0, PERF_EXTRA && PERF_EXTRA.id === c0.id && PERF_EXTRA.d ? PERF_EXTRA.d : {}), otras = Array.isArray(c.direcciones) ? c.direcciones.slice() : [];
+  const c = prfDirObj(Object.assign({}, c0, PERF_EXTRA && PERF_EXTRA.id === c0.id && PERF_EXTRA.d ? PERF_EXTRA.d : {})), otras = Array.isArray(c.direcciones) ? c.direcciones.slice() : [];
   if (a === "perf-dir") { PERF.dirEd = id || "principal"; PERF.dirDel = ""; renderPerfilCli(); setTimeout(() => { const i = $("#pd-dir"); if (i) { i.focus(); i.scrollIntoView({ block: "center", behavior: "smooth" }); } }, 60); return; }
   if (a === "perf-dir-no") { PERF.dirEd = false; renderPerfilCli(); return; }
   if (a === "perf-dir-del") { PERF.dirDel = id; renderPerfilCli(); return; }
@@ -6037,7 +6042,7 @@ function perfilCliHTML() {
       ${fila("Teléfono", c.telefono ? telWaHTML(c.telefono) : "")}
       ${fila("Correo", esc(c.email))}
     </dl></section>
-    ${perfDirsHTML(c)}
+    ${perfDirsHTML(prfDirObj(c))}
     <section class="perf-card"><h3>Condiciones</h3><dl><dt>Tipo de cliente</dt><dd>${esc(c.tipo || "Particular")}</dd>
       ${fila("Forma de pago", c.pagoFijo ? `<b>${esc(c.pagoFijo)}</b> <small class="muted-s">(fija)</small>` : "", "La eliges en cada pedido")}
       ${fila("Precios", c.sinIva ? "Netos (sin IVA)" : "Con IVA incluido")}
@@ -6133,7 +6138,8 @@ function prfUsar(id) {
   const c = S.ses.cliente; if (!c) return;
   c.perfilId = id && perfilesCli().some(x => x.id === id) ? id : "";
   PRF.visto = true; guardarSesion(); prfCerrarModal();
-  const p = perfilAct(); S.eDirGn = ""; S.eDirG = true;
+  const p = perfilAct(); S.eDirGn = ""; S.eDirG = true; PERF.dirEd = false; PERF.dirDel = "";
+  try { PTS.usar = false; ptsFiltrar(); } catch (_) {}
   renderView(); toast(p ? `👤 Estás usando el perfil «${p.nombre}».` : `👤 Estás usando la cuenta principal.`);
 }
 function prfCardHTML() {
@@ -6860,7 +6866,7 @@ const DIST_ORIGEN = { lat: -33.0232, lng: -71.5482 }, DIST_MAX = 5, DIST_RECARGO
 const DIST = { k: "", km: null, buscando: "", t: null };
 const distClave = (dir, comuna) => String(`${dir || ""}|${comuna || ""}`).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9|]+/g, " ").trim();
 function distDatos() {
-  const c = S.ses.cliente || {}, d = $("#e-dir"), co = $("#e-comuna");
+  const c = cliEf() || S.ses.cliente || {}, d = $("#e-dir"), co = $("#e-comuna");
   return { dir: (d ? d.value : c.direccion || "").trim(), comuna: (co ? co.value : c.comuna || "").trim() };
 }
 /* Cobro por distancia desactivado (21-11-2026): no se cobra recargo ni se busca la dirección. */
@@ -15663,7 +15669,7 @@ const fdItems = () => Object.entries(FD.cart).filter(([, n]) => n > 0).map(([k, 
 const fdTot = () => fdItems().reduce((a, x) => a + x.precio * x.n, 0);
 function fdRender() { const el = $("#fd-app"); if (el) el.outerHTML = fdHTML(); }
 function fdTop() {
-  const c = S.ses.cliente || {}, dir = [c.direccion, c.comuna].filter(Boolean).join(", ") || "Calle 1, Viña del Mar", n = fdN();
+  const c = cliEf() || S.ses.cliente || {}, dir = [c.direccion, c.comuna].filter(Boolean).join(", ") || "Calle 1, Viña del Mar", n = fdN();
   return `<div class="fd-top">
     <button type="button" class="fd-sq" data-act="fd-toast" data-m="Perfil (prueba)" aria-label="Perfil">${FD_SV('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>')}</button>
     <button type="button" class="fd-dir" data-act="fd-toast" data-m="Cambiar dirección (prueba)">${FD_SV('<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>')}<span>${esc(dir)}</span><b aria-hidden="true">⌄</b></button>
@@ -15820,7 +15826,7 @@ function mncHTML() {
   </div>`;
 }
 function fdcHTML() {
-  const c = S.ses.cliente, dir = [c.direccion, c.comuna].filter(Boolean).join(", ") || "Agrega tu dirección";
+  const c = cliEf() || S.ses.cliente, dir = [c.direccion, c.comuna].filter(Boolean).join(", ") || "Agrega tu dirección";
   const top = `<div class="fd-top fdc-top">
     <button type="button" class="fd-sq" data-act="cli-tab" data-t="perf" aria-label="Mi perfil">${FD_SV('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>')}</button>
     <button type="button" class="fd-dir" data-act="cli2-dir">${FD_SV('<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>')}<span>${esc(dir)}</span><b aria-hidden="true">⌄</b></button>
@@ -22168,12 +22174,14 @@ async function ajustarPuntos(cid) {
   PTA.guardando = false; renderPuntosAd();
 }
 /* Clientes: puntos (movimientos en «puntos_mov»; solo el equipo y la base de datos los crean). 1 punto = $1 de descuento. */
-const PTS = { lista: [], subs: "", cargado: false, usar: false };
+const PTS = { lista: [], todos: [], subs: "", cargado: false, usar: false };
+/* Cada perfil ve y usa solo sus puntos; la cuenta principal, los que no son de ningún perfil. */
+function ptsFiltrar() { const a = perfilAct(); PTS.lista = PTS.todos.filter(m => a ? m.perfilId === a.id : !m.perfilId); if (PTS.usar && !puntosSaldo()) PTS.usar = false; }
 function subPuntos() {
   const cli = S.ses.cliente; if (!cli || !S.db || PTS.subs === cli.id) return;
   PTS.subs = cli.id;
   S.db.collection("puntos_mov").where("clienteId", "==", cli.id).onSnapshot(sn => {
-    PTS.lista = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})).sort((a, b) => (b.en || 0) - (a.en || 0)); PTS.cargado = true;
+    PTS.todos = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})).sort((a, b) => (b.en || 0) - (a.en || 0)); ptsFiltrar(); PTS.cargado = true;
     if (PTS.usar && !puntosSaldo()) PTS.usar = false;
     pintarPuntosBox(); pintarPuntosPag(); contarPuntos(); try { updateCarritoUI(); } catch (_) {} if (S.cliTab === "perf") renderPerfilCli(); try { renderListas(); } catch (_) {}
   }, () => { PTS.cargado = true; });
