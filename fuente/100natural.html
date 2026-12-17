@@ -6140,6 +6140,7 @@ function prfUsar(id) {
   PRF.visto = true; guardarSesion(); prfCerrarModal();
   const p = perfilAct(); S.eDirGn = ""; S.eDirG = true; PERF.dirEd = false; PERF.dirDel = "";
   try { PTS.usar = false; ptsFiltrar(); } catch (_) {}
+  try { cmuFiltrar(); pintarComunCli(); contarComun(); insigniasRepintar(); } catch (_) {}
   renderView(); toast(p ? `👤 Estás usando el perfil «${p.nombre}».` : `👤 Estás usando la cuenta principal.`);
 }
 function prfCardHTML() {
@@ -22097,6 +22098,8 @@ const CMU = { tab: "lista", ocultos: new Set(), lista: [], subs: false, cargado:
 const cmuOk = a => a && a.nombre && !a.clienteId;
 const cmuProx = () => CMU.lista.filter(a => cmuOk(a) && (!a.fecha || a.fecha >= hoy())).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
 const cmuId = (aid, cid) => String(aid).replace(/[^A-Za-z0-9_-]/g, "_") + "__" + String(cid).replace(/[^A-Za-z0-9_-]/g, "_");
+/* Perfiles de la cuenta: cada perfil tiene sus propias inscripciones (la cuenta principal, las que no son de ningún perfil). */
+function cmuFiltrar() { const a = perfilAct(); CMU.misIns = (CMU.misInsTodas || []).filter(i => a ? i.perfilId === a.id : !i.perfilId); CMU.mias = new Set(CMU.misIns.map(d => d.actividadId)); }
 function subComunidad() {
   if (!S.db) return;
   if (!CMU.subs) { CMU.subs = true; S.db.collection("actividades").limit(300).onSnapshot(sn => { CMU.lista = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})).filter(cmuOk); CMU.cargado = true; renderCmu(); pintarComunCli(); contarComun(); if (S.portal === "cliente" && S.cliTab === "perf") try { renderPerfilCli(); } catch (_) {} }, e => { CMU.cargado = true; console.warn("actividades", e); renderCmu(); }); }
@@ -22111,7 +22114,7 @@ function subComunidad() {
       CMU.offI = S.db.collection("inscripciones").limit(5000).onSnapshot(pintar, e => { console.warn("inscripciones", e); S.db.collection("inscripciones").limit(5000).get().then(pintar).catch(() => { CMU.cargadoI = true; renderCmu(); }); });
       S.db.collection("inscripciones").limit(5000).get().then(sn => { if (!CMU.insc.length) pintar(sn); }).catch(() => {});
     }
-    else if (cli) { CMU.offI = S.db.collection("inscripciones").where("clienteId", "==", cli.id).onSnapshot(sn => { const antes = CMU.mias.size > 0; CMU.misIns = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); CMU.mias = new Set(CMU.misIns.map(d => d.actividadId)); const prim = !CMU.cargadoI; CMU.cargadoI = true; pintarComunCli(); contarComun(); if (prim || antes !== (CMU.mias.size > 0)) insigniasRepintar(); else if (S.cliTab === "perf") renderPerfilCli(); }, () => { CMU.cargadoI = true; }); }
+    else if (cli) { CMU.offI = S.db.collection("inscripciones").where("clienteId", "==", cli.id).onSnapshot(sn => { const antes = CMU.mias.size > 0; CMU.misInsTodas = sn.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); cmuFiltrar(); const prim = !CMU.cargadoI; CMU.cargadoI = true; pintarComunCli(); contarComun(); if (prim || antes !== (CMU.mias.size > 0)) insigniasRepintar(); else if (S.cliTab === "perf") renderPerfilCli(); }, () => { CMU.cargadoI = true; }); }
   }
 }
 function contarComun() { const el = $("#cnt-comun"); if (!el) return; const n = S.ses.cliente ? cmuProx().filter(a => !CMU.mias.has(a.id)).length : 0, t = n ? String(n) : ""; if (el.textContent !== t) el.textContent = t; }
@@ -22125,7 +22128,7 @@ async function marcarAsistencia(insId, si) {
   try {
     if (si) {
       await conReintento(() => S.db.doc("inscripciones/" + insId).update({ asistio: true, asistioEn: Date.now() }));
-      if (pts) await conReintento(() => mov.set({ clienteId: i.clienteId, puntos: pts, motivo: `Trabajo comunitario: ${a.nombre || i.actividad || ""}`, actividadId: i.actividadId, en: Date.now(), por: (S.ses.admin || {}).nombre || "" }));
+      if (pts) await conReintento(() => mov.set({ clienteId: i.clienteId, ...(i.perfilId ? { perfilId: i.perfilId } : {}), puntos: pts, motivo: `Trabajo comunitario: ${a.nombre || i.actividad || ""}`, actividadId: i.actividadId, en: Date.now(), por: (S.ses.admin || {}).nombre || "" }));
       toast(pts ? `✓ Asistencia marcada · ${i.clienteNombre || "El cliente"} recibe ${fmtN(pts)} puntos.` : "✓ Asistencia marcada.");
     } else {
       await conReintento(() => S.db.doc("inscripciones/" + insId).update({ asistio: false }));
@@ -22271,10 +22274,10 @@ function abrirComunidad() {
 }
 async function inscribirse(aid, salir) {
   const cli = S.ses.cliente, a = CMU.lista.find(x => x.id === aid); if (!cli || !a) return;
-  const ref = S.db.doc("inscripciones/" + cmuId(aid, cli.id));
+  const pa = perfilAct(), ce = cliEf() || cli, ref = S.db.doc("inscripciones/" + cmuId(aid, pa ? cli.id + "__" + pa.id : cli.id));
   try {
     if (salir) { await conReintento(() => ref.delete()); CMU.mias.delete(aid); toast("Inscripción cancelada."); }
-    else { await conReintento(() => ref.set({ actividadId: aid, actividad: a.nombre, fecha: a.fecha || "", horario: a.horario || "", descripcion: String(a.descripcion || "").slice(0, 300), clienteId: cli.id, clienteNombre: cli.nombre || "", telefono: cli.telefono || "", tipo: cli.tipo || "", comuna: cli.comuna || "", en: Date.now() })); CMU.mias.add(aid); toast(`🎉 ¡Listo! Quedaste inscrito en «${a.nombre}».`); }
+    else { await conReintento(() => ref.set({ actividadId: aid, actividad: a.nombre, fecha: a.fecha || "", horario: a.horario || "", descripcion: String(a.descripcion || "").slice(0, 300), clienteId: cli.id, clienteNombre: pa ? `${pa.nombre} (perfil de ${cli.nombre || ""})` : cli.nombre || "", telefono: ce.telefono || "", tipo: cli.tipo || "", comuna: ce.comuna || "", ...(pa ? { perfilId: pa.id, perfilNombre: pa.nombre } : {}), en: Date.now() })); CMU.mias.add(aid); toast(`🎉 ¡Listo! Quedaste inscrito en «${a.nombre}».`); }
   } catch (e) { toast(msgError(e)); }
   pintarComunCli(); contarComun();
 }
