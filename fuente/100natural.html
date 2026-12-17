@@ -5568,7 +5568,10 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- Cliente ---------- */
-const esLocal = () => !!(S.ses.cliente && S.ses.cliente.tipo === "Local comercial");
+/* Regla de tipos: el perfil en uso manda (sin perfil, o perfil sin tipo: el tipo de la cuenta).
+   Particular: todos los beneficios (cupones, puntos, juegos, ofertas, grupales…), sin factura y con precio final.
+   Local comercial: sin esos beneficios, con factura y con precio neto. */
+const esLocal = () => !!S.ses.cliente && cliTipoEf() === "Local comercial";
 /* Nombre y tipo del cliente según el perfil en uso (sin perfil, o perfil sin tipo: los de la cuenta). */
 const cliNomEf = () => { const c = S.ses.cliente || {}; let p = null; try { p = perfilAct(); } catch (_) {} return p ? p.nombre : c.nombre || ""; };
 const cliTipoEf = () => { const c = S.ses.cliente || {}; let p = null; try { p = perfilAct(); } catch (_) {} return p && (p.tipo === "Local comercial" || p.tipo === "Particular") ? p.tipo : c.tipo || ""; };
@@ -6064,7 +6067,7 @@ function perfilCliHTML() {
   </div>`;
 }
 function cli2Banners() {
-  const cli = S.ses.cliente, loc = cli && cli.tipo === "Local comercial", h = hoy();
+  const cli = S.ses.cliente, loc = cli && esLocal(), h = hoy();
   const promos = (PR.lista || []).filter(p => p.activa !== false && p.desde && p.desde <= h && (!p.hasta || p.hasta >= h) && (p.aud === "todos" || !p.aud || (p.aud === "local") === loc));
   const bs = promos.map(p => `<article class="cli2-ban promo">${p.foto ? `<img src="${p.foto}" alt="">` : ""}<div><b>${esc(p.titulo || "Promoción")}</b>${(p.items || []).length ? `<small>${esc(promoItemsTxt(p.items))}</small>` : ""}<button type="button" class="cli2-ban-btn" data-act="promo-pedir" data-id="${esc(p.id)}">Pedir ahora →</button></div></article>`);
   bs.push(`<article class="cli2-ban def"><div><b>Agua purificada y papas listas para usar</b><small>Despacho de lunes a sábado, de 10:00 a 18:00 hrs.</small><button type="button" class="cli2-ban-btn" data-act="ir" data-to="catalogo">Pedir ahora →</button></div><span class="cli2-ban-emo" aria-hidden="true">💧🥔</span></article>`);
@@ -6146,6 +6149,9 @@ function prfUsar(id) {
   const p = perfilAct(); S.eDirGn = ""; S.eDirG = true; PERF.dirEd = false; PERF.dirDel = "";
   try { PTS.usar = false; ptsFiltrar(); } catch (_) {}
   try { cmuFiltrar(); pintarComunCli(); contarComun(); insigniasRepintar(); } catch (_) {}
+  /* El tipo puede cambiar con el perfil (Particular / Local comercial): se recargan cupones y juegos y se quita el cupón puesto. */
+  try { CUPC.lista = null; CUPC.en = 0; S.cupon = null; JG.est = null; JG.estDe = ""; if (!grpPuede()) GRP.sel = ""; } catch (_) {}
+  try { if (!esLocal() && (S.cliTab === "con" || S.cliTab === "stk")) S.cliTab = "nuevo"; } catch (_) {}
   renderView(); toast(p ? `👤 Estás usando el perfil «${p.nombre}».` : `👤 Estás usando la cuenta principal.`);
 }
 function prfCardHTML() {
@@ -6684,14 +6690,14 @@ async function aplicarCupon() {
   di("Revisando…");
   let r = null;
   try {
-    if (window.__pya && window.__pya.cliente) { const x = await window.__pya.cliente.rpc("cupon_info", { p_codigo: cod }); if (x.error) throw x.error; r = x.data; }
+    if (window.__pya && window.__pya.cliente) { const x = await window.__pya.cliente.rpc("cupon_info", { p_codigo: cod, p_perfil: (perfilAct() || {}).id || "" }); if (x.error) throw x.error; r = x.data; }
     else {
       const d = await S.db.doc("cupones/" + cod).get(), c = d.exists ? d.data() || {} : null, h = hoy(), cli = S.ses.cliente || {};
       if (!c) r = { ok: false, motivo: "noexiste" };
       else if (c.activo === false) r = { ok: false, motivo: "pausado" };
       else if (c.desde && c.desde > h) r = { ok: false, motivo: "aun" };
       else if (c.hasta && c.hasta < h) r = { ok: false, motivo: "vencido" };
-      else if ((c.aud === "local" || c.aud === "part") && (c.aud === "local") !== (cli.tipo === "Local comercial")) r = { ok: false, motivo: "tipo" };
+      else if ((c.aud === "local" || c.aud === "part") && (c.aud === "local") !== esLocal()) r = { ok: false, motivo: "tipo" };
       else { const us = S.pedidos.filter(p => p.cupon === cod && p.estado !== "cancelado"); r = Object.assign({ ok: true, codigo: cod, usosTotales: us.length, usosCliente: us.filter(p => p.clienteId === cli.id).length }, c, { porCliente: c.porCliente ?? 1 }); }
     }
   } catch (e) { di(msgError(e)); return; }
@@ -6709,9 +6715,9 @@ async function cargarCuponesCli(forzar) {
   if (!forzar && CUPC.lista && Date.now() - CUPC.en < 60000) return CUPC.lista;
   CUPC.cargando = true;
   try {
-    if (window.__pya && window.__pya.cliente) { const x = await window.__pya.cliente.rpc("cupones_disponibles"); if (x.error) throw x.error; CUPC.lista = Array.isArray(x.data) ? x.data : []; }
+    if (window.__pya && window.__pya.cliente) { const x = await window.__pya.cliente.rpc("cupones_disponibles", { p_perfil: (perfilAct() || {}).id || "" }); if (x.error) throw x.error; CUPC.lista = Array.isArray(x.data) ? x.data : []; }
     else {
-      const sn = await S.db.collection("cupones").get(), h = hoy(), loc = cli.tipo === "Local comercial";
+      const sn = await S.db.collection("cupones").get(), h = hoy(), loc = esLocal();
       CUPC.lista = sn.docs.map(d => Object.assign({ codigo: d.id }, d.data() || {})).filter(c => c.activo !== false && !(c.desde && c.desde > h) && !(c.hasta && c.hasta < h) && !((c.aud === "local" || c.aud === "part") && (c.aud === "local") !== loc)).map(c => {
         const us = S.pedidos.filter(p => p.cupon === c.codigo && p.estado !== "cancelado"), pc = c.porCliente === "" || c.porCliente == null ? 1 : Number(c.porCliente), uc = us.filter(p => p.clienteId === cli.id).length;
         return Number(c.maxUsos) && us.length >= Number(c.maxUsos) ? null : { codigo: c.codigo, tipo: c.tipo || "monto", valor: Number(c.valor) || 0, minimo: Number(c.minimo) || 0, tope: Number(c.tope) || 0, hasta: c.hasta || "", porCliente: pc, usosCliente: uc, agotado: pc > 0 && uc >= pc };
@@ -7017,7 +7023,7 @@ async function enviarPedido(btn) {
     const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: precioCli(x.p.id, prCli, sinIvaCli, cli.tipo || ""), cant: x.q }));
     const premJg = premiosCarrito(); premJg.forEach(g => its.push({ id: g.prod, nombre: "🎁 " + etiqueta(PROD[g.prod]) + " (premio)", detalle: detalle(PROD[g.prod]), precio: 0, cant: 1, premio: true }));
     const doc = {
-      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: quien || (perfilAct() ? perfilAct().nombre : ""), ...(perfilAct() ? { perfilId: perfilAct().id, perfilNombre: perfilAct().nombre } : {}), telefono: tel, direccion: retiro ? LOCALES_RETIRO[retiroIdx()].dir : dir, depto: retiro ? "" : depto, comuna: retiro ? LOCALES_RETIRO[retiroIdx()].comuna : comuna,
+      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cliTipoEf() || cli.tipo || "", solicitante: quien || (perfilAct() ? perfilAct().nombre : ""), ...(perfilAct() ? { perfilId: perfilAct().id, perfilNombre: perfilAct().nombre } : {}), telefono: tel, direccion: retiro ? LOCALES_RETIRO[retiroIdx()].dir : dir, depto: retiro ? "" : depto, comuna: retiro ? LOCALES_RETIRO[retiroIdx()].comuna : comuna,
       fechaEntrega: fecha, horario, pago, nota, items: its, bidones: bidonesDoc(),
       total: Math.max(0, itSub(its) + 0 + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total - puntosDescuento(Math.max(0, itSub(its) + cargoCarrito() + recargoDist() - cuponDescuento(itSub(its)) - descExtra().total))) + despachoCli() + propinaMonto(),
       ...(propinaMonto() ? { propina: propinaMonto() } : {}),
@@ -8300,7 +8306,7 @@ const pagoEstHTML = (act, actual, nPend, mPend, nPag, mPag) => `<div class="pago
     <button type="button" class="pe-pend" data-act="${act}" data-e="pend" aria-pressed="${actual !== "pag"}"><span>Pendiente de pago</span><b>${fmtN(nPend)}</b><small>${clp(mPend)}</small></button>
     <button type="button" class="pe-pag" data-act="${act}" data-e="pag" aria-pressed="${actual === "pag"}"><span>Pagado</span><b>${fmtN(nPag)}</b><small>${clp(mPag)}</small></button>
   </div>`;
-const cliParticular = () => !!(S.ses.cliente && S.ses.cliente.tipo !== "Local comercial");
+const cliParticular = () => !!S.ses.cliente && !esLocal();
 const pagoOk = () => { pagoAuthLeer(); return !!(S.ses.cliente && (cliParticular() || (S.pagoAuth && S.pagoAuth.clienteId === S.ses.cliente.id))); };
 function renderPagos() {
   const pc = $("#pagos-cli");
@@ -22208,7 +22214,7 @@ function subCredito() {
 const creditoSaldo = () => Math.max(0, Math.floor(CRE.lista.reduce((t, m) => t + (Number(m.monto) || 0), 0)));
 const creditoDesc = totalAntes => S.portal === "cliente" && S.ses.cliente && CRE.subs === S.ses.cliente.id && !S.editPedido && verPrecios() ? Math.max(0, Math.min(creditoSaldo(), Math.floor(Number(totalAntes) || 0))) : 0;
 /* Solo los clientes Particulares acumulan y usan puntos (los Locales comerciales no). */
-const ptsAplica = () => { const c = S.ses.cliente; return !!c && c.tipo !== "Local comercial"; };
+const ptsAplica = () => { const c = S.ses.cliente; return !!c && !esLocal(); };
 /* 100 puntos por cada $1.000 del total pagado del pedido (la base de datos aplica la misma regla). */
 const puntosPorTotal = t => Math.max(0, Math.floor((Number(t) || 0) / 1000) * 100);
 const puntosSaldo = () => Math.max(0, Math.floor(PTS.lista.reduce((t, m) => t + (Number(m.puntos) || 0), 0)));
@@ -22551,7 +22557,7 @@ function marcarPromo(id) {
 /* Promociones activas para este cliente (aunque ya las haya visto o descartado): botón «Promociones» del Inicio. */
 function promosActivasCli() {
   const cli = S.ses.cliente; if (!cli) return [];
-  const loc = cli.tipo === "Local comercial", h = hoy();
+  const loc = esLocal(), h = hoy();
   return PR.lista.filter(p => p.activa !== false && p.foto && p.desde && p.desde <= h && (!p.hasta || p.hasta >= h) && (p.aud === "todos" || !p.aud || (p.aud === "local") === loc)).sort((a, b) => (b.creado || 0) - (a.creado || 0));
 }
 function contarPromosCli() { const el = $("#cnt-promos"); if (!el) return; const n = S.ses.cliente ? promosActivasCli().length : 0, t = n ? String(n) : ""; if (el.textContent !== t) el.textContent = t; }
@@ -22568,7 +22574,7 @@ function abrirPromosCli() {
 }
 function promoParaCliente() {
   const cli = S.ses.cliente; if (!cli) return null;
-  const desc = new Set(promoDescartadas()[cli.id] || []), vistas = PR.vistas || new Set(), loc = cli.tipo === "Local comercial", h = hoy();
+  const desc = new Set(promoDescartadas()[cli.id] || []), vistas = PR.vistas || new Set(), loc = esLocal(), h = hoy();
   return PR.lista.filter(p => p.activa !== false && p.foto && p.desde && p.desde <= h && (!p.hasta || p.hasta >= h) && (p.aud === "todos" || !p.aud || (p.aud === "local") === loc) && !desc.has(promoKey(p.id)) && !vistas.has(cli.id + ":" + promoKey(p.id)))
     .sort((a, b) => (a.creado || 0) - (b.creado || 0))[0] || null;
 }
@@ -23014,7 +23020,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 const JG = { est: null, cargando: false, err: "", vista: null, board: null, vueltas: [], jugando: false, res: null, cfg: null, adSub: false, adDocs: [], adCargado: false, adEd: null, rot: 0, rul: null, ras: null };
 const JG_DEF = { activo: true, prob: 0.05, cada: 1000, jugadas: 1, premios: ["ap20", "p1b12", "p1g"] };
 const JG_SUB = { ruleta: { activo: true, prob: 0.1, cada: 1000, bonoTransf: 3 }, raspa: { activo: true, prob: 0.15 }, racha: { activo: true, semanas: 4, premio: "ap20" } };
-const jgRpc = async (fn, args) => { if (!(window.__pya && window.__pya.cliente)) return null; const x = await window.__pya.cliente.rpc(fn, Object.assign({ p_cliente: S.ses.cliente ? S.ses.cliente.id : null }, args || {})); if (x.error) throw new Error(x.error.message || "Error"); return x.data; };
+const jgRpc = async (fn, args) => { if (!(window.__pya && window.__pya.cliente)) return null; const x = await window.__pya.cliente.rpc(fn, Object.assign({ p_cliente: S.ses.cliente ? S.ses.cliente.id : null, p_perfil: (perfilAct() || {}).id || "" }, args || {})); if (x.error) throw new Error(x.error.message || "Error"); return x.data; };
 const jgCfg = () => { const c = Object.assign({}, JG_DEF, JG.cfg || {}); for (const k in JG_SUB) c[k] = Object.assign({}, JG_SUB[k], (JG.cfg || {})[k] || {}); return c; };
 const jgEmo = id => { const p = PROD[id] || {}; return p.fam === "papa" ? (/bast/i.test(p.nombre || "") ? "🍟" : "🥔") : /alcalina/i.test(detalle(p) || "") ? "💎" : "💧"; };
 const jgNom = id => PROD[id] ? etiqueta(PROD[id]) : "Producto";
