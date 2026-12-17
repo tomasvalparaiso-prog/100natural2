@@ -9355,7 +9355,8 @@ function usuFormHTML(t, u, cols) {
         ${cli ? `<fieldset class="campo full"><legend>Tipo de cliente</legend><div class="seg">${["Local comercial", "Particular"].map(v => `<label><input type="radio" name="ue-tipo" value="${v}" ${u.tipo === v ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>
         <label class="campo full"><span>Dirección</span><input class="ue-dir" value="${esc(u.direccion)}" maxlength="120"></label>
         <label class="campo"><span>Casa / Depto</span><input class="ue-depto" value="${esc(u.depto)}" maxlength="60"></label>
-        <label class="campo"><span>Comuna</span><input class="ue-comuna" autocomplete="off" value="${esc(u.comuna)}" maxlength="60"></label>` : ""}
+        <label class="campo"><span>Comuna</span><input class="ue-comuna" autocomplete="off" value="${esc(u.comuna)}" maxlength="60"></label>
+        <label class="campo full ue-hor-box"${u.tipo === "Local comercial" ? "" : " hidden"}><span>🕒 Horario del local <em>(cuándo se puede entregar)</em></span><input class="ue-horario" value="${esc(u.horarioLocal || "")}" maxlength="120" placeholder="Ej.: Lun a Vie 9:00–18:00 · Sáb 10:00–14:00"></label>` : ""}
       </div>
       <div class="campos ue-clave-box"><label class="campo full"><span>Nueva clave <em>(déjala vacía para no cambiarla)</em></span><input class="ue-clave" type="text" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="Mínimo 4 caracteres"></label>
         <p class="muted-s full">Si cambias el usuario, la persona entra con el nuevo y su clave sigue igual. Si pones una nueva clave, entrégasela; por seguridad no se puede ver después.</p></div>
@@ -9363,6 +9364,8 @@ function usuFormHTML(t, u, cols) {
       <div class="acciones"><button type="button" class="btn chico primario" data-act="usu-guardar" data-id="${esc(u.id)}">Guardar cambios</button><button type="button" class="btn chico suave" data-act="usu-edit-no">Cancelar</button></div>
     </div></td></tr>`;
 }
+/* Horario del local: el campo se ve solo cuando el tipo elegido es Local comercial. */
+document.addEventListener("change", e => { const r = e.target; if (!r || r.name !== "ue-tipo") return; const b = r.closest(".usu-form"), h = b && b.querySelector(".ue-hor-box"); if (h) h.hidden = r.value !== "Local comercial"; });
 async function guardarUsuario(id, btn) {
   const box = document.querySelector(`.usu-form[data-id="${CSS.escape(id)}"]`), t = US.tab;
   if (!box || !S.db) return;
@@ -9383,6 +9386,7 @@ async function guardarUsuario(id, btn) {
   }
   if (t === "clientes") {
     Object.assign(datos, { tipo: (box.querySelector('input[name="ue-tipo"]:checked') || {}).value || "", direccion: val(".ue-dir"), depto: val(".ue-depto"), comuna: val(".ue-comuna") });
+    if (datos.tipo === "Local comercial") datos.horarioLocal = val(".ue-horario");
     if (!datos.direccion) { err.textContent = "Escribe la dirección."; return; }
   }
   ocupar(btn, true, "Guardando…");
@@ -9461,7 +9465,7 @@ function usuariosHTML() {
   const regCel = u => u.creado ? `<span class="uc-f">${esc(new Date(u.creado).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }))}</span><small class="muted-s">${fmtHora(u.creado)}</small>` : `<span class="muted-s">Sin fecha</span>`;
   const chipRol = (t, l) => `<span class="uc-rol"><span class="uc-ri" aria-hidden="true">${usuIco(t === "clientes" ? "clientes" : t)}</span>${esc(l)}</span>`;
   const usuFila = (t, l, u, o) => US.tab === t && US.edit === u.id ? usuFormHTML(t, u, o.cols) : `<tr class="uc-tr" style="--rc:${USU_COL[t] || "#5b6b70"}">
-      <td class="uc-who"><span class="uc-av" aria-hidden="true">${esc(inic(u.nombre))}</span><span class="uc-n"><b>${esc(u.nombre)}</b><small>@${esc(u.usuario || u.id)}${t === "pagadores" && u.cargo ? " · " + esc(u.cargo) : ""}${t === "pagadores" && u.clienteNombre && !o.colCli ? " · de " + esc(u.clienteNombre) : ""}</small></span></td>
+      <td class="uc-who"><span class="uc-av" aria-hidden="true">${esc(inic(u.nombre))}</span><span class="uc-n"><b>${esc(u.nombre)}</b><small>@${esc(u.usuario || u.id)}${t === "clientes" && u.tipo === "Local comercial" && u.horarioLocal ? ` · 🕒 ${esc(u.horarioLocal)}` : ""}${t === "pagadores" && u.cargo ? " · " + esc(u.cargo) : ""}${t === "pagadores" && u.clienteNombre && !o.colCli ? " · de " + esc(u.clienteNombre) : ""}</small></span></td>
       <td class="uc-tipo" data-l="Tipo">${t === "clientes" ? tipoCel(t, "", u) : chipRol(t, l)}</td>
       ${o.colCli ? `<td class="uc-cli" data-l="Cliente">${esc(u.clienteNombre || "–")}</td>` : ""}
       <td class="uc-tel" data-l="Teléfono">${t === "pagadores" && !u.telefono ? telPagadorHTML(u) : u.telefono ? telWaHTML(u.telefono) : `<span class="muted-s">Sin teléfono</span>`}</td>
