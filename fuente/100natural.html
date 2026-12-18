@@ -9314,7 +9314,7 @@ function subUsuarios() {
   if (US.subs || !S.db) return;
   US.subs = true;
   for (const [c] of US_TABS) S.db.collection(c).limit(10000).onSnapshot(s => {
-    US.data[c] = s.docs.map(d => { const x = Object.assign({}, d.data() || {}); if (x.nombre) x.nombre = nomOk(x.nombre); return { pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), tipo: String(x.tipo || ""), horarioLocal: String(x.horarioLocal || ""), cargo: String(x.cargo || ""), clienteNombre: String(x.clienteNombre || ""), clienteId: String(x.clienteId || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, preciosNeto: x.preciosNeto && typeof x.preciosNeto === "object" ? x.preciosNeto : {}, preciosNetoKg: x.preciosNetoKg && typeof x.preciosNetoKg === "object" ? x.preciosNetoKg : {}, sinIva: !!x.sinIva, ocultos: Array.isArray(x.ocultos) ? x.ocultos : [], usuario: String(x.usuario || d.id), creado: Number(x.creado) || 0, porAdmin: !!x.creadoPorAdmin }; }).sort((a, b) => (b.creado || -Infinity) - (a.creado || -Infinity) || a.nombre.localeCompare(b.nombre, "es"));
+    US.data[c] = s.docs.map(d => { const x = Object.assign({}, d.data() || {}); if (x.nombre) x.nombre = nomOk(x.nombre); return { pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), tipo: String(x.tipo || ""), horarioLocal: String(x.horarioLocal || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object") : [], cargo: String(x.cargo || ""), clienteNombre: String(x.clienteNombre || ""), clienteId: String(x.clienteId || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, preciosNeto: x.preciosNeto && typeof x.preciosNeto === "object" ? x.preciosNeto : {}, preciosNetoKg: x.preciosNetoKg && typeof x.preciosNetoKg === "object" ? x.preciosNetoKg : {}, sinIva: !!x.sinIva, ocultos: Array.isArray(x.ocultos) ? x.ocultos : [], usuario: String(x.usuario || d.id), creado: Number(x.creado) || 0, porAdmin: !!x.creadoPorAdmin }; }).sort((a, b) => (b.creado || -Infinity) - (a.creado || -Infinity) || a.nombre.localeCompare(b.nombre, "es"));
     US.cargado[c] = true; renderUsuarios(true); if (c === "usuarios_pizzas") renderAdPz(); if (c === "clientes") { renderPloc(); renderVloc(); } if (c === "usuarios_utfsm") renderAdUt(); if (c === "repartidores" && AVR.msg) pintarAvisoRep(); if (c === "usuarios_agua" && AG.edF && $("#agi-usr") && document.activeElement !== $("#agi-usr")) renderAguaPanel(); if (c === "usuarios_papas" && S.portal === "admin" && PP.tab === "prod" && $("#pp-usr") && document.activeElement !== $("#pp-usr")) { const el = $("#pp-usr"); const h = document.createElement("div"); h.innerHTML = ppUsrHTML(); el.closest(".pp-usr").replaceWith(h.firstElementChild); } if (c === "clientes") renderPrecios(true); try { if (AD.local === "cliprod") renderCpe(); } catch (_) {} if (S.portal === "admin" && (AD.local === "est" || AD.local === "estpro")) renderEst(); if (c === "repartidores" && S.edPed && S.edF) { edLeer(S.edPed); refrescarEd(); }
   }, e => { US.cargado[c] = true; console.warn(c, e); renderUsuarios(true); });
 }
@@ -9358,6 +9358,9 @@ function usuFormHTML(t, u, cols) {
         <label class="campo full"><span>Dirección</span><input class="ue-dir" value="${esc(u.direccion)}" maxlength="120"></label>
         <label class="campo"><span>Casa / Depto</span><input class="ue-depto" value="${esc(u.depto)}" maxlength="60"></label>
         <label class="campo"><span>Comuna</span><input class="ue-comuna" autocomplete="off" value="${esc(u.comuna)}" maxlength="60"></label>
+        <div class="campo full ue-dirs"><span class="ue-dirs-t">📍 Otras direcciones de entrega <em>(el cliente las ve en «Mis direcciones de entrega»)</em></span>
+          <div class="ue-dirs-l">${(Array.isArray(u.direcciones) ? u.direcciones : []).map(ueDirFila).join("")}</div>
+          <button type="button" class="btn chico suave" data-act="ue-dir-mas">➕ Agregar dirección</button></div>
         <label class="campo full ue-hor-box"${u.tipo === "Local comercial" ? "" : " hidden"}><span>🕒 Horario del local <em>(cuándo se puede entregar)</em></span><input class="ue-horario" value="${esc(u.horarioLocal || "")}" maxlength="120" placeholder="Ej.: Lun a Vie 9:00–18:00 · Sáb 10:00–14:00"></label>` : ""}
       </div>
       <div class="campos ue-clave-box"><label class="campo full"><span>Nueva clave <em>(déjala vacía para no cambiarla)</em></span><input class="ue-clave" type="text" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="Mínimo 4 caracteres"></label>
@@ -9375,6 +9378,22 @@ document.addEventListener("click", async e => {
   box.hidden = false; b.setAttribute("aria-expanded", "true");
   if (!(cid in HORLOC)) { box.textContent = "Cargando horario…"; try { const d = await S.db.doc("clientes/" + cid).get(); HORLOC[cid] = d.exists ? String((d.data() || {}).horarioLocal || "") : ""; } catch (_) { box.textContent = "No se pudo cargar el horario. Revisa tu conexión."; return; } }
   box.textContent = HORLOC[cid] ? "🕒 " + HORLOC[cid] : "Este local todavía no tiene horario guardado.";
+});
+/* Lista clientes › Editar: otras direcciones de entrega del cliente (las mismas de «Mis direcciones de entrega»). */
+function ueDirFila(d) {
+  d = d || {};
+  return `<fieldset class="ue-dir-f" data-id="${esc(d.id || "")}">
+    <label class="campo"><span>Nombre</span><input class="ued-nom" value="${esc(d.nombre || "")}" maxlength="40" placeholder="Ej.: Trabajo, Local 2"></label>
+    <label class="campo"><span>Tipo</span><select class="ued-tipo"><option value="">Del cliente</option>${["Particular", "Local comercial"].map(v => `<option ${d.tipo === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+    <label class="campo full"><span>Dirección</span><input class="ued-dir" value="${esc(d.direccion || "")}" maxlength="120"></label>
+    <label class="campo"><span>Casa / Depto</span><input class="ued-depto" value="${esc(d.depto || "")}" maxlength="60"></label>
+    <label class="campo"><span>Comuna</span><input class="ued-com" value="${esc(d.comuna || "")}" maxlength="60" autocomplete="off"></label>
+    <button type="button" class="btn chico suave ued-quitar" data-act="ue-dir-quitar" aria-label="Quitar esta dirección">🗑️ Quitar</button></fieldset>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="ue-dir-mas"],[data-act="ue-dir-quitar"]'); if (!b) return;
+  if (b.dataset.act === "ue-dir-quitar") { const f = b.closest(".ue-dir-f"); if (f) f.remove(); return; }
+  const l = b.parentElement.querySelector(".ue-dirs-l"); if (!l) return; l.insertAdjacentHTML("beforeend", ueDirFila({})); const i = l.lastElementChild.querySelector(".ued-nom"); if (i) i.focus();
 });
 /* Horario del local: el campo se ve solo cuando el tipo elegido es Local comercial. */
 document.addEventListener("change", e => { const r = e.target; if (!r || r.name !== "ue-tipo") return; const b = r.closest(".usu-form"), h = b && b.querySelector(".ue-hor-box"); if (h) h.hidden = r.value !== "Local comercial"; });
@@ -9399,6 +9418,12 @@ async function guardarUsuario(id, btn) {
   if (t === "clientes") {
     Object.assign(datos, { tipo: (box.querySelector('input[name="ue-tipo"]:checked') || {}).value || "", direccion: val(".ue-dir"), depto: val(".ue-depto"), comuna: val(".ue-comuna") });
     if (datos.tipo === "Local comercial") datos.horarioLocal = val(".ue-horario");
+    { const prev = Array.isArray(u0.direcciones) ? u0.direcciones : [], vf = (f, c) => ((f.querySelector(c) || {}).value || "").trim();
+      const ds = [...box.querySelectorAll(".ue-dir-f")].map((f, k) => { const id = f.dataset.id || "d" + Date.now().toString(36) + k, old = prev.find(x => x.id === id) || {}, dir = vf(f, ".ued-dir");
+        if (!dir) return null; const cambio = dir !== old.direccion || vf(f, ".ued-com") !== (old.comuna || "");
+        const o = Object.assign({}, cambio ? Object.fromEntries(Object.entries(old).filter(([kk]) => !["lat", "lng", "verif", "geo"].includes(kk))) : old, { id, nombre: vf(f, ".ued-nom") || "Otra dirección", direccion: dir, depto: vf(f, ".ued-depto"), comuna: vf(f, ".ued-com") });
+        const t = vf(f, ".ued-tipo"); if (t) o.tipo = t; else delete o.tipo; return o; }).filter(Boolean);
+      datos.direcciones = ds; }
     if (!datos.direccion) { err.textContent = "Escribe la dirección."; return; }
   }
   ocupar(btn, true, "Guardando…");
@@ -25329,6 +25354,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .comp-n-btn{width:100%;justify-content:center;cursor:pointer}.comp-n-ok{display:flex;gap:12px;align-items:center}.comp-n-ok img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.comp-n-ok>div{display:grid;gap:6px}.comp-n-ok label{cursor:pointer}
 .dist-res-li .s{color:#b45309}.dist-ped{color:#b45309}
 .rep-horloc{display:block;margin:6px 0 0;padding:6px 10px;border-radius:12px;background:rgba(14,116,144,.08);border:1px solid rgba(14,116,144,.25);font-size:.88rem;font-weight:600}.rep-horloc[hidden]{display:none}
+.ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
 
 /* Páginas como perfiles (estilo «¿Quién está viendo?»): al tocar el logo, cada página es un círculo de color con su ícono y el nombre debajo. */
