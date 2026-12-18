@@ -6299,16 +6299,18 @@ function pedImgCanvas(p) {
   const wrap = (t, font, max) => { x.font = font; const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const w of par.split(" ")) { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > max && l) { out.push(l); l = w; } else l = tt; } out.push(l); } return out; };
   const n0 = v => Math.round(Number(v) || 0), neto = v => Math.round((Number(v) || 0) / (1 + IVA)), dec = v => String(Math.round(v * 10) / 10).replace(".", ",");
   const conFac = !!p.conIva, est = ESTADO[p.estado] || p.estado || "Pendiente";
+  /* Cliente particular (sin factura): solo valores finales, sin valores netos. */
+  const part = !conFac && tipoCli(p) !== "Local comercial";
   const datos = [["👤", `${p.clienteNombre || "Cliente"}${tipoCli(p) ? " · " + tipoCli(p) : ""}`], p.telefono ? ["📞", p.telefono] : null, ["📅", `${cap(fmtFecha(p.fechaEntrega))}${p.horario ? " · " + p.horario : ""}`], p.direccion ? ["📍", `${p.direccion}${p.depto ? ", " + p.depto : ""}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`] : null,
     p.repartidorNombre ? ["🛵", `Repartidor: ${p.repartidorNombre}`] : null, ["🧾", `${conFac ? "Con factura (IVA desglosado)" : "Boleta (IVA incluido)"}${p.pago ? " · Pago: " + p.pago : ""}${pagado(p) ? " · ✅ Pagado" : ""}`], p.nota ? ["📝", p.nota] : null].filter(Boolean);
   /* Productos: precio unitario, total de la línea y el precio neto por kilo (papas) o por bidón / unidad (agua). */
   let kgT = 0, ltT = 0, sub = 0;
   const its = items(p).map(i => { const pr = PROD[i.id], q = Number(i.cant) || 0, pu = Number(i.precio) || 0, lin = pu * q, n = itRen(i).nombre || (pr ? etiqueta(pr) : i.id), det = pr ? detalle(pr) : "";
     sub += lin; const sl = [];
-    if (pr && pr.fam === "papa") { const kg = kgDe(i); kgT += kg; if (kg && lin) sl.push(`${dec(kg)} kg · neto ${clp(neto(lin / kg))}/kg${conFac ? "" : ` · ${clp(n0(lin / kg))}/kg con IVA`}`); }
+    if (pr && pr.fam === "papa") { const kg = kgDe(i); kgT += kg; if (kg && lin) sl.push(part ? `${dec(kg)} kg · ${clp(n0(lin / kg))}/kg` : `${dec(kg)} kg · neto ${clp(neto(lin / kg))}/kg${conFac ? "" : ` · ${clp(n0(lin / kg))}/kg con IVA`}`); }
     else if (pr && pr.fam === "agua") { const bt = bidonTam(i.id), m = String(pr.medida || ""), l = (parseFloat(m.replace(",", ".")) || 0) / (/cc/i.test(m) ? 1000 : 1); ltT += l * q;
-      if (pu) sl.push(`${bt ? `Neto por bidón ${clp(neto(pu))}` : `Neto c/u ${clp(neto(pu))}`}${l ? ` · ${dec(l * q)} L` : ""}${!conFac ? ` · ${clp(pu)} c/u con IVA` : ""}`); }
-    else if (pu) sl.push(`Neto c/u ${clp(neto(pu))}`);
+      if (pu) sl.push(part ? `${bt ? `${clp(pu)} por bidón` : `${clp(pu)} c/u`}${l ? ` · ${dec(l * q)} L` : ""}` : `${bt ? `Neto por bidón ${clp(neto(pu))}` : `Neto c/u ${clp(neto(pu))}`}${l ? ` · ${dec(l * q)} L` : ""}${!conFac ? ` · ${clp(pu)} c/u con IVA` : ""}`); }
+    else if (pu) sl.push(part ? `${clp(pu)} c/u` : `Neto c/u ${clp(neto(pu))}`);
     return { q: `${fmtN(q)}×`, n: det && !String(n).includes(det) ? `${n} · ${det}` : n, m: lin ? clp(lin) : "", sl }; });
   const bid = p.bidones || {}, bidTxt = TAM_BIDON.filter(t => bid[t]).map(t => { const b = bid[t], pend = (Number(b.pedidos) || 0) - (Number(b.devueltos) || 0); return `Bidón ${t} L: devuelve ${Number(b.devueltos) || 0}${pend > 0 ? ` · ${pend} ${bidCobrado(p) ? (pend === 1 ? "vendido" : "vendidos") : (pend === 1 ? "prestado" : "prestados")}` : ""}`; });
   const dg = descGuardados(p, sub), tot = totalPed(p, 0);
@@ -6343,7 +6345,7 @@ function pedImgCanvas(p) {
       if (res.length > 1) for (const [l, v] of res) fila(l, v);
       if (conFac) { fila("Neto", tot - ivaV); fila(`IVA (${Math.round(IVA * 100)}%)`, ivaV); }
       fila("Total", tot, true);
-      if (!conFac) { if (dibujar) { x.fillStyle = "#64748b"; x.font = `500 28px ${F}`; x.fillText(`IVA incluido: ${clp(ivaV)} · Neto ${clp(tot - ivaV)}`, PAD, y - 18); } y += 24; }
+      if (!conFac && !part) { if (dibujar) { x.fillStyle = "#64748b"; x.font = `500 28px ${F}`; x.fillText(`IVA incluido: ${clp(ivaV)} · Neto ${clp(tot - ivaV)}`, PAD, y - 18); } y += 24; }
     }
     return y + 100;
   };
