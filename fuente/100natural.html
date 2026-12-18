@@ -5882,20 +5882,28 @@ const dirTipoChip = t => t === "Local comercial" ? `<small class="pd-tag pd-fac"
 const dirIco = n => /trabajo|oficina/i.test(n || "") ? "💼" : /pap|mam|famil/i.test(n || "") ? "👪" : /casa|hogar|princip/i.test(n || "") ? "🏠" : "📍";
 const eDirAct = () => ({ direccion: (($("#e-dir") || {}).value || "").trim(), depto: (($("#e-depto") || {}).value || "").trim(), comuna: (($("#e-comuna") || {}).value || "").trim() });
 function eDirsHTML() {
-  const c = cliEf(); if (!c || esLocal() || S.editPedido) return "";
+  const c = cliEf(); if (!c || (esLocal() && dirsCli(c).length < 2) || S.editPedido) return "";
   const ds = dirsCli(c), act = $("#e-dir") ? dirNorm(eDirAct()) : dirNorm(ds[0] || {}), nueva = !!act && !ds.some(d => dirNorm(d) === act);
   return `<div class="e-dirs" role="group" aria-label="Mis direcciones"><span class="e-dirs-t">Enviar a:</span>${ds.map(d => `<button type="button" class="busq-chip" data-act="edir-usar" data-id="${esc(d.id)}" aria-pressed="${dirNorm(d) === act}"><span aria-hidden="true">${dirIco(d.nombre)}</span>${esc(d.nombre)}${dirTipoEf(d, c) === "Local comercial" ? " 🏪" : ""}</button>`).join("")}<button type="button" class="busq-chip" data-act="edir-nueva" aria-pressed="${nueva}">➕ Otra dirección</button></div>
     ${(() => { const t = dirSelTipo(c); return `<p class="e-dir-doc">${t === "Local comercial" ? "🏪 Pedido a local comercial: <b>con factura</b> (IVA desglosado)." : "🏠 Pedido particular: <b>sin factura</b> (boleta)."} <small>Se cambia en Mi perfil › Mis direcciones.</small></p>`; })()}
     ${nueva ? `<div class="e-dir-guardar"><label class="chk"><input type="checkbox" id="e-dir-g" ${S.eDirG === false ? "" : "checked"}> Guardar en mis direcciones como</label><input id="e-dir-gn" list="dir-noms" placeholder="Ej.: Trabajo" value="${esc(S.eDirGn || "")}"><datalist id="dir-noms">${DIR_NOMS.map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>` : ""}`;
 }
-setInterval(() => { if (S.portal === "cliente" && $("#e-dirs")) pintarEDirs(); }, 1500);
-function pintarEDirs() { const b = $("#e-dirs"); if (!b) return; const a = document.activeElement, keep = a && b.contains(a) ? a.id : ""; const h = eDirsHTML(); if (b.innerHTML !== h) { b.innerHTML = h; if (keep) { const n = document.getElementById(keep); if (n) n.focus(); } } }
+setInterval(() => { if (S.portal === "cliente" && ($("#e-dirs") || $("#e-dirs-rev"))) pintarEDirs(); }, 1500);
+/* Paso 4 (Revisa y envía): si el cliente tiene más de una dirección guardada, puede elegir a cuál se envía. */
+function eDirsRevHTML() {
+  const c = cliEf(); if (S.portal !== "cliente" || !c || S.editPedido) return "";
+  const ds = dirsCli(c); if (ds.length < 2) return "";
+  const act = $("#e-dir") ? dirNorm(eDirAct()) : dirNorm(ds[0] || {}), d = ds.find(x => dirNorm(x) === act), cur = $("#e-dir") ? eDirAct() : ds[0] || {};
+  return `<div class="e-dirs e-dirs-rev" role="group" aria-label="Elegir dirección de entrega"><span class="e-dirs-t">📍 Enviar a:</span>${ds.map(x => `<button type="button" class="busq-chip" data-act="edir-usar" data-id="${esc(x.id)}" aria-pressed="${dirNorm(x) === act}"><span aria-hidden="true">${dirIco(x.nombre)}</span>${esc(x.nombre)}${dirTipoEf(x, c) === "Local comercial" ? " 🏪" : ""}</button>`).join("")}</div>
+    <p class="e-dir-doc">${esc([cur.direccion, cur.depto, cur.comuna].filter(Boolean).join(", ") || "Sin dirección")}${d ? "" : " <small>(otra dirección)</small>"} · ${dirSelTipo(c) === "Local comercial" ? "🏪 con factura" : "🏠 boleta"}</p>`;
+}
+function pintarEDirs() { { const r = $("#e-dirs-rev"); if (r) { const h2 = eDirsRevHTML(); if (r.innerHTML !== h2) r.innerHTML = h2; } } const b = $("#e-dirs"); if (!b) return; const a = document.activeElement, keep = a && b.contains(a) ? a.id : ""; const h = eDirsHTML(); if (b.innerHTML !== h) { b.innerHTML = h; if (keep) { const n = document.getElementById(keep); if (n) n.focus(); } } }
 document.addEventListener("input", e => { const id = e.target && e.target.id; if (id === "e-dir" || id === "e-depto" || id === "e-comuna") pintarEDirs(); else if (id === "e-dir-gn") S.eDirGn = e.target.value; });
 document.addEventListener("change", e => { if (e.target && e.target.id === "e-dir-g") S.eDirG = e.target.checked; });
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-act="edir-usar"],[data-act="edir-nueva"]'); if (!b) return;
   e.preventDefault(); const set = (id, v) => { const n = $("#" + id); if (n) n.value = v; };
-  if (b.dataset.act === "edir-usar") { const d = dirsCli().find(x => x.id === b.dataset.id); if (d) { set("e-dir", d.direccion); set("e-depto", d.depto || ""); set("e-comuna", d.comuna || ""); } }
+  if (b.dataset.act === "edir-usar") { const d = dirsCli().find(x => x.id === b.dataset.id); if (d) { set("e-dir", d.direccion); set("e-depto", d.depto || ""); set("e-comuna", d.comuna || ""); for (const k of ["e-dir", "e-comuna"]) { const n = $("#" + k); if (n) { n.dispatchEvent(new Event("input", { bubbles: true })); n.dispatchEvent(new Event("change", { bubbles: true })); } } try { updateCarritoUI(); } catch (_) {} } }
   else { set("e-dir", ""); set("e-depto", ""); S.eDirGn = ""; S.eDirG = true; pintarEDirs(); const n = $("#e-dir"); if (n) n.focus(); return; }
   pintarEDirs();
 });
@@ -6627,7 +6635,7 @@ function entregaHTML(c) {
         <div class="campos" data-wz="3">
           ${entModoHTML()}
           ${esLocal() ? `<label class="campo full"><span>Tu nombre <em>quien hace el pedido</em></span><input id="e-quien" autocomplete="off" value="${esc((perfilAct() || {}).nombre || "")}" placeholder="Ej.: Juan Pérez"></label>` : ""}
-          ${esLocal() ? "" : `<div class="campo full" id="e-dirs">${eDirsHTML()}</div>`}
+          ${esLocal() && dirsCli().length < 2 ? "" : `<div class="campo full" id="e-dirs">${eDirsHTML()}</div>`}
           ${esLocal() ? `<label class="campo full"><span>Dirección</span><input id="e-dir" autocomplete="address-line1" value="${esc(c.direccion)}"></label>` : `<div class="campo full dir-fila"><label class="campo"><span>Dirección</span><input id="e-dir" autocomplete="address-line1" value="${esc(c.direccion)}"></label><label class="campo"><span>Casa / Depto</span><input id="e-depto" autocomplete="address-line2" value="${esc(c.depto || "")}" placeholder="Opcional"></label></div>`}
           <div class="campo full dir-fila cm-fila"><label class="campo"><span>Comuna</span><input id="e-comuna" autocomplete="off" value="${esc(c.comuna)}"></label>
           <label class="campo"><span>Teléfono</span><input id="e-tel" type="tel" inputmode="tel" value="${esc(c.telefono)}"></label></div>
@@ -6641,6 +6649,7 @@ function entregaHTML(c) {
           </fieldset>
         </div>
         ${cpwOn() ? `<p class="err" id="err-entrega" role="alert" data-wz="3" style="margin-top:14px"></p><div class="wz-nav" data-wz="3"><span></span><button type="button" class="btn primario wz-sig" data-act="cpw-ir" data-p="4">Siguiente ›</button></div>` : ""}
+        ${S.portal === "cliente" && !S.editPedido ? `<div class="campo full" id="e-dirs-rev" data-wz="4">${eDirsRevHTML()}</div>` : ""}
         <div class="campos" data-wz="4">
           ${esLocal() ? `<fieldset class="campo full pago-local"><legend>Forma de pago</legend>
             <div class="seg">
