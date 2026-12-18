@@ -17649,7 +17649,7 @@ function asegurarAdmin() {
   if (AD.subs || !S.db) return;
   AD.subs = true;
   S.db.collection("clientes").limit(10000).onSnapshot(s => {
-    AD.clientes = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), email: String(x.email || ""), tipo: String(x.tipo || ""), rut: String(x.rut || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, sinIva: !!x.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", ocultos: Array.isArray(x.ocultos) ? x.ocultos.filter(id => PROD[id]) : [], creado: Number(x.creado) || 0 }; })
+    AD.clientes = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), dirNombre: String(x.dirNombre || ""), dirTipo: String(x.dirTipo || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object" && v.direccion) : [], email: String(x.email || ""), tipo: String(x.tipo || ""), rut: String(x.rut || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, sinIva: !!x.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", ocultos: Array.isArray(x.ocultos) ? x.ocultos.filter(id => PROD[id]) : [], creado: Number(x.creado) || 0 }; })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     AD.cargadoC = true;
     refrescarAdmin(); reconciliarPagoFijo();
@@ -17733,6 +17733,13 @@ function adOpcionesCli() {
 }
 function adCliNTxt() { if (!String(AD.cliQ || "").trim()) return ""; const n = adCliFiltrados().length; return n ? `${fmtN(n)} ${n === 1 ? "cliente encontrado" : "clientes encontrados"}${n > 1 ? " · elígelo en la lista" : ""}` : "No hay clientes con ese dato. Puedes crear uno con «+ Cliente nuevo»."; }
 const adCliente = () => AD.clientes.find(x => x.id === AD.clienteId) || null;
+/* Crear pedido (administrador): si el cliente tiene varias direcciones guardadas, se elige a cuál se envía. */
+const adDirSel = c => { const ds = c ? dirsCli(c) : []; if (!ds.length) return null; const id = AD.dirSel && AD.dirSel.cid === c.id ? AD.dirSel.id : ""; return ds.find(d => d.id === id) || ds[0]; };
+function adDirsHTML(c) {
+  const ds = dirsCli(c); if (ds.length < 2) return ""; const sel = adDirSel(c);
+  return `<div class="e-dirs ad-dirs" role="group" aria-label="Dirección de entrega"><span class="e-dirs-t">📍 Enviar a:</span>${ds.map(d => `<button type="button" class="busq-chip" data-act="ad-dir-sel" data-id="${esc(d.id)}" aria-pressed="${sel && sel.id === d.id}"><span aria-hidden="true">${dirIco(d.nombre)}</span>${esc(d.nombre)}${dirTipoEf(d, c) === "Local comercial" ? " 🏪" : ""}</button>`).join("")}</div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="ad-dir-sel"]'); if (!b) return; AD.dirSel = { cid: AD.clienteId, id: b.dataset.id }; const box = $("#ad-cli-datos"); if (box) box.innerHTML = adCliDatosHTML(); });
 const adLocalSel = () => adTipo() === "Local comercial";
 /* Administrador › Crear pedido para un cliente Particular: siempre venta sin boleta / factura y solo precio final (sin neto). */
 const adPartAgp = () => S.portal === "admin" && AD.local === "agp" && !adLocalSel();
@@ -17807,7 +17814,8 @@ function adCliDatosHTML() {
       <div class="acciones full ad-n-acc"><button type="button" class="btn suave" data-act="ad-cli-cancelar">Cancelar</button><button type="button" class="btn primario" data-act="ad-cli-guardar">Agregar cliente</button><span class="muted-s">Queda guardado en Clientes. Con usuario y clave, el cliente puede entrar a la página Clientes.</span></div>
     </div>`;
   const c = adCliente();
-  if (c) return `<div class="ad-cli-info"><p><b>${esc(c.nombre)}</b>${c.tipo ? `<br><span class="chip-t ${c.tipo === "Local comercial" ? "col-papa" : "col-pur"}">${esc(tipoTxt(c.tipo))}</span>` : ""}</p><p class="muted">${esc(c.direccion ? dirTxt(c) : "Sin dirección")}${c.comuna ? ", " + esc(c.comuna) : ""}${dirVerif(c) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}${c.telefono ? " · " + waA(c.telefono) : ""}</p></div>`;
+  if (c) { const dS = adDirSel(c), otra = dS && !dS.principal;
+    return `<div class="ad-cli-info"><p><b>${esc(c.nombre)}</b>${c.tipo ? `<br><span class="chip-t ${c.tipo === "Local comercial" ? "col-papa" : "col-pur"}">${esc(tipoTxt(c.tipo))}</span>` : ""}</p>${adDirsHTML(c)}<p class="muted">${otra ? esc([dS.direccion, dS.depto].filter(Boolean).join(", ")) + (dS.comuna ? ", " + esc(dS.comuna) : "") : `${esc(c.direccion ? dirTxt(c) : "Sin dirección")}${c.comuna ? ", " + esc(c.comuna) : ""}${dirVerif(c) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}`}${c.telefono ? " · " + waA(c.telefono) : ""}</p></div>`; }
   return `<p class="muted">Elige un cliente registrado o crea uno nuevo.</p>`;
 }
 /* Crear pedido: forma de pago obligatoria (Transferencia por defecto). Si el cliente tiene forma de pago fija, se usa esa. */
@@ -18019,7 +18027,7 @@ async function crearPedidoAdmin(btn) {
     const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: adPrecioEd(x.p.id, sinA ? 1 : 1.19) || precioCli(x.p.id, prA, sinA, cli.tipo || ""), cant: x.q }));
     const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     await conReintento(() => S.db.collection("pedidos").doc(id).set(AD.ultimoDoc = {
-      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: (cli.tipo === "Local comercial" && val("ad-quien")) ? `${val("ad-quien")} · ingresado por ${adm.nombre}` : `${adm.nombre} (${esRep ? "repartidor" : "administrador"})`, telefono: cli.telefono, direccion: cli.direccion, depto: cli.depto || "", comuna: cli.comuna,
+      clienteId: cli.id, clienteNombre: cli.nombre, clienteTipo: cli.tipo || "", solicitante: (cli.tipo === "Local comercial" && val("ad-quien")) ? `${val("ad-quien")} · ingresado por ${adm.nombre}` : `${adm.nombre} (${esRep ? "repartidor" : "administrador"})`, telefono: cli.telefono, ...(() => { const d = nuevo ? null : adDirSel(cli); return d && !d.principal ? { direccion: d.direccion, depto: d.depto || "", comuna: d.comuna || "", dirNombre: d.nombre || "" } : { direccion: cli.direccion, depto: cli.depto || "", comuna: cli.comuna }; })(),
       fechaEntrega: fecha, horario: `${desde}–${hasta}`, pago: cli.pagoFijo || pagoFijoDe(cli.id) || pago, nota, items: its, ...(adLoc() === "agua" ? { bidones: adBidonesDoc() } : {}),
       total: Math.max(0, itSub(its) + 0 + (adLoc() === "agua" ? adCargo() : 0)), ...(ivaAplicaCli(cli) ? { conIva: true, iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), numCliente: num,
       estado: "pendiente", repartidorId: "", repartidorNombre: "", creado: Date.now(), tomado: 0, entregado: 0,
@@ -24326,6 +24334,9 @@ if (S.ses.repartidor && !document.querySelector(`[data-act="rep-tab"][data-t="${
         const s = S.ses.cliente; if (!sn.exists || !s || s.id !== id) return;
         const np = perfil(id, sn.data());
         s.perfiles = np.perfiles; if (s.perfilId && !np.perfiles.some(x => x.id === s.perfilId)) { s.perfilId = ""; guardarSesion(); renderView(); return; }
+        /* Direcciones (por ejemplo, las que agrega el administrador en Lista clientes): se actualizan al instante, sin volver a entrar. */
+        { const K = ["direccion", "depto", "comuna", "dirNombre", "dirTipo", "direcciones"], dif = K.some(k => JSON.stringify(np[k] ?? "") !== JSON.stringify(s[k] ?? ""));
+          if (dif) { for (const k of K) s[k] = np[k]; guardarSesion(); try { pintarEDirs(); } catch (_) {} if (S.cliTab === "perf") try { renderView(); } catch (_) {} } }
         if ((np.tipo || "") === (s.tipo || "") && (np.pagoFijo || "") === (s.pagoFijo || "") && np.sinIva === !!s.sinIva && JSON.stringify(np.ocultos) === JSON.stringify(s.ocultos || []) && JSON.stringify(np.precios) === JSON.stringify(s.precios || {})) return;
         const soloLista = (np.tipo || "") === (s.tipo || "");
         Object.assign(s, { tipo: np.tipo, pagoFijo: np.pagoFijo, sinIva: np.sinIva, precios: np.precios, ocultos: np.ocultos });
