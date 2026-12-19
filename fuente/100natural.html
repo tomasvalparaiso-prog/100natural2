@@ -4267,9 +4267,13 @@ const LOCK_AVISO = /[?&](pedido|msj|promo|comunidad|cupones|combos)=/.test(locat
 /* Noticias en la app instalada: se abren dentro de la misma app (el teléfono las muestra encima, con una X o «OK» para volver), no en otra ventana.
    Al volver no se muestra la pantalla de bloqueo ni la animación de bienvenida. */
 document.addEventListener("click", e => {
-  const a = e.target.closest && e.target.closest(".cli-not-l a[href]"); if (!a || !instEsApp() || e.ctrlKey || e.metaKey) return;
-  e.preventDefault();
+  const a = e.target.closest && e.target.closest(".cli-not-l a[href]"); if (!a || e.ctrlKey || e.metaKey) return;
   try { sessionStorage.setItem("pya.notSale", String(Date.now())); } catch (_) {}
+  /* Con música sonando, la noticia se abre aparte (encima de la app) y la página sigue abierta detrás: la música no se corta. */
+  let musica = false; try { musica = typeof window.pyaMusicaSonando === "function" && window.pyaMusicaSonando(); } catch (_) {}
+  if (musica) { e.preventDefault(); const w = window.open(a.href, "_blank", "noopener"); if (!w) location.href = a.href; return; }
+  if (!instEsApp()) return;
+  e.preventDefault();
   location.href = a.href;
 });
 window.pyaAbrirPedido = id => { try { return !!adtPedido(id, null); } catch (_) { return false; } };
@@ -4329,6 +4333,9 @@ function entradaBotones() {
 /* Al volver a la página después de un rato (teléfono apagado, otra app) se muestra de nuevo. */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { LOCK.oculto = Date.now(); return; }
+  /* Volviendo de leer una noticia: sin pantalla de bloqueo ni foto con sonido (no se interrumpe la música). */
+  let deNot = false; try { deNot = Date.now() - Number(sessionStorage.getItem("pya.notSale") || 0) < 30 * 60e3; if (deNot) sessionStorage.removeItem("pya.notSale"); } catch (_) {}
+  if (deNot) { LOCK.oculto = 0; return; }
   if (LOCK.oculto && Date.now() - LOCK.oculto > LOCK_VOLVER_MS && LOCK.hecho && LOCK_PORT.includes(S.portal)) { lockMostrar(); if (Date.now() - LOCK.oculto >= FOTO_VOLVER_MS) volverFoto(); }
   LOCK.oculto = 0;
 });
@@ -25431,6 +25438,7 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   window.__radioSonando = () => R.estado === "sonando";
   function pausar() { audio.pause(); R.estado = "parado"; pintar(); pintarBtn(); }
   audio.addEventListener("playing", () => { R.estado = "sonando"; pintar(); pintarBtn(); });
+  window.pyaMusicaSonando = () => (R.estado !== "parado" && !audio.paused) || ["sonando", "cargando"].includes(Y.estado);
   audio.addEventListener("waiting", () => { if (R.estado !== "parado") { R.estado = "cargando"; pintar(); } });
   audio.addEventListener("error", () => { if (R.estado !== "parado") { R.estado = "parado"; pintar(); pintarBtn(); toast("Esta radio no está transmitiendo ahora. Prueba con otra."); } });
   if ("mediaSession" in navigator) try { navigator.mediaSession.setActionHandler("play", () => R.actual && tocar(R.actual)); navigator.mediaSession.setActionHandler("pause", pausar); navigator.mediaSession.setActionHandler("stop", pausar); } catch (_) {}
