@@ -23553,20 +23553,27 @@ function clandCF(el) {
   const pintar = () => { const w = W(), best = Math.round(pos);
     its.forEach((it, i) => { const d = i - pos, ad = Math.abs(d), sg = Math.sign(d) || 0;
       const x = ad <= 1 ? d * w * .62 : sg * (w * .62 + (ad - 1) * w * .34);
-      it.style.transition = animar ? "transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s" : "none";
+      it.style.transition = "none";
       it.style.transform = `translate(-50%,-50%) translateX(${x}px) translateZ(${-Math.min(3, ad) * 80}px) rotateY(${-Math.max(-1, Math.min(1, d)) * 55}deg) scale(${1 - Math.min(1, ad) * .16})`;
       it.style.zIndex = String(200 - Math.round(ad * 10)); it.style.opacity = ad > 4.5 ? "0" : String(Math.max(.3, 1 - ad * .2));
       it.style.pointerEvents = ad > 3.5 ? "none" : ""; it.classList.toggle("centro", i === best); it.tabIndex = i === best ? 0 : -1; });
     CLAND.idx = best; const nn = el.querySelector(".cland-cf-n"); if (nn) nn.textContent = `${best + 1} / ${n}`;
     const pa = el.querySelector('[data-cland="cf-mover"][data-d="-1"]'), pb = el.querySelector('[data-cland="cf-mover"][data-d="1"]'); if (pa) pa.disabled = best === 0; if (pb) pb.disabled = best === n - 1; };
-  const ir = i => { animar = true; pos = lim(Math.round(i)); pintar(); };
+  /* Movimiento suave: se anima con requestAnimationFrame (curva de frenado), sin transiciones CSS que se traban. */
+  let raf = 0, rafP = 0;
+  const ir = i => { const to = lim(Math.round(i)), from = pos; cancelAnimationFrame(raf); animar = false;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(to - from) < .001) { pos = to; pintar(); return; }
+    const t0 = performance.now(), dur = Math.min(900, 340 + Math.abs(to - from) * 90);
+    const paso = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); pos = from + (to - from) * e; pintar(); if (k < 1) raf = requestAnimationFrame(paso); };
+    raf = requestAnimationFrame(paso); };
   CLAND.cfIr = ir;
   /* Arrastre (dedo o mouse) */
   let x0 = 0, p0 = 0, t0 = 0, xl = 0, tl = 0, v = 0, arr = false, mov = false;
-  const ini = x => { arr = true; mov = false; x0 = xl = x; p0 = pos; t0 = tl = performance.now(); v = 0; };
-  const mover = x => { if (!arr) return; const dx = x - x0; if (Math.abs(dx) > 6) mov = true; const now = performance.now(), dt = Math.max(1, now - tl); v = (x - xl) / dt; xl = x; tl = now;
-    animar = false; pos = Math.max(-.4, Math.min(n - .6, p0 - dx / (W() * .55))); pintar(); };
-  const fin = () => { if (!arr) return; arr = false; if (!mov) return; ir(pos - v * 6); CLAND.cfArr = Date.now(); };
+  const ini = x => { cancelAnimationFrame(raf); arr = true; mov = false; x0 = xl = x; p0 = pos; t0 = tl = performance.now(); v = 0; };
+  const mover = x => { if (!arr) return; const dx = x - x0; if (Math.abs(dx) > 6) mov = true; const now = performance.now(), dt = Math.max(8, now - tl); v = v * .6 + ((x - xl) / dt) * .4; xl = x; tl = now;
+    animar = false; let np = p0 - dx / (W() * .5); if (np < 0) np = np * .35; if (np > n - 1) np = n - 1 + (np - n + 1) * .35; pos = np;
+    if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; pintar(); }); };
+  const fin = () => { if (!arr) return; arr = false; if (!mov) return; ir(pos - Math.max(-4, Math.min(4, v * 2.2))); CLAND.cfArr = Date.now(); };
   cf.addEventListener("touchstart", e => ini(e.touches[0].clientX), { passive: true });
   cf.addEventListener("touchmove", e => mover(e.touches[0].clientX), { passive: true });
   cf.addEventListener("touchend", fin, { passive: true }); cf.addEventListener("touchcancel", fin, { passive: true });
@@ -23583,12 +23590,12 @@ function clandVolverBtn() {
   if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "cland-volver"; b.dataset.cland = "horizontal"; b.textContent = "🛒 Modo horizontal"; document.body.appendChild(b); }
 }
 function clandGestos(el) {
-  let x0 = 0, y0 = 0, enPan = false, borde = false;
-  el.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; enPan = !!e.target.closest(".cland-pan"); borde = x0 > window.innerWidth - 36; }, { passive: true });
+  let x0 = 0, y0 = 0, enPan = false, borde = false, enCf = false;
+  el.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; enPan = !!e.target.closest(".cland-pan"); enCf = !!e.target.closest(".cland-cf"); borde = x0 > window.innerWidth - 24; }, { passive: true });
   el.addEventListener("touchmove", e => { if (!enPan || !CLAND.pan) return; const dx = e.touches[0].clientX - x0, p = el.querySelector(".cland-pan"); if (p && dx > 0) p.style.transform = `translateX(${dx}px)`; }, { passive: true });
   el.addEventListener("touchend", e => { const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0), p = el.querySelector(".cland-pan"); if (p) p.style.transform = "";
     if (enPan && CLAND.pan && dx > 70 && dx > dy) { CLAND.pan = false; clandPintar(true); }
-    else if (!CLAND.pan && (borde || !enPan) && dx < -70 && -dx > dy && (borde || Object.keys(S.carrito || {}).length)) { CLAND.pan = true; clandPintar(true); } }, { passive: true });
+    else if (!CLAND.pan && borde && !enCf && dx < -70 && -dx > dy) { CLAND.pan = true; clandPintar(true); } }, { passive: true });
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-cland],[data-cland-menu]"); if (!b) { if (e.target.closest && e.target.closest('#cland [data-act="mas"], #cland [data-act="menos"]')) setTimeout(() => clandPintar(true), 0); return; }
