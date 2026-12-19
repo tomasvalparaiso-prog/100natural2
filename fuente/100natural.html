@@ -17507,11 +17507,53 @@ function renderPdia() {
       <button type="button" class="btn chico suave" data-pdia-dia="1" aria-label="Día siguiente">Siguiente ›</button>
       ${esHoy ? "" : `<button type="button" class="btn chico primario" data-pdia-dia="hoy">Hoy</button>`}
     </div>
+    <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Lista de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps.filter(esPrio).length)}</b></button>
     <div class="pdia-res"><div><b>${vivos.length}</b><small>pedidos</small></div><div><b>${clp(monto)}</b><small>total del día</small></div><div class="pdia-pap"><b>${clp(mPap)}</b><small>🥔 total papas</small></div><div class="pdia-agu"><b>${clp(mAgu)}</b><small>💧 total agua</small></div><div><b>${grupos[2][2].length}</b><small>entregados</small></div><div class="${sinRep ? "pdia-al" : ""}"><b>${sinRep}</b><small>sin repartidor</small></div></div>
     <div class="busq-cats pdia-f" role="group" aria-label="Filtrar por estado">${chip("todos", "Todos", ps.length)}${grupos.map(g => chip(g[0], g[1], g[2].length)).join("")}</div>
     ${ps.length ? vis.map(([k, l, xs]) => xs.length ? `<h3 class="busq-h">${l} (${xs.length})</h3><div class="lista">${xs.slice().sort(ord).map(p => `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}${pedCompBtnHTML(p)}</div>`).join("")}</div>` : (PDIA.f === k ? vacio("Nada aquí", (esHoy ? "No hay pedidos de hoy en este estado." : "No hay pedidos de este día en este estado.")) : "")).join("") : vacio(esHoy ? "Hoy no hay pedidos" : "No hay pedidos este día", esHoy ? "Los pedidos con entrega hoy aparecen aquí." : "Elige otra fecha o vuelve a Hoy.")}`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="pdia-f"]'); if (!b) return; PDIA.f = b.dataset.f || "todos"; renderPdia(); });
+/* Administrador › Pedidos del día › «Lista de prioritarios»: arma la lista de los pedidos con prioridad del día
+   y la envía por WhatsApp a un repartidor (o a quien se elija). Se puede quitar pedidos de la lista antes de enviarla. */
+const PRWA = { f: "", fuera: new Set() };
+function prwaLista() { return (S.pedidos || []).filter(p => p.fechaEntrega === PRWA.f && esPrio(p)).sort((a, b) => String(a.horario || "~").localeCompare(String(b.horario || "~")) || String(a.clienteNombre || "").localeCompare(String(b.clienteNombre || ""), "es")); }
+function prwaTexto() {
+  const ps = prwaLista().filter(p => !PRWA.fuera.has(p.id));
+  return [`⚡ *PEDIDOS PRIORITARIOS* · ${cap(fmtFecha(PRWA.f))}`, `${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} para entregar primero:`, "",
+    ...ps.map((p, i) => [`*${i + 1}) ${p.clienteNombre || "Cliente"}*  #${codigo(p.id)}${p.estado === "en_camino" ? " · 🛵 en camino" : ""}`,
+      p.retiro ? "🏪 Retira en el local" : `📍 ${dirTxt(p)}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`,
+      p.horario ? `🕒 ${p.horario}` : "", p.telefono ? `📞 ${p.telefono}` : "",
+      `📦 ${items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : (it.nombre || it.id)}`).join(", ") || "Sin productos"}`,
+      p.pago ? `💳 ${p.pago}${pagado(p) ? " (pagado)" : ""}` : "", p.nota ? `📝 ${p.nota}` : "",
+      p.direccion && !p.retiro ? `🧭 https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${distDir(p.direccion)}, ${nomComuna(p.comuna)}, Chile`)}` : ""].filter(Boolean).join("\n") + "\n")].join("\n").trim();
+}
+function prwaPintar() {
+  const m = $("#prwa-modal"); if (!m) return;
+  const ps = prwaLista(), sel = ps.filter(p => !PRWA.fuera.has(p.id)), txt = encodeURIComponent(prwaTexto());
+  const reps = (US.data.repartidores || []).filter(r => waNum(r.telefono)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  m.querySelector(".prwa-c").innerHTML = !ps.length ? `<p class="muted">No hay pedidos con prioridad para el ${esc(fmtFecha(PRWA.f))}.<br><small>Marca pedidos con «⚡ Dar prioridad» y vuelve a abrir esta lista.</small></p>` : `
+    <p class="muted-s">Marca los pedidos que van en la lista (${fmtN(sel.length)} de ${fmtN(ps.length)}):</p>
+    <ul class="prwa-l">${ps.map(p => `<li><label><input type="checkbox" data-prwa="${esc(p.id)}" ${PRWA.fuera.has(p.id) ? "" : "checked"}><span><b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc([p.horario ? "🕒 " + p.horario : "", p.retiro ? "Retiro" : dirTxt(p), ESTADO[p.estado] || ""].filter(Boolean).join(" · "))}</small></span></label></li>`).join("")}</ul>
+    <details class="prwa-ver"><summary>Ver el mensaje</summary><pre>${esc(prwaTexto())}</pre></details>
+    ${sel.length ? `<p class="prwa-t">Enviar por WhatsApp a:</p><div class="prwa-reps">${!US.cargado.repartidores ? `<span class="muted-s">Cargando repartidores…</span>` : reps.map(r => `<a class="btn chico prwa-wa" href="https://wa.me/${waNum(r.telefono)}?text=${txt}" target="_blank" rel="noopener">💬 ${esc(r.nombre)}</a>`).join("")}
+      <a class="btn chico suave" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">💬 Elegir contacto…</a><button type="button" class="btn chico suave" data-act="prwa-copiar">📋 Copiar</button></div>` : `<p class="muted-s">Marca al menos un pedido para enviarlo.</p>`}`;
+}
+function prwaAbrir(f) {
+  PRWA.f = f || hoy(); PRWA.fuera = new Set(); try { subUsuarios(); } catch (_) {}
+  $("#prwa-modal")?.remove();
+  const m = document.createElement("div"); m.id = "prwa-modal"; m.className = "promo-modal";
+  m.innerHTML = `<div class="promo-box prwa-box" role="dialog" aria-modal="true" aria-labelledby="prwa-h"><div class="pl-h"><b id="prwa-h">⚡ Prioritarios · ${esc(cap(fmtFecha(PRWA.f)))}</b><button type="button" class="ap-cerrar" data-act="prwa-cerrar" aria-label="Cerrar">×</button></div><div class="prwa-c"></div></div>`;
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-act="prwa-cerrar"]')) m.remove(); });
+  m.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.prwa; if (!id) return; if (e.target.checked) PRWA.fuera.delete(id); else PRWA.fuera.add(id); prwaPintar(); });
+  document.body.appendChild(m); prwaPintar();
+  /* Cuando terminan de cargar los repartidores, aparecen sus botones. */
+  let n = 0; const t = setInterval(() => { if (!document.body.contains(m) || US.cargado.repartidores || ++n > 20) { clearInterval(t); if (document.body.contains(m)) prwaPintar(); } }, 500);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="prio-wa"],[data-act="prwa-copiar"]'); if (!b) return;
+  if (b.dataset.act === "prio-wa") prwaAbrir(b.dataset.f);
+  else { const t = prwaTexto(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Lista copiada."), () => toast("No se pudo copiar.")); }
+});
 function renderImp() { const el = $("#imp-panel"); if (el) el.innerHTML = imprimirHTML(); }
 /* ---------- Pedidos redundantes ---------- */
 const RED = { ver: "prox", ok: {}, sub: false, unir: "", uniendo: false };
@@ -25768,6 +25810,10 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .usp-box{max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column}.usp-l{overflow:auto;display:grid;gap:8px;padding:2px}.usp-res{margin:4px 0 10px;font-weight:600}
 .usp-p{border:1px solid var(--border,#e2e8f0);border-left:5px solid var(--c);border-radius:12px;background:var(--surface,#fff)}.usp-p summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
 .usp-p summary::-webkit-details-marker{display:none}.usp-p summary small{grid-column:1/-1;opacity:.75}.usp-f{font-weight:700}.usp-e{font-size:.75rem;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.usp-d{padding:0 12px 10px;font-size:.9rem}.usp-d p{margin:4px 0}.usp-d ul{margin:6px 0 0;padding-left:18px}
+.prwa-btn{width:100%;max-width:520px;min-height:52px;margin:0 0 12px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}.prwa-btn b{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 9px}
+.prwa-box{max-width:560px;width:100%;max-height:88vh;overflow:auto}.prwa-l{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.prwa-l label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#e2e8f0);border-left:5px solid #f59e0b;border-radius:12px;cursor:pointer}
+.prwa-l input{width:20px;height:20px;margin-top:2px;flex:none}.prwa-l span{display:grid;gap:2px}.prwa-l small{opacity:.75}.prwa-ver pre{white-space:pre-wrap;font:inherit;font-size:.85rem;background:var(--surface-2,#f1f5f9);border-radius:10px;padding:10px;max-height:240px;overflow:auto}
+.prwa-t{font-weight:700;margin:12px 0 6px}.prwa-reps{display:flex;flex-wrap:wrap;gap:8px}.prwa-wa{background:#25d366;color:#fff;border-color:#25d366}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
