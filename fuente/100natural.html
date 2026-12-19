@@ -9396,7 +9396,7 @@ function subUsuarios() {
   if (US.subs || !S.db) return;
   US.subs = true;
   for (const [c] of US_TABS) S.db.collection(c).limit(10000).onSnapshot(s => {
-    US.data[c] = s.docs.map(d => { const x = Object.assign({}, d.data() || {}); if (x.nombre) x.nombre = nomOk(x.nombre); return { pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), tipo: String(x.tipo || ""), horarioLocal: String(x.horarioLocal || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object") : [], cargo: String(x.cargo || ""), clienteNombre: String(x.clienteNombre || ""), clienteId: String(x.clienteId || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, preciosNeto: x.preciosNeto && typeof x.preciosNeto === "object" ? x.preciosNeto : {}, preciosNetoKg: x.preciosNetoKg && typeof x.preciosNetoKg === "object" ? x.preciosNetoKg : {}, sinIva: !!x.sinIva, ocultos: Array.isArray(x.ocultos) ? x.ocultos : [], usuario: String(x.usuario || d.id), creado: Number(x.creado) || 0, porAdmin: !!x.creadoPorAdmin }; }).sort((a, b) => (b.creado || -Infinity) - (a.creado || -Infinity) || a.nombre.localeCompare(b.nombre, "es"));
+    US.data[c] = s.docs.map(d => { const x = Object.assign({}, d.data() || {}); if (x.nombre) x.nombre = nomOk(x.nombre); return { pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), tipo: String(x.tipo || ""), horarioLocal: String(x.horarioLocal || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object") : [], perfiles: Array.isArray(x.perfiles) ? x.perfiles.filter(v => v && typeof v === "object" && v.id) : [], cargo: String(x.cargo || ""), clienteNombre: String(x.clienteNombre || ""), clienteId: String(x.clienteId || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, preciosNeto: x.preciosNeto && typeof x.preciosNeto === "object" ? x.preciosNeto : {}, preciosNetoKg: x.preciosNetoKg && typeof x.preciosNetoKg === "object" ? x.preciosNetoKg : {}, sinIva: !!x.sinIva, ocultos: Array.isArray(x.ocultos) ? x.ocultos : [], usuario: String(x.usuario || d.id), creado: Number(x.creado) || 0, porAdmin: !!x.creadoPorAdmin }; }).sort((a, b) => (b.creado || -Infinity) - (a.creado || -Infinity) || a.nombre.localeCompare(b.nombre, "es"));
     US.cargado[c] = true; renderUsuarios(true); if (c === "usuarios_pizzas") renderAdPz(); if (c === "clientes") { renderPloc(); renderVloc(); } if (c === "usuarios_utfsm") renderAdUt(); if (c === "repartidores" && AVR.msg) pintarAvisoRep(); if (c === "usuarios_agua" && AG.edF && $("#agi-usr") && document.activeElement !== $("#agi-usr")) renderAguaPanel(); if (c === "usuarios_papas" && S.portal === "admin" && PP.tab === "prod" && $("#pp-usr") && document.activeElement !== $("#pp-usr")) { const el = $("#pp-usr"); const h = document.createElement("div"); h.innerHTML = ppUsrHTML(); el.closest(".pp-usr").replaceWith(h.firstElementChild); } if (c === "clientes") renderPrecios(true); try { if (AD.local === "cliprod") renderCpe(); } catch (_) {} if (S.portal === "admin" && (AD.local === "est" || AD.local === "estpro")) renderEst(); if (c === "repartidores" && S.edPed && S.edF) { edLeer(S.edPed); refrescarEd(); }
   }, e => { US.cargado[c] = true; console.warn(c, e); renderUsuarios(true); });
 }
@@ -9443,6 +9443,9 @@ function usuFormHTML(t, u, cols) {
         <div class="campo full ue-dirs"><span class="ue-dirs-t">📍 Otras direcciones de entrega <em>(el cliente las ve en «Mis direcciones de entrega»)</em></span>
           <div class="ue-dirs-l">${(Array.isArray(u.direcciones) ? u.direcciones : []).map(ueDirFila).join("")}</div>
           <button type="button" class="btn chico suave" data-act="ue-dir-mas">➕ Agregar dirección</button></div>
+        <div class="campo full ue-dirs ue-prfs"><span class="ue-dirs-t">👥 Perfiles dentro de este usuario <em>(el cliente los ve en «Cambiar de perfil»)</em></span>
+          <div class="ue-prf-l">${(Array.isArray(u.perfiles) ? u.perfiles : []).map(uePrfFila).join("")}</div>
+          <button type="button" class="btn chico suave" data-act="ue-prf-mas">➕ Agregar perfil</button></div>
         <label class="campo full ue-hor-box"${u.tipo === "Local comercial" ? "" : " hidden"}><span>🕒 Horario del local <em>(cuándo se puede entregar)</em></span><input class="ue-horario" value="${esc(u.horarioLocal || "")}" maxlength="120" placeholder="Ej.: Lun a Vie 9:00–18:00 · Sáb 10:00–14:00"></label>` : ""}
       </div>
       <div class="campos ue-clave-box"><label class="campo full"><span>Nueva clave <em>(déjala vacía para no cambiarla)</em></span><input class="ue-clave" type="text" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="60" placeholder="Mínimo 4 caracteres"></label>
@@ -9460,6 +9463,22 @@ document.addEventListener("click", async e => {
   box.hidden = false; b.setAttribute("aria-expanded", "true");
   if (!(cid in HORLOC)) { box.textContent = "Cargando horario…"; try { const d = await S.db.doc("clientes/" + cid).get(); HORLOC[cid] = d.exists ? String((d.data() || {}).horarioLocal || "") : ""; } catch (_) { box.textContent = "No se pudo cargar el horario. Revisa tu conexión."; return; } }
   box.textContent = HORLOC[cid] ? "🕒 " + HORLOC[cid] : "Este local todavía no tiene horario guardado.";
+});
+/* Lista clientes › Editar: perfiles del mismo usuario (nombre, dirección, comuna, casa/depto y teléfono). */
+function uePrfFila(d) {
+  d = d || {};
+  return `<fieldset class="ue-dir-f ue-prf-f" data-id="${esc(d.id || "")}">
+    <label class="campo"><span>Nombre</span><input class="uep-nom" value="${esc(d.nombre || "")}" maxlength="60" placeholder="Ej.: Casa de mamá, Oficina"></label>
+    <label class="campo"><span>Teléfono</span><input class="uep-tel" type="tel" value="${esc(d.telefono || "")}" maxlength="30"></label>
+    <label class="campo full"><span>Dirección</span><input class="uep-dir" value="${esc(d.direccion || "")}" maxlength="120"></label>
+    <label class="campo"><span>Comuna</span><input class="uep-com" value="${esc(d.comuna || "")}" maxlength="60" autocomplete="off"></label>
+    <label class="campo"><span>Casa / Depto</span><input class="uep-depto" value="${esc(d.depto || "")}" maxlength="60" placeholder="Ej.: Casa, Depto 402"></label>
+    <button type="button" class="btn chico suave ued-quitar" data-act="ue-prf-quitar" aria-label="Quitar este perfil">🗑️ Quitar</button></fieldset>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="ue-prf-mas"],[data-act="ue-prf-quitar"]'); if (!b) return;
+  if (b.dataset.act === "ue-prf-quitar") { const f = b.closest(".ue-prf-f"); if (f && (!f.dataset.id || confirm("¿Quitar este perfil? Sus pedidos anteriores se mantienen en la cuenta."))) f.remove(); return; }
+  const l = b.parentElement.querySelector(".ue-prf-l"); if (!l) return; l.insertAdjacentHTML("beforeend", uePrfFila({})); const i = l.lastElementChild.querySelector(".uep-nom"); if (i) i.focus();
 });
 /* Lista clientes › Editar: otras direcciones de entrega del cliente (las mismas de «Mis direcciones de entrega»). */
 function ueDirFila(d) {
@@ -9506,6 +9525,18 @@ async function guardarUsuario(id, btn) {
         const o = Object.assign({}, cambio ? Object.fromEntries(Object.entries(old).filter(([kk]) => !["lat", "lng", "verif", "geo"].includes(kk))) : old, { id, nombre: vf(f, ".ued-nom") || "Otra dirección", direccion: dir, depto: vf(f, ".ued-depto"), comuna: vf(f, ".ued-com") });
         const t = vf(f, ".ued-tipo"); if (t) o.tipo = t; else delete o.tipo; return o; }).filter(Boolean);
       datos.direcciones = ds; }
+    { const prev = Array.isArray(u0.perfiles) ? u0.perfiles : [], vf = (f, c) => ((f.querySelector(c) || {}).value || "").trim(), noms = new Set(); let mal = "";
+      const ps = [...box.querySelectorAll(".ue-prf-f")].map((f, k) => {
+        const nom = vf(f, ".uep-nom"), dir = vf(f, ".uep-dir"), tel = vf(f, ".uep-tel"), com = vf(f, ".uep-com");
+        if (!nom && !dir && !tel) return null;
+        if (nom.length < 2) { mal = mal || "Escribe el nombre de cada perfil."; return null; }
+        if (noms.has(nom.toLowerCase())) { mal = mal || `Hay dos perfiles con el nombre «${nom}».`; return null; } noms.add(nom.toLowerCase());
+        if (tel && digitos(tel) < 8) { mal = mal || `El teléfono del perfil «${nom}» no es válido.`; return null; }
+        if (dir && !com) { mal = mal || `Escribe la comuna del perfil «${nom}».`; return null; }
+        const id = f.dataset.id || "f" + Date.now().toString(36) + k, old = prev.find(x => x.id === id) || { favoritos: [], direcciones: [], creado: Date.now(), tipo: "Particular" };
+        return Object.assign({}, old, { id, nombre: nom, telefono: tel, direccion: dir, comuna: com, depto: vf(f, ".uep-depto") }); }).filter(Boolean);
+      if (mal) { err.textContent = mal; return; }
+      datos.perfiles = ps; }
     if (!datos.direccion) { err.textContent = "Escribe la dirección."; return; }
   }
   ocupar(btn, true, "Guardando…");
