@@ -6317,7 +6317,7 @@ function pedCompTexto(p) {
 /* El pedido se comparte como imagen (tarjeta tipo boleta), no como texto. */
 /* Encabezado de la imagen «Compartir pedido»: degradado verde-azul con formas suaves, insignia con hoja y gota,
    «100% Natural» con «Natural» en verde claro, subtítulo y una etiqueta «Detalle del pedido». */
-function pedImgEncabezado(x, W, PAD, F, H) {
+function pedImgEncabezado(x, W, PAD, F, H, etiq) {
   const HH = 320;
   x.fillStyle = "#f1f5f3"; x.fillRect(0, 0, W, H);
   const g = x.createLinearGradient(0, 0, W, HH); g.addColorStop(0, "#14532d"); g.addColorStop(.5, "#15803d"); g.addColorStop(1, "#0e7490");
@@ -6341,7 +6341,7 @@ function pedImgEncabezado(x, W, PAD, F, H) {
   x.fillStyle = "#bef264"; x.font = `300 76px ${F}`; x.fillText("Natural", tx + w1, 128); x.restore();
   x.fillStyle = "rgba(255,255,255,.92)"; x.font = `600 31px ${F}`; x.fillText("Papas naturales  ·  Agua purificada", tx + 2, 180);
   /* Etiqueta superior derecha. */
-  const et = "DETALLE DEL PEDIDO"; x.font = `800 22px ${F}`; const ew = x.measureText(et).width + 44;
+  const et = etiq || "DETALLE DEL PEDIDO"; x.font = `800 22px ${F}`; const ew = x.measureText(et).width + 44;
   x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.roundRect(W - PAD - ew, 34, ew, 46, 23); x.fill();
   x.fillStyle = "#fff"; x.fillText(et, W - PAD - ew + 22, 65);
 }
@@ -17507,7 +17507,7 @@ function renderPdia() {
       <button type="button" class="btn chico suave" data-pdia-dia="1" aria-label="Día siguiente">Siguiente ›</button>
       ${esHoy ? "" : `<button type="button" class="btn chico primario" data-pdia-dia="hoy">Hoy</button>`}
     </div>
-    <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Lista de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps.filter(esPrio).length)}</b></button>
+    <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Imagen de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps.filter(esPrio).length)}</b></button>
     <div class="pdia-res"><div><b>${vivos.length}</b><small>pedidos</small></div><div><b>${clp(monto)}</b><small>total del día</small></div><div class="pdia-pap"><b>${clp(mPap)}</b><small>🥔 total papas</small></div><div class="pdia-agu"><b>${clp(mAgu)}</b><small>💧 total agua</small></div><div><b>${grupos[2][2].length}</b><small>entregados</small></div><div class="${sinRep ? "pdia-al" : ""}"><b>${sinRep}</b><small>sin repartidor</small></div></div>
     <div class="busq-cats pdia-f" role="group" aria-label="Filtrar por estado">${chip("todos", "Todos", ps.length)}${grupos.map(g => chip(g[0], g[1], g[2].length)).join("")}</div>
     ${ps.length ? vis.map(([k, l, xs]) => xs.length ? `<h3 class="busq-h">${l} (${xs.length})</h3><div class="lista">${xs.slice().sort(ord).map(p => `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}${pedCompBtnHTML(p)}</div>`).join("")}</div>` : (PDIA.f === k ? vacio("Nada aquí", (esHoy ? "No hay pedidos de hoy en este estado." : "No hay pedidos de este día en este estado.")) : "")).join("") : vacio(esHoy ? "Hoy no hay pedidos" : "No hay pedidos este día", esHoy ? "Los pedidos con entrega hoy aparecen aquí." : "Elige otra fecha o vuelve a Hoy.")}`;
@@ -17516,7 +17516,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 /* Administrador › Pedidos del día › «Lista de prioritarios»: arma la lista de los pedidos con prioridad del día
    y la envía por WhatsApp a un repartidor (o a quien se elija). Se puede quitar pedidos de la lista antes de enviarla. */
 const PRWA = { f: "", fuera: new Set() };
-function prwaLista() { return (S.pedidos || []).filter(p => p.fechaEntrega === PRWA.f && esPrio(p)).sort((a, b) => String(a.horario || "~").localeCompare(String(b.horario || "~")) || String(a.clienteNombre || "").localeCompare(String(b.clienteNombre || ""), "es")); }
+function prwaLista() { return (S.pedidos || []).filter(p => p.fechaEntrega === PRWA.f && esPrio(p)).sort((a, b) => (a.horario ? 0 : 1) - (b.horario ? 0 : 1) || String(a.horario || "").localeCompare(String(b.horario || "")) || String(a.clienteNombre || "").localeCompare(String(b.clienteNombre || ""), "es")); }
 function prwaTexto() {
   const ps = prwaLista().filter(p => !PRWA.fuera.has(p.id));
   return [`⚡ *PEDIDOS PRIORITARIOS* · ${cap(fmtFecha(PRWA.f))}`, `${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} para entregar primero:`, "",
@@ -17534,9 +17534,52 @@ function prwaPintar() {
   m.querySelector(".prwa-c").innerHTML = !ps.length ? `<p class="muted">No hay pedidos con prioridad para el ${esc(fmtFecha(PRWA.f))}.<br><small>Marca pedidos con «⚡ Dar prioridad» y vuelve a abrir esta lista.</small></p>` : `
     <p class="muted-s">Marca los pedidos que van en la lista (${fmtN(sel.length)} de ${fmtN(ps.length)}):</p>
     <ul class="prwa-l">${ps.map(p => `<li><label><input type="checkbox" data-prwa="${esc(p.id)}" ${PRWA.fuera.has(p.id) ? "" : "checked"}><span><b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc([p.horario ? "🕒 " + p.horario : "", p.retiro ? "Retiro" : dirTxt(p), ESTADO[p.estado] || ""].filter(Boolean).join(" · "))}</small></span></label></li>`).join("")}</ul>
-    <details class="prwa-ver"><summary>Ver el mensaje</summary><pre>${esc(prwaTexto())}</pre></details>
-    ${sel.length ? `<p class="prwa-t">Enviar por WhatsApp a:</p><div class="prwa-reps">${!US.cargado.repartidores ? `<span class="muted-s">Cargando repartidores…</span>` : reps.map(r => `<a class="btn chico prwa-wa" href="https://wa.me/${waNum(r.telefono)}?text=${txt}" target="_blank" rel="noopener">💬 ${esc(r.nombre)}</a>`).join("")}
-      <a class="btn chico suave" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">💬 Elegir contacto…</a><button type="button" class="btn chico suave" data-act="prwa-copiar">📋 Copiar</button></div>` : `<p class="muted-s">Marca al menos un pedido para enviarlo.</p>`}`;
+    ${sel.length ? `<div class="prwa-acc"><button type="button" class="btn prwa-wa prwa-env" data-act="prwa-img">💬 Enviar imagen por WhatsApp</button><button type="button" class="btn chico suave" data-act="prwa-desc">⬇️ Descargar imagen</button></div>
+      <p class="muted-s prwa-nota">Al tocar «Enviar», elige WhatsApp y luego el repartidor.</p><img class="prwa-img" alt="Vista previa de la lista de prioritarios" src="${prwaCanvas().toDataURL("image/png")}">` : `<p class="muted-s">Marca al menos un pedido para enviarlo.</p>`}`;
+}
+/* Imagen de la lista de prioritarios (mismo estilo que «Compartir pedido»). */
+function prwaCanvas() {
+  const ps = prwaLista().filter(p => !PRWA.fuera.has(p.id));
+  const W = 1080, PAD = 64, c = document.createElement("canvas"), x = c.getContext("2d"), F = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const wrap = (t, font, max) => { x.font = font; const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const w of par.split(" ")) { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > max && l) { out.push(l); l = w; } else l = tt; } out.push(l); } return out; };
+  const pinta = dib => {
+    if (dib) pedImgEncabezado(x, W, PAD, F, c.height, "⚡ PRIORITARIOS");
+    let y = 280;
+    if (dib) { x.save(); x.shadowColor = "rgba(15,23,42,.16)"; x.shadowBlur = 40; x.shadowOffsetY = 12; x.fillStyle = "#fff"; x.beginPath(); x.roundRect(PAD - 24, y - 20, W - 2 * PAD + 48, c.height - y - 70, 32); x.fill(); x.restore(); }
+    y += 50; if (dib) { x.fillStyle = "#0f172a"; x.font = `800 52px ${F}`; x.fillText("⚡ Pedidos prioritarios", PAD, y); }
+    y += 50; if (dib) { x.fillStyle = "#64748b"; x.font = `600 32px ${F}`; x.fillText(`${cap(fmtFecha(PRWA.f))} · ${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} para entregar primero`, PAD, y); }
+    y += 40;
+    ps.forEach((p, i) => {
+      y += 26; const y0 = y;
+      if (dib) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(PAD, y - 26); x.lineTo(W - PAD, y - 26); x.stroke(); x.setLineDash([]); }
+      y += 30;
+      /* Número en círculo naranjo, nombre y código. */
+      if (dib) { x.fillStyle = "#f59e0b"; x.beginPath(); x.arc(PAD + 30, y - 12, 30, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff"; x.font = `800 32px ${F}`; x.textAlign = "center"; x.fillText(String(i + 1), PAD + 30, y); x.textAlign = "left"; }
+      const nl = wrap(p.clienteNombre || "Cliente", `800 40px ${F}`, W - 2 * PAD - 300);
+      if (dib) { x.fillStyle = "#0f172a"; x.font = `800 40px ${F}`; nl.forEach((l, k) => x.fillText(l, PAD + 80, y + k * 48));
+        x.font = `700 28px ${F}`; x.textAlign = "right"; x.fillStyle = "#64748b"; x.fillText(`#${codigo(p.id)}`, W - PAD, y - 6);
+        if (p.estado === "en_camino") { x.fillStyle = "#2563eb"; x.fillText("🛵 En camino", W - PAD, y + 34); } x.textAlign = "left"; }
+      y += nl.length * 48 + 6;
+      const filas = [p.retiro ? ["🏪", "Retira en el local"] : ["📍", `${dirTxt(p)}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`], p.horario ? ["🕒", p.horario] : null, p.telefono ? ["📞", p.telefono] : null,
+        ["📦", items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : (it.nombre || it.id)}`).join(", ") || "Sin productos"],
+        p.pago ? ["💳", `${p.pago}${pagado(p) ? " · pagado" : ""}`] : null, p.nota ? ["📝", p.nota] : null].filter(Boolean);
+      for (const [ic, t] of filas) { const ls = wrap(t, `500 32px ${F}`, W - 2 * PAD - 140); if (dib) { x.font = `30px ${F}`; x.fillText(ic, PAD + 80, y + 4); x.fillStyle = "#1e293b"; x.font = `500 32px ${F}`; ls.forEach((l, k) => x.fillText(l, PAD + 130, y + 4 + k * 42)); } y += ls.length * 42 + 6; }
+      if (dib) { x.fillStyle = "#f59e0b"; x.fillRect(PAD - 24, y0 - 4, 6, y - y0); }
+      y += 10;
+    });
+    return y + 110;
+  };
+  c.width = W; c.height = 3000; const h = pinta(false); c.height = Math.max(h, 700); pinta(true);
+  x.fillStyle = "#94a3b8"; x.font = `500 26px ${F}`; x.textAlign = "center"; x.fillText(`Enviado desde 100% Natural · ${new Date().toLocaleDateString("es-CL")}`, W / 2, c.height - 28); x.textAlign = "left";
+  return c;
+}
+async function prwaEnviarImg(soloDescargar) {
+  let blob = null; try { blob = await new Promise(r => prwaCanvas().toBlob(r, "image/png")); } catch (_) {}
+  if (!blob) { toast("No se pudo crear la imagen."); return; }
+  const nombre = `prioritarios-${PRWA.f}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
+  if (!soloDescargar && file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Pedidos prioritarios" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  if (!soloDescargar) toast("Imagen descargada: adjúntala en WhatsApp para enviarla al repartidor.");
 }
 function prwaAbrir(f) {
   PRWA.f = f || hoy(); PRWA.fuera = new Set(); try { subUsuarios(); } catch (_) {}
@@ -17550,9 +17593,9 @@ function prwaAbrir(f) {
   let n = 0; const t = setInterval(() => { if (!document.body.contains(m) || US.cargado.repartidores || ++n > 20) { clearInterval(t); if (document.body.contains(m)) prwaPintar(); } }, 500);
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest('[data-act="prio-wa"],[data-act="prwa-copiar"]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-act="prio-wa"],[data-act="prwa-img"],[data-act="prwa-desc"]'); if (!b) return;
   if (b.dataset.act === "prio-wa") prwaAbrir(b.dataset.f);
-  else { const t = prwaTexto(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Lista copiada."), () => toast("No se pudo copiar.")); }
+  else prwaEnviarImg(b.dataset.act === "prwa-desc");
 });
 function renderImp() { const el = $("#imp-panel"); if (el) el.innerHTML = imprimirHTML(); }
 /* ---------- Pedidos redundantes ---------- */
@@ -25813,6 +25856,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .prwa-btn{width:100%;max-width:520px;min-height:52px;margin:0 0 12px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}.prwa-btn b{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 9px}
 .prwa-box{max-width:560px;width:100%;max-height:88vh;overflow:auto}.prwa-l{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.prwa-l label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#e2e8f0);border-left:5px solid #f59e0b;border-radius:12px;cursor:pointer}
 .prwa-l input{width:20px;height:20px;margin-top:2px;flex:none}.prwa-l span{display:grid;gap:2px}.prwa-l small{opacity:.75}.prwa-ver pre{white-space:pre-wrap;font:inherit;font-size:.85rem;background:var(--surface-2,#f1f5f9);border-radius:10px;padding:10px;max-height:240px;overflow:auto}
+.prwa-acc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.prwa-env{flex:1 1 220px;min-height:50px;font-weight:800}.prwa-nota{margin:2px 0 10px}.prwa-img{display:block;width:100%;border-radius:14px;border:1px solid var(--line,#e2e8f0)}
 .prwa-t{font-weight:700;margin:12px 0 6px}.prwa-reps{display:flex;flex-wrap:wrap;gap:8px}.prwa-wa{background:#25d366;color:#fff;border-color:#25d366}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
