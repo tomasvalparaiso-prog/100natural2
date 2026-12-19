@@ -10615,6 +10615,29 @@ function prioBtnHTML(p) {
 const PRIO_MIE_IDS = ["barbonescurauma", "britoque"], PRIO_MIE_RE = /barbones\s*(curauma|ritoque)/i, PRIO_MIE_HECHO = new Set();
 const esPrioMie = p => !!p && !!p.fechaEntrega && p.estado !== "entregado" && p.estado !== "cancelado" && !p.prioridadNo
   && new Date(p.fechaEntrega + "T12:00:00").getDay() === 3 && (PRIO_MIE_IDS.includes(p.clienteId) || PRIO_MIE_RE.test(String(p.clienteNombre || "")));
+/* Repartidores: aviso emergente en pantalla cuando el administrador marca con prioridad un pedido que el repartidor ya tiene tomado
+   (además de la notificación push al teléfono). Se muestra una vez por cada vez que se marca. */
+function prioPopRevisar(lista) {
+  const r = S.ses.repartidor; if (S.portal !== "repartidor" || !r) return;
+  let vistos = []; try { vistos = JSON.parse(localStorage.getItem("prio_pop") || "[]"); } catch (_) {}
+  const nuevos = lista.filter(p => p.estado === "en_camino" && p.repartidorId === r.id && p.prioridad && p.prioridadEn && Number(p.prioridadEn) > Number(p.tomado || 0) && Date.now() - Number(p.prioridadEn) < 12 * 3600e3 && !vistos.includes(p.id + ":" + p.prioridadEn));
+  if (!nuevos.length || document.getElementById("prio-pop")) return;
+  const p = nuevos[0], k = p.id + ":" + p.prioridadEn;
+  const cerrar = () => { try { const v = JSON.parse(localStorage.getItem("prio_pop") || "[]").filter(x => x !== k).slice(-60); v.push(k); localStorage.setItem("prio_pop", JSON.stringify(v)); } catch (_) {} m.remove(); setTimeout(() => prioPopRevisar(S.pedidos || []), 300); };
+  const m = document.createElement("div"); m.id = "prio-pop"; m.className = "promo-modal prio-pop";
+  const prods = items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : (it.nombre || it.id)}`).join(", ");
+  m.innerHTML = `<div class="promo-box prio-pop-box" role="alertdialog" aria-modal="true" aria-labelledby="prio-pop-t">
+    <div class="prio-pop-ico" aria-hidden="true">⚡</div><h2 id="prio-pop-t">Pedido prioritario</h2>
+    <p class="prio-pop-sub">${esc(p.prioridadPor || "El administrador")} marcó con prioridad un pedido que llevas. <b>Entrégalo primero.</b></p>
+    <div class="prio-pop-ped"><b>${esc(p.clienteNombre || "Cliente")}</b> <span class="muted-s">#${esc(codigo(p.id))}</span>
+      ${p.retiro ? `<p>🏪 Retira en el local</p>` : `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</p>`}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}${prods ? `<p>📦 ${esc(prods)}</p>` : ""}${p.telefono ? `<p>📞 ${esc(p.telefono)}</p>` : ""}</div>
+    <div class="prio-pop-acc"><button type="button" class="btn primario" data-pp="ver">📋 Ver pedido</button><button type="button" class="btn suave" data-pp="ok">Entendido</button></div></div>`;
+  m.addEventListener("click", e => { const b = e.target.closest("[data-pp]"); if (!b) return; cerrar();
+    if (b.dataset.pp === "ver") setTimeout(() => { const el = document.querySelector(`[data-pid="${CSS.escape(p.id)}"], [data-id="${CSS.escape(p.id)}"]`); const card = el && (el.closest("article, .comanda, .ped") || el); if (card) { card.scrollIntoView({ block: "center", behavior: "smooth" }); card.classList.add("ped-recien"); setTimeout(() => card.classList.remove("ped-recien"), 4000); } }, 200); });
+  document.body.appendChild(m); m.querySelector('[data-pp="ok"]').focus();
+  try { navigator.vibrate && navigator.vibrate([300, 100, 300, 100, 300]); } catch (_) {}
+  try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const c = new C(), t = c.currentTime; [0, .22, .44].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.25, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .18); o.connect(g).connect(c.destination); o.start(t + d); o.stop(t + d + .2); }); setTimeout(() => c.close(), 1200); } } catch (_) {}
+}
 function prioMiercoles(lista) {
   if (!S.db || !["admin", "repartidor", "agua", "papas"].includes(S.portal)) return;
   const h = hoy();
@@ -19749,6 +19772,7 @@ function suscribir() {
     lista.forEach(nomPed);
     try { prioMiercoles(lista); } catch (_) {}
     S.pedidos = lista; S.cargado = true;
+    try { prioPopRevisar(lista); } catch (_) {}
     try { llegaCliAlerta(lista); } catch (_) {}
     renderListas();
     if (AV.sinLeer && S.portal === "admin") { try { pintarAvisoPedido(); } catch (_) {} }
@@ -25963,6 +25987,10 @@ html body.cli-part #barra{bottom:calc(var(--bi-h, calc(102px + env(safe-area-ins
 html body #barra-ad{bottom:calc(var(--bi-h, calc(102px + env(safe-area-inset-bottom,0px))) + 6px)!important}
 html body:has(.ad-barra) .confirm-bar{bottom:calc(var(--bi-h, calc(98px + env(safe-area-inset-bottom,0px))) + 10px)!important}
 html body:has(.ad-barra) #toast{bottom:calc(var(--bi-h, calc(108px + env(safe-area-inset-bottom,0px))) + 14px)!important}
+.prio-pop{z-index:100000}.prio-pop-box{max-width:420px;width:calc(100% - 24px);text-align:center;border-top:6px solid #f59e0b;animation:prioPop .35s cubic-bezier(.2,1.4,.4,1)}@keyframes prioPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.prio-pop-ico{width:72px;height:72px;margin:4px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#fbbf24,#ea580c);box-shadow:0 10px 24px -8px rgba(234,88,12,.6)}
+.prio-pop-box h2{margin:4px 0}.prio-pop-sub{margin:0 0 12px}.prio-pop-ped{text-align:left;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#431407}.prio-pop-ped p{margin:4px 0}
+.prio-pop-acc{display:flex;gap:8px;margin-top:14px}.prio-pop-acc .btn{flex:1;min-height:48px}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
