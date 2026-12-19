@@ -4271,7 +4271,8 @@ document.addEventListener("click", e => {
   try { sessionStorage.setItem("pya.notSale", String(Date.now())); } catch (_) {}
   /* Con música sonando, la noticia se abre aparte (encima de la app) y la página sigue abierta detrás: la música no se corta. */
   let musica = false; try { musica = typeof window.pyaMusicaSonando === "function" && window.pyaMusicaSonando(); } catch (_) {}
-  if (musica) { e.preventDefault(); const w = window.open(a.href, "_blank", "noopener"); if (!w) location.href = a.href; return; }
+  /* (El enlace ya abre en otra ventana: se deja que lo haga una sola vez y la página nunca se cambia por la noticia.) */
+  if (musica) return;
   if (!instEsApp()) return;
   e.preventDefault();
   location.href = a.href;
