@@ -8971,6 +8971,8 @@ function ivaLineHTML(p, neto) {
 const tipoCli = p => p.clienteTipo || S.tipos[p.clienteId] || (AD.clientes.find(c => c.id === p.clienteId) || {}).tipo || "";
 const tipoTxt = t => t;
 const tipoChip = t => t ? `<span class="tipo-cli ${t === "Local comercial" ? "t-local" : "t-part"}">${esc(tipoTxt(t))}</span>` : "";
+/* Nombre de usuario del cliente del pedido (con el que entra a la página), al lado del tipo de cliente. */
+const usuChip = p => { if (!p || !p.clienteId) return ""; let u = p.clienteId; try { const c = ((US.data || {}).clientes || []).find(x => x.id === p.clienteId); if (c && c.usuario) u = c.usuario; } catch (_) {} return ` <span class="usu-cli" title="Usuario del cliente">@${esc(u)}</span>`; };
 
 /* ---------- Pago por pedido (cliente particular) con comprobante ---------- */
 /* Transferencia: el cliente solo puede confirmar el pago con el comprobante adjunto. Efectivo: no se pide comprobante. */
@@ -10984,7 +10986,7 @@ function comandaHTML(p, me, conFecha) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><span class="hora">${esc(p.horario)}</span>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     <div class="cli">
-      <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}
+      <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}${usuChip(p)}
       ${p.solicitante ? `<span class="quien">Pedido por ${esc(p.solicitante)}</span>` : ""}
       <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small></span>
       <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" && p.clienteTipo === "Local comercial" && p.clienteId ? `<button type="button" class="msj-ped-btn" data-act="rep-horloc" data-cli="${esc(p.clienteId)}" aria-expanded="false">🕒 Horario del local</button><span class="rep-horloc" data-cli="${esc(p.clienteId)}" hidden></span>` : ""}${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
@@ -18464,7 +18466,7 @@ function pedAdmCardHTML(p, o) {
   const q = o.q || "", enRep = !!o.enRep, cliAct = o.cliAct || (() => ({})), norm = o.norm || (t => String(t || "").toLowerCase());
     const its = items(p), sub = itSub(its) + ivaPed(p, itSub(its)) + cargoBid(p);
     return `<article class="ped ${codigo(p.id) === q ? "bus-exacto" : ""}${S.repNuevo === p.id ? " ped-recien" : ""}${o && o.sinFac ? " ped-ult" : ""}" data-pid="${esc(p.id)}">
-      <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(cliAct(p).nombre || p.clienteNombre || "Cliente")}${cliAct(p).nombre && p.clienteNombre && norm(cliAct(p).nombre) !== norm(p.clienteNombre) ? `<small class="bus-antes"> (en el pedido: ${esc(p.clienteNombre)})</small>` : ""}<br>${tipoChip(tipoCli(p) || "Sin tipo")}</b>${pill(p.estado)}</div>
+      <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(cliAct(p).nombre || p.clienteNombre || "Cliente")}${cliAct(p).nombre && p.clienteNombre && norm(cliAct(p).nombre) !== norm(p.clienteNombre) ? `<small class="bus-antes"> (en el pedido: ${esc(p.clienteNombre)})</small>` : ""}<br>${tipoChip(tipoCli(p) || "Sin tipo")}${usuChip(p)}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
       <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${p.telefono && !enRep ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
       ${itemsHTML(its, enRep, p)}
@@ -18934,7 +18936,7 @@ const notaPedHTML = p => p && String(p.nota || "").trim() ? `<p class="ped-nota"
 function adPedidoHTML({ p, its }) {
   const sub = itSub(its) + ivaPed(p, itSub(its)) + (AD.local === "agua" ? cargoBid(p) : 0);
   return `<article class="ped${AD.recien && AD.recien.id === p.id && Date.now() < AD.recien.hasta ? " ped-recien" : ""}" data-pid="${esc(p.id)}">
-    <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}</b>${pill(p.estado)}</div>
+    <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}${usuChip(p)}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna)}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
     ${itemsHTML(its, false, p)}
@@ -19378,7 +19380,7 @@ function adPagoCardHTML({ p, its }) {
   const sub = itSub(its) + ivaPed(p, itSub(its)) + (AD.local === "agua" ? cargoBid(p) : 0);
   const otro = Number(p.total) && Number(p.total) !== sub;
   return `<article class="ped">
-    <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}</b>${pill(p.estado)}</div>
+    <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}${usuChip(p)}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     ${p.pago ? `<p class="meta">Pago: ${esc(p.pago)}</p>` : ""}
     ${itemsHTML(its, false, p)}
@@ -25945,6 +25947,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .uc-prf{display:flex;flex-direction:column;gap:1px;padding:6px 10px;min-width:0;border-radius:12px;background:var(--surface-2,#f1f5f9);border:1px solid var(--line,#e2e8f0);font-size:.82rem;line-height:1.25;max-width:100%}.uc-prf small{font-size:.74rem;opacity:.75;white-space:normal}.uc-prf-p{font-weight:700;justify-content:center}
 .aent{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;border-radius:12px;border:1px dashed #94a3b8;background:var(--surface-2,#f1f5f9);color:#475569;font-weight:700;font-size:.82rem;text-align:left;line-height:1.2}
 .aent em{font-style:normal;font-weight:500;font-size:.74rem;opacity:.85}.aent.aqui{border-style:solid;border-color:#f59e0b;background:#fef3c7;color:#92400e}.aent.ok{border:1px solid #16a34a;background:#dcfce7;color:#166534}
+.usu-cli{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--surface-2,#eef2f5);border:1px solid var(--line,#e2e8f0);color:var(--muted,#64748b);font-size:.74rem;font-weight:700;font-family:var(--f-mono,monospace);vertical-align:middle;letter-spacing:0}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
