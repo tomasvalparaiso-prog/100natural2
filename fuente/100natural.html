@@ -24513,6 +24513,15 @@ function repUbicacion() {
   }, () => { UBI.err = true; UBI.watch = null; }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
 setInterval(repUbicacion, 10000);
+/* Altura real de la barra inferior (cambia con el tamaño de letra del teléfono y la barra de gestos):
+   las barras que van encima (total del pedido, «Siguiente», avisos) se ubican justo sobre ella y no quedan tapadas. */
+function barraInfMedir() {
+  const b = document.querySelector("nav.ad-barra"), root = document.documentElement;
+  if (!b) { root.style.removeProperty("--bi-h"); return; }
+  const r = b.getBoundingClientRect(); if (!r.height) return;
+  const h = Math.max(0, Math.round(innerHeight - r.top)) + "px"; if (root.style.getPropertyValue("--bi-h") !== h) root.style.setProperty("--bi-h", h);
+}
+addEventListener("resize", barraInfMedir); setInterval(barraInfMedir, 800);
 /* ---------- «Entregado (automático por sistema)»: si el repartidor pasa más de 2 minutos en la dirección de un pedido que lleva,
    el sistema lo marca en el pedido (entregaAuto). Es solo un registro: el repartidor igual debe tocar «Entregado (repartidor)». ---------- */
 const AENT = { watch: null, ult: null, cerca: {}, geo: {}, ocup: {} }, AENT_M = 80, AENT_MS = 120000;
@@ -25948,6 +25957,12 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .aent{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;border-radius:12px;border:1px dashed #94a3b8;background:var(--surface-2,#f1f5f9);color:#475569;font-weight:700;font-size:.82rem;text-align:left;line-height:1.2}
 .aent em{font-style:normal;font-weight:500;font-size:.74rem;opacity:.85}.aent.aqui{border-style:solid;border-color:#f59e0b;background:#fef3c7;color:#92400e}.aent.ok{border:1px solid #16a34a;background:#dcfce7;color:#166534}
 .usu-cli{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--surface-2,#eef2f5);border:1px solid var(--line,#e2e8f0);color:var(--muted,#64748b);font-size:.74rem;font-weight:700;font-family:var(--f-mono,monospace);vertical-align:middle;letter-spacing:0}
+/* Barra inferior: separación del borde igual al margen de la barra de gestos (sin sumarle 10 px más), y lo que va encima se apoya en su altura real. */
+html body .ad-barra.ad-barra{bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
+html body.cli-part #barra{bottom:calc(var(--bi-h, calc(102px + env(safe-area-inset-bottom,0px))) + 8px)!important}
+html body #barra-ad{bottom:calc(var(--bi-h, calc(102px + env(safe-area-inset-bottom,0px))) + 6px)!important}
+html body:has(.ad-barra) .confirm-bar{bottom:calc(var(--bi-h, calc(98px + env(safe-area-inset-bottom,0px))) + 10px)!important}
+html body:has(.ad-barra) #toast{bottom:calc(var(--bi-h, calc(108px + env(safe-area-inset-bottom,0px))) + 14px)!important}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
