@@ -7962,7 +7962,8 @@ function ctourIniciar() {
   barra.forEach((x, i) => { x.sec = i === 0 ? "Barra superior" : ""; });
   const tiles = [...pi.querySelectorAll(".cli-ini-tile")].filter(t => t.offsetParent).map(el => Object.assign({ el }, ctourTxt(el) || {})).filter(x => x.d);
   if (tiles.length) tiles[0].sec = "Botones de la página de inicio";
-  CTOUR.pasos = barra.concat(tiles);
+  /* El repaso recorre solo los botones de la página de inicio; la barra superior queda visible, sin detenerse en ella. */
+  CTOUR.pasos = tiles;
   if (!CTOUR.pasos.length) return;
   const ov = document.createElement("div"); ov.id = "ctour"; ov.className = "ctour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Introducción a la página");
   ov.innerHTML = `<div class="ctour-hl" aria-hidden="true"></div><div class="ctour-card" aria-live="polite"></div>`;
@@ -7976,7 +7977,7 @@ function ctourPintar() {
   const nombre = S.ses.cliente && S.ses.cliente.nombre ? String(S.ses.cliente.nombre).split(" ")[0] : "";
   if (i < 0) {
     hl.hidden = true; ov.classList.add("ctour-ini");
-    card.innerHTML = `<div class="ctour-emo" aria-hidden="true">👋</div><h3>¡Bienvenido${nombre ? ", " + esc(nombre) : ""}!</h3><p>Te mostramos en ${fmtN(n)} pasos para qué sirve cada botón de la barra de arriba y de la página de inicio. Toma menos de un minuto.</p>
+    card.innerHTML = `<div class="ctour-emo" aria-hidden="true">👋</div><h3>¡Bienvenido${nombre ? ", " + esc(nombre) : ""}!</h3><p>Te mostramos en ${fmtN(n)} pasos para qué sirve cada botón de la página de inicio. Toma menos de un minuto.</p>
       <div class="ctour-acc"><button type="button" class="btn suave" data-act="ctour-salir">Ahora no</button><button type="button" class="btn primario" data-act="ctour-sig">Empezar</button></div>`;
     card.style.top = ""; card.style.bottom = ""; card.querySelector("[data-act=ctour-sig]").focus(); return;
   }
