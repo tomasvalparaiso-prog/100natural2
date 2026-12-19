@@ -10976,9 +10976,9 @@ function comandaHTML(p, me, conFecha) {
   if (p.estado === "pendiente") acc = `<button class="btn primario" data-act="tomar" data-id="${esc(p.id)}">Tomar pedido</button><button class="btn suave rep-manana" data-act="rep-manana" data-id="${esc(p.id)}">📅 Mañana</button>`;
   const admP = S.portal === "admin" && !!S.ses.admin;
   if (p.estado === "pendiente") {}
-  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button><button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">Marcar entregado</button>`;
+  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button>${aentHTML(p)}<button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">✅ Entregado (repartidor)</button>`;
   else if (p.estado === "en_camino") acc = `<span class="estado-txt">Lo lleva ${esc(p.repartidorNombre)}</span>`;
-  else if (p.estado === "entregado") acc = `<span class="estado-txt">${sinHoraEntrega() ? "" : fmtHora(p.entregado) + " · "}${esc(p.repartidorNombre || "")}</span>${admP ? `<button class="btn suave chico" data-act="liberar" data-ent="1" data-id="${esc(p.id)}">↩ Dejar por tomar</button>` : ""}`;
+  else if (p.estado === "entregado") acc = `${p.entregaAuto ? aentHTML(p) : ""}<span class="estado-txt">${sinHoraEntrega() ? "" : fmtHora(p.entregado) + " · "}${esc(p.repartidorNombre || "")}</span>${admP ? `<button class="btn suave chico" data-act="liberar" data-ent="1" data-id="${esc(p.id)}">↩ Dejar por tomar</button>` : ""}`;
   return `<article class="ped ${S.recientes.has(p.id) ? "nueva" : ""}${esPrio(p) ? " prio" : ""}${S.repIr === p.id ? " ped-recien" : ""}" data-cid="${esc(p.id)}">${enRuta(p) ? `<span class="ruta-parada">🧭 Parada ${Number(p.rutaOrden)}</span>` : ""}
     ${esPrio(p) ? `<span class="prio-tag">⚡ Entrega prioritaria</span>` : ""}
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><span class="hora">${esc(p.horario)}</span>${pill(p.estado)}</div>
@@ -11212,7 +11212,7 @@ async function accionRep(act, id, btn) {
       if (S.portal === "repartidor") { const y = window.scrollY; renderListas(); window.scrollTo(0, y); }
       else irAComanda(id, "ent", pe ? fEntRep(pe) : "");
     } else if (act === "liberar") {
-      const upd = { estado: "pendiente", repartidorId: "", repartidorNombre: "", tomado: 0, rutaId: "", rutaOrden: 0, entregado: 0, entregadoPor: "", entregadoPorId: "" };
+      const upd = { estado: "pendiente", repartidorId: "", repartidorNombre: "", tomado: 0, rutaId: "", rutaOrden: 0, entregado: 0, entregadoPor: "", entregadoPorId: "", entregaAuto: 0, entregaAutoDist: 0 };
       await conReintento(() => ref.update(upd));
       { const pe = S.pedidos.find(x => x.id === id); if (pe) Object.assign(pe, upd); }
       toast(`Pedido #${codigo(id)} vuelve a Por tomar.`); renderListas();
@@ -24511,6 +24511,55 @@ function repUbicacion() {
   }, () => { UBI.err = true; UBI.watch = null; }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
 setInterval(repUbicacion, 10000);
+/* ---------- «Entregado (automático por sistema)»: si el repartidor pasa más de 2 minutos en la dirección de un pedido que lleva,
+   el sistema lo marca en el pedido (entregaAuto). Es solo un registro: el repartidor igual debe tocar «Entregado (repartidor)». ---------- */
+const AENT = { watch: null, ult: null, cerca: {}, geo: {}, ocup: {} }, AENT_M = 80, AENT_MS = 120000;
+function aentPos(p) {
+  try { const vg = vinaGrid(p); if (vg) return vg; } catch (_) {}
+  try { const g = rmapCache()[rmapClave(p)]; if (g && g.lat != null) return g; } catch (_) {}
+  return p.lat != null && p.lng != null ? { lat: +p.lat, lng: +p.lng } : null;
+}
+async function aentGeo(p) {
+  const k = rmapClave(p); if (AENT.geo[k]) return; AENT.geo[k] = 1;
+  try { const c = rmapCache(); if (c[k] && (c[k].lat != null || c[k].no)) return;
+    let g = await distGeo(p.direccion, nomComuna(p.comuna)); const cc = rutaCom(p.comuna); if (g && cc && kmEntre(g, { lat: cc[2], lng: cc[3] }) > 8) g = null;
+    c[k] = g ? { lat: g.lat, lng: g.lng, en: Date.now() } : { no: 1, en: Date.now() }; localStorage.setItem(RMAP_GEO, JSON.stringify(c)); } catch (_) {}
+}
+function aentMios() { const r = S.ses.repartidor; if (S.portal !== "repartidor" || !r) return []; return (S.pedidos || []).filter(p => p.estado === "en_camino" && p.repartidorId === r.id && !p.retiro && p.direccion); }
+function aentRevisar() {
+  const u = AENT.ult; if (!u || Date.now() - u.en > 60000) return;
+  for (const p of aentMios()) {
+    if (p.entregaAuto) continue;
+    const pt = aentPos(p); if (!pt) { aentGeo(p); continue; }
+    const d = kmEntre(u, pt) * 1000, lim = AENT_M + Math.min(u.prec || 0, 50);
+    if (d <= lim) { if (!AENT.cerca[p.id]) AENT.cerca[p.id] = Date.now();
+      else if (Date.now() - AENT.cerca[p.id] >= AENT_MS && !AENT.ocup[p.id]) { AENT.ocup[p.id] = true; const t = Date.now();
+        S.db.doc("pedidos/" + p.id).update({ entregaAuto: t, entregaAutoDist: Math.round(d) }).then(() => { p.entregaAuto = t; toast(`🤖 ${p.clienteNombre || "Pedido"}: marcado «Entregado (automático por sistema)». Recuerda tocar «Entregado (repartidor)».`); try { renderListas(); } catch (_) {} }).catch(() => {}).finally(() => { AENT.ocup[p.id] = false; }); } }
+    else if (d > lim + 40) delete AENT.cerca[p.id];
+  }
+  aentPintar();
+}
+/* Cuenta regresiva en los botones mientras el repartidor está en la dirección. */
+function aentPintar() {
+  document.querySelectorAll(".aent[data-id]:not(.ok)").forEach(b => { const t0 = AENT.cerca[b.dataset.id], em = b.querySelector("em"); if (!em) return;
+    if (!t0) { em.textContent = "se marca solo tras 2 min en la dirección"; b.classList.remove("aqui"); return; }
+    const s = Math.min(120, Math.floor((Date.now() - t0) / 1000)); em.textContent = `en la dirección · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} de 2:00`; b.classList.add("aqui"); });
+}
+function aentHTML(p) {
+  if (p.entregaAuto) return `<button type="button" class="aent ok" data-act="aent-info" data-id="${esc(p.id)}">🤖 Entregado (automático por sistema) · ${esc(fmtHora(p.entregaAuto))}</button>`;
+  return `<button type="button" class="aent" data-act="aent-info" data-id="${esc(p.id)}">🤖 Entregado (automático por sistema) <em>se marca solo tras 2 min en la dirección</em></button>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="aent-info"]'); if (!b) return;
+  const p = (S.pedidos || []).find(x => x.id === b.dataset.id) || {};
+  toast(p.entregaAuto ? `El sistema detectó al repartidor ${p.entregaAutoDist ? `a ${p.entregaAutoDist} m de ` : "en "}la dirección por más de 2 minutos (${fmtHora(p.entregaAuto)}).${p.estado !== "entregado" ? " Falta que el repartidor toque «Entregado (repartidor)»." : ""}` : "Se marca solo cuando el repartidor pasa más de 2 minutos en la dirección del pedido (con la ubicación del teléfono activada). Igual hay que tocar «Entregado (repartidor)»."); });
+function aentVigilar() {
+  const act = aentMios().length > 0 && navigator.geolocation;
+  if (!act) { if (AENT.watch != null) { try { navigator.geolocation.clearWatch(AENT.watch); } catch (_) {} AENT.watch = null; } AENT.cerca = {}; return; }
+  if (AENT.watch == null) AENT.watch = navigator.geolocation.watchPosition(pos => { AENT.ult = { lat: pos.coords.latitude, lng: pos.coords.longitude, prec: pos.coords.accuracy || 0, en: Date.now() }; aentRevisar(); },
+    () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  aentRevisar();
+}
+setInterval(aentVigilar, 5000);
 const TRK = { id: "", info: null, t: null };
 async function trkCargar() {
   if (!TRK.id) return;
@@ -25894,6 +25943,8 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .prwa-t{font-weight:700;margin:12px 0 6px}.prwa-reps{display:flex;flex-wrap:wrap;gap:8px}.prwa-wa{background:#25d366;color:#fff;border-color:#25d366}
 .uc-n:has(.uc-prfs){flex:1 1 auto;min-width:0}.uc-prfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px;width:100%}.uc-prfs-t{grid-column:1/-1;font-size:.75rem;font-weight:800;color:var(--rc,#0e7490);text-transform:uppercase;letter-spacing:.03em}
 .uc-prf{display:flex;flex-direction:column;gap:1px;padding:6px 10px;min-width:0;border-radius:12px;background:var(--surface-2,#f1f5f9);border:1px solid var(--line,#e2e8f0);font-size:.82rem;line-height:1.25;max-width:100%}.uc-prf small{font-size:.74rem;opacity:.75;white-space:normal}.uc-prf-p{font-weight:700;justify-content:center}
+.aent{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;border-radius:12px;border:1px dashed #94a3b8;background:var(--surface-2,#f1f5f9);color:#475569;font-weight:700;font-size:.82rem;text-align:left;line-height:1.2}
+.aent em{font-style:normal;font-weight:500;font-size:.74rem;opacity:.85}.aent.aqui{border-style:solid;border-color:#f59e0b;background:#fef3c7;color:#92400e}.aent.ok{border:1px solid #16a34a;background:#dcfce7;color:#166534}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
