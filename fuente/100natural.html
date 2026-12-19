@@ -9598,7 +9598,9 @@ function rmapCargarLeaflet() {
 }
 function rmapPedidos() {
   const f = S.repFecha || hoy(), r = S.ses.repartidor, esRep = S.portal === "repartidor" && r;
-  return (S.pedidos || []).filter(p => p.estado !== "cancelado" && !p.retiro && (p.fechaEntrega || "") === f && p.direccion).filter(p => {
+  /* Los pedidos «En camino» de días anteriores que aún no se entregan también se muestran (antes quedaban fuera del mapa). */
+  const delDia = p => (p.fechaEntrega || "") === f || (p.estado === "en_camino" && (p.fechaEntrega || "") < f && f <= hoy());
+  return (S.pedidos || []).filter(p => p.estado !== "cancelado" && !p.retiro && delDia(p) && p.direccion).filter(p => {
     if (RMAP.f === "tomar") return p.estado === "pendiente" && !p.repartidorId;
     if (RMAP.f === "camino") return p.estado === "en_camino" && (!esRep || p.repartidorId === r.id);
     if (RMAP.f === "ent") return p.estado === "entregado";
