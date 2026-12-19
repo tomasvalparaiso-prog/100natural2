@@ -23521,7 +23521,7 @@ function clandHTML() {
   const foto = (p, cl) => GRI_FOTO.has(p.id) ? `<span class="${cl}" style="background-image:var(--afp${!loc && AFP_PART.has(p.id) ? "P" : ""}-${p.id})"></span>` : `<span class="${cl} sin" aria-hidden="true">${ICO[p.fam] || "🛒"}</span>`;
   const sel = PROD[CLAND.sel], qs = sel ? S.carrito[sel.id] || 0 : 0;
   return `<main class="cland-main"><div class="cland-top"><b>🥔💧 Toca un producto</b>${cant ? `<button type="button" class="cland-carro" data-cland="carro">🛒 ${fmtN(cant)}${vp ? ` · ${clp(tot)}${loc ? " + IVA" : ""}` : ""}</button>` : ""}</div>
-      <div class="cland-cf" tabindex="0" aria-label="Productos: desliza hacia los lados">${ps.length ? `<div class="cland-cf-pad" aria-hidden="true"></div>${ps.map((p, i) => { const q = S.carrito[p.id] || 0; return `<button type="button" class="cland-cv${q ? " en" : ""}" data-cland="cf" data-id="${p.id}" data-i="${i}" aria-label="${esc(etiqueta(p))}${vp ? ", " + clp(precioMio(p.id)) : ""}"><span class="cland-cv-art">${foto(p, "cland-cv-img")}${q ? `<span class="cland-q">${fmtN(q)}</span>` : ""}</span><span class="cland-cv-t"><b>${esc(etiqueta(p))}</b>${vp ? `<small>${clp(precioMio(p.id))}</small>` : ""}</span></button>`; }).join("")}<div class="cland-cf-pad" aria-hidden="true"></div>` : `<p class="muted">No hay productos disponibles.</p>`}</div>
+      <div class="cland-cf" tabindex="0" aria-label="Productos: desliza hacia los lados">${ps.length ? `<div class="cland-cf-pad" aria-hidden="true"></div>${ps.map((p, i) => { const q = S.carrito[p.id] || 0; return `<button type="button" class="cland-cv${q ? " en" : ""}" data-cland="cf" data-id="${p.id}" data-i="${i}" aria-label="${esc(etiqueta(p))}${vp ? ", " + clp(precioMio(p.id)) : ""}"><span class="cland-cv-art">${foto(p, "cland-cv-img")}${q ? `<span class="cland-q">${fmtN(q)}</span>` : ""}</span></button>`; }).join("")}<div class="cland-cf-pad" aria-hidden="true"></div>` : `<p class="muted">No hay productos disponibles.</p>`}</div>
       <button type="button" class="cland-salir" data-cland="vertical" aria-label="Salir del modo horizontal">✕ Salir</button>
       ${ps.length ? `<div class="cland-cf-nav"><button type="button" data-cland="cf-mover" data-d="-1" aria-label="Producto anterior">‹</button><span class="cland-cf-n" aria-live="polite"></span><button type="button" data-cland="cf-mover" data-d="1" aria-label="Producto siguiente">›</button></div>` : ""}</main>
     <aside class="cland-pan${CLAND.pan ? " abierto" : ""}" aria-label="Confirmar pedido"${CLAND.pan ? "" : " inert"}><div class="cland-asa" aria-hidden="true"></div>
@@ -23537,8 +23537,17 @@ function clandPintar(forzar) {
   if (!clandActivo()) { if (el) el.remove(); document.documentElement.classList.remove("cland-on"); clandVolverBtn(); return; }
   const firma = JSON.stringify([S.carrito, CLAND.sel, CLAND.pan, verPrecios(), (S.ses.cliente || {}).perfilId || ""]);
   if (el && !forzar && firma === CLAND.firma) return; CLAND.firma = firma;
+  const nuevo = !el, panAntes = !!(el && el.querySelector(".cland-pan.abierto"));
   if (!el) { el = document.createElement("div"); el.id = "cland"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pedido en modo horizontal"); document.body.appendChild(el); clandGestos(el); }
-  el.innerHTML = clandHTML(); clandCF(el);
+  /* Transiciones: el panel se cierra deslizándose antes de redibujar, y el fondo se conserva para no parpadear. */
+  if (panAntes && !CLAND.pan && !CLAND.cerrando) { const pa = el.querySelector(".cland-pan"); CLAND.cerrando = true; pa.classList.remove("abierto"); el.classList.remove("pan-on");
+    setTimeout(() => { CLAND.cerrando = false; CLAND.firma = ""; clandPintar(true); }, 300); return; }
+  const fo = el.querySelector(".cland-fondo"); if (fo) fo.remove();
+  el.innerHTML = clandHTML(); if (fo) el.prepend(fo); clandCF(el);
+  if (CLAND.pan) { const pa = el.querySelector(".cland-pan"); el.classList.add("pan-on");
+    if (!panAntes && pa) { pa.classList.remove("abierto"); void pa.offsetWidth; requestAnimationFrame(() => pa.classList.add("abierto")); } }
+  else el.classList.remove("pan-on");
+  if (nuevo) { el.classList.add("entra"); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("entra"))); }
   document.documentElement.classList.add("cland-on"); clandVolverBtn();
 }
 /* Carrusel tipo «Cover Flow» (como las carátulas del iPod): el producto del centro de frente y los de los lados girados. */
@@ -25658,7 +25667,11 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-q{position:absolute;top:4px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.78rem;font-weight:800;display:grid;place-items:center}
 #cland{grid-template-columns:minmax(0,1fr);overflow:hidden}
 .cland-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.cland-fondo i{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(22px) saturate(1.15);transform:scale(1.12);opacity:0;transition:opacity .6s ease}.cland-fondo i.on{opacity:1}
-.cland-fondo::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28)}#cland .cland-main{overflow:hidden;width:auto;max-width:100%;min-width:0;margin:0}
+.cland-fondo::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28)}
+#cland{transition:opacity .35s ease}#cland.entra{opacity:0}#cland.entra .cland-cf{transform:scale(.92)}#cland .cland-cf{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .35s ease}
+#cland.pan-on .cland-cf{transform:translateX(-12%) scale(.94);filter:saturate(.85)}#cland .cland-fondo i{transition:opacity .8s ease}
+#cland .cland-cv-art{transition:box-shadow .3s ease}#cland .cland-cv.centro .cland-cv-art{box-shadow:0 30px 44px -20px rgba(15,23,42,.7)}#cland .cland-cv.en.centro .cland-cv-art{box-shadow:0 0 0 3px #22c55e,0 30px 44px -20px rgba(15,23,42,.7)}
+#cland .cland-pan{transition:transform .38s cubic-bezier(.22,1,.36,1),box-shadow .38s}#cland .cland-pan.abierto{box-shadow:-24px 0 50px -18px rgba(15,23,42,.55)}#cland .cland-main{overflow:hidden;width:auto;max-width:100%;min-width:0;margin:0}
 .cland-cf{position:relative;flex:1;display:flex;align-items:center;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;perspective:900px;perspective-origin:50% 45%;padding:6px 0 26px;scrollbar-width:none;outline:none}
 .cland-cf::-webkit-scrollbar{display:none}.cland-cf-pad{flex:0 0 calc(50% - 90px)}
 .cland-cv{position:relative;flex:0 0 180px;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 -18px;padding:0;border:0;background:none;color:#0f172a;font:inherit;cursor:pointer;scroll-snap-align:center;transform-style:preserve-3d;transition:transform .12s linear,opacity .12s linear;will-change:transform}
