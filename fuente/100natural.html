@@ -2650,6 +2650,8 @@ body[data-portal="cliente"] #catalogo .cat > .cat-h.cat-h,body[data-portal="cfd"
 .wz-car-pts{display:flex;justify-content:center;gap:7px;margin:2px 0 6px}.wz-car-pts span{width:8px;height:8px;border-radius:50%;background:var(--line)}.wz-car-pts span.on{background:var(--accent);width:20px;border-radius:99px}
 .wz-tile b{font-family:var(--f-display);font-size:1.3rem}
 .wz-tile small{color:var(--muted);font-size:.84rem;line-height:1.25}
+.cp-mk{position:absolute;top:4px;right:6px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.75rem;font-weight:800;line-height:22px;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff);animation:cpMk .35s cubic-bezier(.2,1.6,.4,1)}@keyframes cpMk{from{transform:scale(.3)}to{transform:none}}
+.wz-tile .wz-cnt{z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .wz-tile .wz-cnt{position:absolute;top:10px;right:10px;background:var(--ok);color:var(--on-ok);border-radius:99px;padding:2px 9px;font-size:.78rem;font-weight:800}
 .wz-tile.col-pur{border-color:var(--agua)}.wz-tile.col-papa{border-color:var(--papa)}
 .wz-tile.wz-prox{border-style:dashed;border-color:var(--fam);background:var(--fam-soft)}
@@ -5658,7 +5660,7 @@ setInterval(() => {
 }, 500);
 function cpwPaso1HTML() {
   const lista = carritoLista(), gs = cpwGrupos(), fv = favoritos().filter(id => !new Set(ocultos()).has(id));
-  const tiles = gs.map(([k, e, l, sub, col]) => { const xs = lista.filter(x => x.p.fam === k), n = xs.length ? cuentaTxt(xs) : ""; return `<button type="button" class="wz-tile ${col}" data-act="cpw-grupo" data-g="${k}"><span class="wz-e" aria-hidden="true">${e}</span><b>${l}</b><small>${sub}</small>${n ? `<span class="wz-cnt">${esc(n)}</span>` : ""}</button>`; }).join("")
+  const tiles = gs.map(([k, e, l, sub, col]) => { const xs = cpwGrupoCarro(k), n = xs.length ? cuentaTxt(xs) : ""; return `<button type="button" class="wz-tile ${col}" data-act="cpw-grupo" data-g="${k}"><span class="wz-e" aria-hidden="true">${e}</span><b>${l}</b><small>${sub}</small>${n ? `<span class="wz-cnt">${esc(n)}</span>` : ""}</button>`; }).join("")
     + cpwProx().map(([k, e, l, sub, col]) => `<button type="button" class="wz-tile wz-prox ${col}" data-act="cpw-grupo" data-g="${k}"><span class="wz-ptag">Próximamente</span><span class="wz-e" aria-hidden="true">${e}</span><b>${l}</b><small>${sub.replace(/ ?·? ?Próximamente$/, "") || "Muy pronto"}</small></button>`).join("");
   const car = cpwVista() === "car", nT = gs.length + cpwProx().length;
   const clon = h => h.replace('<button type="button"', '<button type="button" data-clon tabindex="-1" aria-hidden="true"');
@@ -6787,7 +6789,23 @@ document.addEventListener("click", e => {
   updateCarritoUI();
 });
 document.addEventListener("input", e => { if (e.target && e.target.id === "prop-in") { S.propina = Math.min(50000, Math.max(0, Math.round(Number(e.target.value) || 0))); updateCarritoUI(); } });
+/* Marcadores del carrito: en «Crear pedido» (total de unidades) y en cada botón del paso 1 «¿Qué quieres pedir?»
+   (lo que hay en el carrito de ese tipo de producto). Se actualizan cada vez que cambia el carrito. */
+function cpwGrupoCarro(g) {
+  const pr = CPW_PROX.find(x => x[0] === g), ks = pr ? new Set(pr[5]) : null;
+  const cat = id => (CATALOGO.find(c => c.items.some(([i]) => i === id)) || {}).key;
+  return carritoLista().filter(x => ks ? ks.has(cat(x.p.id)) : x.p.fam === g);
+}
+function carroMarcas() {
+  const lista = carritoLista(), u = lista.reduce((a, x) => a + x.q, 0);
+  document.querySelectorAll('[data-t="nuevo"]').forEach(b => { if (b.closest("#cland")) return; let m = b.querySelector(".cp-mk");
+    if (!u) { if (m) m.remove(); return; } if (!m) { m = document.createElement("span"); m.className = "cp-mk"; b.appendChild(m); }
+    m.textContent = fmtN(u); m.setAttribute("aria-label", `${fmtN(u)} en el carrito`); m.title = cuentaTxt(lista); });
+  document.querySelectorAll(".wz-tile[data-g]").forEach(t => { const xs = cpwGrupoCarro(t.dataset.g); let m = t.querySelector(".wz-cnt");
+    if (!xs.length) { if (m) m.remove(); return; } if (!m) { m = document.createElement("span"); m.className = "wz-cnt"; t.appendChild(m); } m.textContent = cuentaTxt(xs); });
+}
 function updateCarritoUI() {
+  try { carroMarcas(); } catch (_) {}
   for (const id of ORDEN) {
     const q = S.carrito[id] || 0, o = $("#q-" + id), r = $("#row-" + id);
     if (o) o.textContent = q;
