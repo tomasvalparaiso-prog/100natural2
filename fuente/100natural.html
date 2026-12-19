@@ -9543,7 +9543,7 @@ function vistaRep() {
 }
 const repUsuario = () => usuarioProd("repartidor");
 const REP_SVG = p => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const REP_ICO = { tico: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', stockt: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s-6 6.4-6 11a6 6 0 0 0 12 0c0-4.6-6-11-6-11z"/><path d="M9 15h6M12 12v6"/></svg>', bidpend: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>',
+const REP_ICO = { tcam: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><path d="M3 15h9v5H3zM12 17h4l2 3h-6z"/><circle cx="6" cy="21" r="1"/><circle cx="16" cy="21" r="1"/></svg>', tent: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2.5 2.5 4.5-5"/></svg>', tico: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', stockt: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s-6 6.4-6 11a6 6 0 0 0 12 0c0-4.6-6-11-6-11z"/><path d="M9 15h6M12 12v6"/></svg>', bidpend: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>',
   ultimos: REP_SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>'),
   tomar: REP_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
   mios: REP_SVG('<path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>'),
@@ -9949,27 +9949,75 @@ document.addEventListener("click", async e => {
   } catch (err) { toast(msgError(err), { error: true }); }
   finally { if (b.isConnected) ocupar(b, false); }
 });
-/* ---------- Repartidores › Por tomar (iconos) ---------- */
-const TICO = { abierto: "" };
+/* ---------- Repartidores › secciones de iconos ----------
+   Por tomar (iconos): tocar un ícono toma el pedido y lo pasa a «En camino (iconos)».
+   En camino (iconos): tocar un ícono lo gira para elegir la forma de pago; al elegirla, el pedido queda entregado
+   y pasa a «Entregados (iconos)». Entregados (iconos): tocar un ícono abre el pedido completo. Todo agrupado por comuna. */
+const TICO = { abierto: "", giro: "" };
 const ticoComuna = p => { const c = String(p.comuna || "").trim().replace(/\s+/g, " "); return c ? c.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()) : "Sin comuna"; };
-function ticoHTML(lista, me) {
+function ticoHTML(lista, me, modo) {
+  modo = modo || "tomar";
   const g = new Map(); for (const p of lista) { const k = ticoComuna(p); if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
   const grupos = [...g.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "es"));
   const ico = p => { const fs = new Set(items(p).map(i => (PROD[i.id] || {}).fam)); return fs.has("papa") && fs.has("agua") ? "🥔💧" : fs.has("agua") ? "💧" : fs.has("papa") ? "🥔" : "📦"; };
   const cant = p => { let kg = 0, lt = 0; for (const i of items(p)) { const f = (PROD[i.id] || {}).fam; if (f === "papa") kg += kgDe(i); else if (f === "agua") lt += kgEntrega(i); } return [kg ? fmtL(kg) + " kg" : "", lt ? fmtL(lt) + " L" : ""].filter(Boolean).join(" · "); };
+  const frente = p => `<span class="tico-i" aria-hidden="true">${ico(p)}</span>${esPrio(p) ? `<span class="tico-p" aria-label="Prioritario">⚡</span>` : ""}<b>${esc(String(p.clienteNombre || "Cliente").split(" ").slice(0, 2).join(" "))}</b><small>#${esc(codigo(p.id))}${p.fechaEntrega && p.fechaEntrega !== hoy() ? " · " + esc(pzFY(p.fechaEntrega)) : ""}</small><small>${esc(cant(p))}</small>${modo === "ent" && p.pago ? `<small>${/transf/i.test(p.pago) ? "🏦" : "💵"} ${esc(p.pago)}</small>` : ""}`;
+  const tit = p => esc((p.clienteNombre || "Cliente") + " · " + (p.direccion || ""));
+  const tile = p => {
+    if (modo === "tomar") return `<button type="button" class="tico${esPrio(p) ? " prio" : ""}" data-act="tico-tomar" data-id="${esc(p.id)}" title="${tit(p)}" aria-label="Tomar pedido de ${esc(p.clienteNombre || "Cliente")}">${frente(p)}</button>`;
+    if (modo === "ent") return `<button type="button" class="tico ent${esPrio(p) ? " prio" : ""}" data-act="tico-ver" data-id="${esc(p.id)}" aria-expanded="${TICO.abierto === p.id}" title="${tit(p)}">${frente(p)}</button>`;
+    const gir = TICO.giro === p.id, fijo = !repPagoEditable(p) && pagoListo(p);
+    return `<div class="tico-flip${gir ? " girado" : ""}${esPrio(p) ? " prio" : ""}" data-id="${esc(p.id)}"><div class="tico-in">
+      <button type="button" class="tico tico-fr" data-act="tico-girar" data-id="${esc(p.id)}" title="${tit(p)}" aria-label="Entregar pedido de ${esc(p.clienteNombre || "Cliente")}: elegir forma de pago"${gir ? " tabindex=\"-1\" aria-hidden=\"true\"" : ""}>${frente(p)}</button>
+      <div class="tico tico-bk" role="group" aria-label="Forma de pago"${gir ? "" : " inert aria-hidden=\"true\""}><small>#${esc(codigo(p.id))} · ¿Cómo pagó?</small>
+        ${fijo ? `<span class="tico-fijo">🔒 ${esc(p.pago || "Pago confirmado")}</span><button type="button" class="tico-pg" data-act="tico-pago" data-id="${esc(p.id)}" data-v="">✅ Entregar</button>`
+          : [["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" class="tico-pg" data-act="tico-pago" data-id="${esc(p.id)}" data-v="${v}" aria-label="${v}">${e} ${v === "Transferencia" ? "Transf." : v}</button>`).join("")}
+        <button type="button" class="tico-x" data-act="tico-girar" data-id="${esc(p.id)}" aria-label="Volver">↩</button></div></div></div>`;
+  };
   return grupos.map(([com, ps]) => `<section class="tico-g" aria-label="${esc(com)}"><h3 class="tico-h">📍 ${esc(com)} <small>${fmtN(ps.length)}</small></h3>
-    <div class="tico-grid">${ps.map(p => `<button type="button" class="tico${esPrio(p) ? " prio" : ""}" data-act="tico-ver" data-id="${esc(p.id)}" aria-expanded="${TICO.abierto === p.id}" title="${esc((p.clienteNombre || "Cliente") + " · " + (p.direccion || ""))}">
-      <span class="tico-i" aria-hidden="true">${ico(p)}</span>${esPrio(p) ? `<span class="tico-p" aria-label="Prioritario">⚡</span>` : ""}<b>${esc(String(p.clienteNombre || "Cliente").split(" ").slice(0, 2).join(" "))}</b><small>#${esc(codigo(p.id))}${p.fechaEntrega && p.fechaEntrega !== hoy() ? " · " + esc(pzFY(p.fechaEntrega)) : ""}</small><small>${esc(cant(p))}</small></button>`).join("")}</div>
-    ${ps.some(p => p.id === TICO.abierto) ? `<div class="lista tico-det">${comandaHTML(ps.find(p => p.id === TICO.abierto), me, true)}</div>` : ""}</section>`).join("");
+    <div class="tico-grid">${ps.map(tile).join("")}</div>
+    ${modo === "ent" && ps.some(p => p.id === TICO.abierto) ? `<div class="lista tico-det">${comandaHTML(ps.find(p => p.id === TICO.abierto), me, true)}</div>` : ""}</section>`).join("");
 }
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="tico-ver"]'); if (!b) return; TICO.abierto = TICO.abierto === b.dataset.id ? "" : b.dataset.id; try { renderView(); } catch (_) {} setTimeout(() => { const d = document.querySelector(".tico-det"); if (d && TICO.abierto) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 30); });
+async function ticoEntregar(id, v, btn) {
+  const p = (S.pedidos || []).find(x => x.id === id); if (!S.db || !p) return;
+  if (v && repPagoEditable(p)) {
+    const quien = (repUsuario() || {}).nombre || "Repartidor", ahora = Date.now(), up = { pago: v, pagoCambioRep: quien, pagoCambioEn: ahora, pagoAntes: p.pago || "", pagoRepTipo: v, pagoRepTipoEn: ahora };
+    ocupar(btn, true, "…");
+    try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); }
+    catch (e) { toast(msgError(e), { error: true }); if (btn.isConnected) ocupar(btn, false); return; }
+  }
+  if (!pagoListo(p)) { toast("Elige la forma de pago: efectivo o transferencia."); return; }
+  TICO.giro = "";
+  await accionRep("entregar", id, btn);
+  toast(`✅ Pedido #${codigo(id)} entregado${v ? " · " + v : ""}. Está en Entregados (iconos).`);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act="tico-ver"],[data-act="tico-tomar"],[data-act="tico-girar"],[data-act="tico-pago"]'); if (!b) return;
+  const id = b.dataset.id, a = b.dataset.act;
+  if (a === "tico-ver") { TICO.abierto = TICO.abierto === id ? "" : id; try { renderView(); } catch (_) {} setTimeout(() => { const d = document.querySelector(".tico-det"); if (d && TICO.abierto) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 30); return; }
+  if (a === "tico-tomar") {
+    const p = (S.pedidos || []).find(x => x.id === id), lejos = S.portal === "repartidor" && p && repLejos(p);
+    if (lejos) { toast("⛔ Todavía no puedes tomar este pedido. " + lejos.replace(/<[^>]+>/g, ""), { error: true }); return; }
+    if (S.db) accionRep("tomar", id, b).then(() => { const q = (S.pedidos || []).find(x => x.id === id); if (q && q.estado === "en_camino") toast(`🚚 Pedido #${codigo(id)} tomado. Está en En camino (iconos).`); });
+    return;
+  }
+  if (a === "tico-girar") {
+    const f = b.closest(".tico-flip"); TICO.giro = TICO.giro === id ? "" : id;
+    document.querySelectorAll(".tico-flip.girado").forEach(x => { if (x !== f) { x.classList.remove("girado"); x.querySelector(".tico-bk").setAttribute("inert", ""); x.querySelector(".tico-bk").setAttribute("aria-hidden", "true"); const fr = x.querySelector(".tico-fr"); fr.removeAttribute("tabindex"); fr.removeAttribute("aria-hidden"); } });
+    if (f) { const on = TICO.giro === id, bk = f.querySelector(".tico-bk"), fr = f.querySelector(".tico-fr"); f.classList.toggle("girado", on);
+      if (on) { bk.removeAttribute("inert"); bk.removeAttribute("aria-hidden"); fr.setAttribute("tabindex", "-1"); fr.setAttribute("aria-hidden", "true"); setTimeout(() => { const x = bk.querySelector(".tico-pg"); if (x) x.focus(); }, 300); }
+      else { bk.setAttribute("inert", ""); bk.setAttribute("aria-hidden", "true"); fr.removeAttribute("tabindex"); fr.removeAttribute("aria-hidden"); fr.focus(); } }
+    return;
+  }
+  if (a === "tico-pago") ticoEntregar(id, b.dataset.v, b);
+});
 function repBodyHTML() {
   if (S.repTab === "agregar") S.repTab = "ultimos"; /* La pestaña Agregar pedidos fue eliminada. */
   if (S.repTab === "perfil" && S.portal !== "repartidor") S.repTab = "ultimos";
   const tabB = (t, txt) => tab(t, txt).replace(` id="cnt-${t}"`, ""); /* Barra inferior: mismo botón sin repetir el id del contador */
   const tab = (t, txt) => `<button role="tab" data-act="rep-tab" data-t="${t}" aria-selected="${S.repTab === t}"><span class="rep-ti" aria-hidden="true">${REP_ICO[t] || ""}</span><span class="rep-tt">${txt}</span><span class="cnt" id="cnt-${t}"></span></button>`;
   const enRep = S.portal === "repartidor"; /* Repartidores: Modo carrusel, Buscar pedidos, Modo oscuro y Salir van en la barra de abajo. */
-  return `<div class="tabs rep-tabs${enRep ? " rep-main-tabs" : ""}" role="tablist" aria-label="Comandas">${enRep ? /* Repartidores: orden fijo de los botones de inicio. */ tab("ultimos", "Últimos pedidos") + tab("tomar", "Por tomar") + tab("tico", "Por tomar (iconos)") + tab("mios", "En camino") + tab("prio", "Pedidos prioritarios") + tab("ent", "Entregados") + tab("efe", "Pagos en efectivo") + tab("total", "Total reparto") + tab("tdisp", "Modo ruta") + `<button type="button" class="rep-mapa-b" data-act="rep-mapa"><span class="rep-ti" aria-hidden="true" style="color:#16a34a"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="rep-tt">Vista mapa</span></button>` + tab("comb", "Combustible") + tab("buscar", "Buscar pedidos") + tab("pagos", "Pago reparto extra") + tab("vac", "Vacaciones") + tab("bidpend", "Bidones prestados") + tab("stockt", "Stock disponible agua") + (suelDe((S.ses.repartidor || {}).nombre) ? tab("sueldo", "Mi sueldo") : "") : ""}${enRep ? "" : tab("ultimos", "Últimos pedidos")}${!enRep && S.portal === "admin" && S.ses.admin ? tab("tdisp", "Modo ruta") + `<button type="button" class="rep-mapa-b" data-act="rep-mapa"><span class="rep-ti" aria-hidden="true" style="color:#16a34a"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="rep-tt">Vista mapa</span></button>` : ""}${enRep ? "" : tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("ent", "Entregados") + tab("total", "Total reparto") + tab("pagos", "Pago reparto extra") + tab("efe", "Pagos en efectivo") + tab("vac", "Vacaciones") + tab("buscar", "Buscar pedidos") + tab("comb", "Combustible")}${S.portal === "admin" && S.ses.admin ? tab("ranking", "Ranking") + tab("km", "Kilómetros recorridos") : ""}${enRep ? perfilTabBtn("rep-tab", "repartidor", S.repTab) + `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button>` : ""}</div>${enRep ? `<nav class="ad-barra rep-barra" data-main=".rep-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.repartidor)}${tabB("ultimos", "Últimos pedidos")}${tabB("tdisp", "Modo ruta")}${tabB("buscar", "Buscar pedidos")}${`<button type="button" class="pos-tab-salir" data-act="salir" data-k="repartidor" data-sin-oscuro="1"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span><span class="rep-tt">Salir</span></button>`}</nav><div id="rep-perfil">${S.repTab === "perfil" ? perfilHTML("repartidor") : ""}</div>` : ""}
+  return `<div class="tabs rep-tabs${enRep ? " rep-main-tabs" : ""}" role="tablist" aria-label="Comandas">${enRep ? /* Repartidores: orden fijo de los botones de inicio. */ tab("ultimos", "Últimos pedidos") + tab("tomar", "Por tomar") + tab("tico", "Por tomar (iconos)") + tab("tcam", "En camino (iconos)") + tab("tent", "Entregados (iconos)") + tab("mios", "En camino") + tab("prio", "Pedidos prioritarios") + tab("ent", "Entregados") + tab("efe", "Pagos en efectivo") + tab("total", "Total reparto") + tab("tdisp", "Modo ruta") + `<button type="button" class="rep-mapa-b" data-act="rep-mapa"><span class="rep-ti" aria-hidden="true" style="color:#16a34a"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="rep-tt">Vista mapa</span></button>` + tab("comb", "Combustible") + tab("buscar", "Buscar pedidos") + tab("pagos", "Pago reparto extra") + tab("vac", "Vacaciones") + tab("bidpend", "Bidones prestados") + tab("stockt", "Stock disponible agua") + (suelDe((S.ses.repartidor || {}).nombre) ? tab("sueldo", "Mi sueldo") : "") : ""}${enRep ? "" : tab("ultimos", "Últimos pedidos")}${!enRep && S.portal === "admin" && S.ses.admin ? tab("tdisp", "Modo ruta") + `<button type="button" class="rep-mapa-b" data-act="rep-mapa"><span class="rep-ti" aria-hidden="true" style="color:#16a34a"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="rep-tt">Vista mapa</span></button>` : ""}${enRep ? "" : tab("tomar", "Por tomar") + tab("mios", "En camino") + tab("ent", "Entregados") + tab("total", "Total reparto") + tab("pagos", "Pago reparto extra") + tab("efe", "Pagos en efectivo") + tab("vac", "Vacaciones") + tab("buscar", "Buscar pedidos") + tab("comb", "Combustible")}${S.portal === "admin" && S.ses.admin ? tab("ranking", "Ranking") + tab("km", "Kilómetros recorridos") : ""}${enRep ? perfilTabBtn("rep-tab", "repartidor", S.repTab) + `<button type="button" class="tab-oscuro" data-act="ad-oscuro" aria-pressed="${temaOscuro()}"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${OSC_SVG}</svg></span><span class="rep-tt">Modo oscuro</span></button>` : ""}</div>${enRep ? `<nav class="ad-barra rep-barra" data-main=".rep-main-tabs" aria-label="Opciones">${INI_BTN("ini-portal", INI.repartidor)}${tabB("ultimos", "Últimos pedidos")}${tabB("tdisp", "Modo ruta")}${tabB("buscar", "Buscar pedidos")}${`<button type="button" class="pos-tab-salir" data-act="salir" data-k="repartidor" data-sin-oscuro="1"><span class="rep-ti" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></span><span class="rep-tt">Salir</span></button>`}</nav><div id="rep-perfil">${S.repTab === "perfil" ? perfilHTML("repartidor") : ""}</div>` : ""}
   <div class="rep-top">
     <div id="tomar-seg" class="tomar-seg"></div>
     <div class="fecha-nav" role="group" aria-label="Fecha de entrega">
@@ -19270,16 +19318,24 @@ function renderListas() {
         ${repsF.map(([id, n]) => `<button type="button" data-act="rep-filtro" data-r="${esc(id)}" aria-pressed="${S.repFiltro === id}">${ICO.rep}<span>${esc(n)}${id === me ? " (tú)" : ""}</span><b>${lista.filter(p => p.repartidorId === id).length}</b></button>`).join("")}
       </div>` : "";
     const set = (id, n) => { const c = $("#cnt-" + id); if (c) c.textContent = n || ""; };
-    set("tomar", tomar.length); set("tico", tomar.length); set("mios", caminoAll.filter(fR).length);
+    set("tomar", tomar.length); set("tico", tomar.length); set("tcam", caminoAll.filter(fR).length); set("tent", entregados.length); set("mios", caminoAll.filter(fR).length);
     if (S.repTab === "entregados") S.repTab = "ent";
     { const nDisp = act.filter(p => p.estado === "pendiente" && !p.porAprobar && p.fechaEntrega && p.fechaEntrega <= hoy()).length; const cd = $("#cnt-tdisp"); if (cd) cd.textContent = nDisp || ""; }
-    const vista = S.repTab === "sueldo" && S.portal === "repartidor" ? "sueldo" : S.repTab === "vac" ? "vac" : S.repTab === "efe" ? "efe" : S.repTab === "tdisp" && (S.portal === "repartidor" || adminRep) ? "tdisp" : S.repTab === "ranking" ? "ranking" : S.repTab === "km" && S.portal === "admin" ? "km" : S.repTab === "tomar" ? "tomar" : S.repTab === "tico" ? "tico" : S.repTab === "total" ? "total" : S.repTab === "pagos" ? "pagos" : S.repTab === "ent" ? "ent" : S.repTab === "agregar" ? "agregar" : S.repTab === "buscar" ? "buscar" : S.repTab === "prio" ? "prio" : S.repTab === "ultimos" ? "ultimos" : "mios";
+    const vista = S.repTab === "sueldo" && S.portal === "repartidor" ? "sueldo" : S.repTab === "vac" ? "vac" : S.repTab === "efe" ? "efe" : S.repTab === "tdisp" && (S.portal === "repartidor" || adminRep) ? "tdisp" : S.repTab === "ranking" ? "ranking" : S.repTab === "km" && S.portal === "admin" ? "km" : S.repTab === "tomar" ? "tomar" : S.repTab === "tico" ? "tico" : S.repTab === "tcam" ? "tcam" : S.repTab === "tent" ? "tent" : S.repTab === "total" ? "total" : S.repTab === "pagos" ? "pagos" : S.repTab === "ent" ? "ent" : S.repTab === "agregar" ? "agregar" : S.repTab === "buscar" ? "buscar" : S.repTab === "prio" ? "prio" : S.repTab === "ultimos" ? "ultimos" : "mios";
     const rt = document.querySelector(".rep-top"); if (rt) rt.hidden = vista !== "tomar";
     { const np = (S.pedidos || []).filter(p => esPrio(p) && !p.porAprobar).length; const c = $("#cnt-prio"); if (c) c.textContent = np || ""; }
     /* Por tomar (iconos): cada pedido por tomar como un ícono, agrupados por comuna. Al tocar uno se abre el pedido completo. */
     if (vista === "tico") {
       const lr = $("#lista-rep"), ri = $("#rep-info"); if (ri) ri.innerHTML = "";
-      if (lr) lr.innerHTML = `<p class="lead-sm">📥 Pedidos <b>por tomar</b> como íconos, agrupados por comuna. Toca uno para ver el pedido y tomarlo.</p>` + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : tomar.length ? ticoHTML(tomar, me) : vacio("No hay pedidos por tomar", "Cuando llegue un pedido nuevo aparecerá aquí."));
+      if (lr) lr.innerHTML = `<p class="lead-sm">📥 Pedidos <b>por tomar</b>, agrupados por comuna. <b>Toca un ícono para tomar el pedido</b>: pasa a 🚚 En camino (iconos).</p>` + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : tomar.length ? ticoHTML(tomar, me, "tomar") : vacio("No hay pedidos por tomar", "Cuando llegue un pedido nuevo aparecerá aquí."));
+      return;
+    }
+    if (vista === "tcam" || vista === "tent") {
+      const lr = $("#lista-rep"), ri = $("#rep-info"); if (ri) ri.innerHTML = "";
+      const cam = vista === "tcam", ls = cam ? caminoAll.filter(fR) : entregados;
+      if (lr) lr.innerHTML = (cam ? `<p class="lead-sm">🚚 Tus pedidos <b>en camino</b>, por comuna. <b>Toca un ícono</b> para girarlo y elegir la forma de pago: el pedido queda entregado y pasa a ✅ Entregados (iconos).</p>`
+        : `<p class="lead-sm">✅ Pedidos <b>entregados</b> en el período, por comuna. Toca uno para ver el detalle.</p>`)
+        + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : ls.length ? ticoHTML(ls, me, cam ? "cam" : "ent") : cam ? vacio("No tienes pedidos en camino", "Toma pedidos en 📥 Por tomar (iconos).") : vacio("Aún no hay entregas", "Los pedidos que entregues aparecerán aquí."));
       return;
     }
     /* Pedidos prioritarios: todos los pedidos con prioridad de entrega que aún no se entregan, por fecha y horario. */
@@ -25399,6 +25455,12 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .tico-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .tico{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;border:1px solid var(--line,#e2e8f0);background:var(--surface,#fff);color:inherit;font:inherit;text-align:center;cursor:pointer;min-height:104px}
 .tico[aria-expanded="true"]{outline:3px solid #22c55e;outline-offset:1px}.tico.prio{border-color:#ef4444;background:rgba(239,68,68,.06)}
+.tico-flip{perspective:700px;min-height:148px}.tico-flip .tico-in{position:relative;width:100%;height:100%;min-height:148px;transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.tico-flip.girado .tico-in{transform:rotateY(180deg)}.tico-flip .tico-fr,.tico-flip .tico-bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;width:100%;height:100%}
+.tico-flip .tico-bk{transform:rotateY(180deg);justify-content:center;gap:5px;cursor:default;background:#f0fdf4;color:#0f172a;border-color:#22c55e;padding:20px 6px 8px}.tico-bk>small{font-size:.68rem;line-height:1.1}.tico-flip.prio .tico-fr{border-color:#ef4444;background:rgba(239,68,68,.06)}
+.tico-pg{width:100%;padding:6px 4px;border-radius:10px;border:1px solid var(--line,#cbd5e1);background:#fff;color:#0f172a;font:inherit;font-size:.74rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tico-pg:active{transform:scale(.97)}
+.tico-x{position:absolute;top:2px;left:4px;border:0;background:none;font-size:.9rem;cursor:pointer;color:inherit}.tico-fijo{font-size:.74rem;font-weight:700}.tico.ent{background:rgba(34,197,94,.06)}
+@media (prefers-reduced-motion:reduce){.tico-flip .tico-in{transition:none}}
 .tico-i{font-size:1.9rem;line-height:1}.tico b{font-size:.82rem;line-height:1.15;word-break:break-word}.tico small{font-size:.72rem;opacity:.75}.tico-p{position:absolute;top:4px;right:6px}.tico-det{margin-top:10px}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
 
