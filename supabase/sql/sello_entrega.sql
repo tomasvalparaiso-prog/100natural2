@@ -1,0 +1,1 @@
+-- Aplicado como migración «sello_entrega_cliente» (Supabase). Ver privado.sello_claves, public.sellar_pedido, public.sello_definir, public.sello_tiene y el trigger proteger_sello.

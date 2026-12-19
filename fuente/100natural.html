@@ -8336,7 +8336,7 @@ function pedidoClienteHTML(p) {
     ${bidonesPedidoHTML(p, false, sinMontoBid())}
     ${pedPuntosHTML(p)}
     ${p.estado === "pendiente" || p.estado === "en_camino" ? (() => { const n = window.__rpNoLeidos ? window.__rpNoLeidos(p.id) : 0; return `<button type="button" class="btn chico rp-cli-btn" data-msj="rep-ped" data-id="${esc(p.id)}">💬 Preguntar al repartidor${n ? ` <span class="msj-fn">${n}</span>` : ""}</button>`; })() : ""}
-    <div class="ped-f"><span class="tot">${verPrecios() ? `Total <b>${clp(p.total)}</b>` : `${items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0)} productos`}</span>${pie}</div>${verPrecios() ? ivaLineHTML(p, itSub(items(p))) : ""}${confEntCliHTML(p)}
+    <div class="ped-f"><span class="tot">${verPrecios() ? `Total <b>${clp(p.total)}</b>` : `${items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0)} productos`}</span>${pie}</div>${verPrecios() ? ivaLineHTML(p, itSub(items(p))) : ""}${confEntCliHTML(p)}${selloCliHTML(p)}
     ${items(p).some(i => PROD[i.id] && Number(i.cant) > 0) ? `<div class="acciones ped-rep-cli"><button type="button" class="btn chico rep-ped-btn" data-act="repetir-pedido-cli" data-id="${esc(p.id)}">🔁 Repetir pedido</button></div>` : ""}
     ${p.estado === "en_camino" ? `<div class="acciones"><button type="button" class="btn chico trk-btn" data-act="trk-ver" data-id="${esc(p.id)}">📍 Ver dónde va mi pedido</button></div>` : ""}
     ${p.estado === "entregado" ? `<div class="cal-box" id="cal-${esc(p.id)}">${califHTML(p)}</div>` : ""}
@@ -8974,7 +8974,61 @@ const tipoCli = p => p.clienteTipo || S.tipos[p.clienteId] || (AD.clientes.find(
 const tipoTxt = t => t;
 const tipoChip = t => t ? `<span class="tipo-cli ${t === "Local comercial" ? "t-local" : "t-part"}">${esc(tipoTxt(t))}</span>` : "";
 /* Nombre de usuario del cliente del pedido (con el que entra a la página), al lado del tipo de cliente. */
-const usuChip = p => { if (!p || !p.clienteId) return ""; let u = p.clienteId; try { const c = ((US.data || {}).clientes || []).find(x => x.id === p.clienteId); if (c && c.usuario) u = c.usuario; } catch (_) {} return ` <span class="usu-cli" title="Usuario del cliente">@${esc(u)}</span>`; };
+const usuChip = p => { if (!p || !p.clienteId) return ""; let u = p.clienteId; try { const c = ((US.data || {}).clientes || []).find(x => x.id === p.clienteId); if (c && c.usuario) u = c.usuario; } catch (_) {} return ` <span class="usu-cli" title="Usuario del cliente">@${esc(u)}</span>${selloChip(p)}`; };
+/* ---------- Sello de entrega: el cliente confirma con su clave secreta que recibió el pedido (la clave se revisa en el servidor). ---------- */
+const selloChip = p => p && p.sello ? ` <span class="sello-ok" title="El cliente confirmó la entrega con su clave secreta">🔏 Entrega sellada por el cliente · ${esc(fmtDia(Number(p.sello.en) || 0))} ${esc(fmtHora(Number(p.sello.en) || 0))}</span>` : "";
+const selloPuede = p => p && !p.sello && (p.estado === "en_camino" || p.estado === "entregado");
+function selloCliHTML(p) {
+  if (!p) return "";
+  if (p.sello) return `<div class="sello-box">${selloChip(p)}</div>`;
+  if (!selloPuede(p)) return "";
+  return `<div class="sello-box"><button type="button" class="btn chico sello-btn" data-act="sello-abrir" data-id="${esc(p.id)}">🔏 Sellar entrega</button><button type="button" class="link-btn" data-act="sello-clave">🔑 Mi clave de sello</button><small>Confirma con tu clave secreta que recibiste el pedido.</small></div>`;
+}
+const selloBtnHTML = p => selloPuede(p) ? `<button type="button" class="btn chico sello-btn" data-act="sello-abrir" data-id="${esc(p.id)}">🔏 Sello del cliente</button>` : "";
+const selloRpc = async (fn, args) => { if (!(window.__pya && window.__pya.cliente)) throw new Error("Sin conexión."); const x = await window.__pya.cliente.rpc(fn, args || {}); if (x.error) throw x.error; return x.data; };
+function selloModal(html) { document.getElementById("sello-modal")?.remove(); const m = document.createElement("div"); m.id = "sello-modal"; m.className = "promo-modal";
+  m.innerHTML = `<div class="promo-box sello-box-m" role="dialog" aria-modal="true" aria-labelledby="sello-t">${html}</div>`;
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-sl="cerrar"]')) m.remove(); }); document.body.appendChild(m); const i = m.querySelector("input"); if (i) setTimeout(() => i.focus(), 50); return m; }
+const selloPin = (id, lab) => `<label class="campo sello-pin"><span>${lab}</span><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••"></label>`;
+function selloAbrir(id) {
+  const p = (S.pedidos || []).find(x => x.id === id) || {}, cli = S.portal === "cliente";
+  const m = selloModal(`<div class="sello-ico" aria-hidden="true">🔏</div><h2 id="sello-t">Sellar entrega</h2>
+    <p class="muted-s">${cli ? "Escribe tu clave de sello para confirmar que recibiste este pedido." : `Pásale el teléfono a <b>${esc(p.clienteNombre || "el cliente")}</b> para que escriba su clave de sello. Así confirma que recibió el pedido.`}</p>
+    ${selloPin("sello-c", "Clave de sello")}<p class="ue-err sello-err" role="alert"></p>
+    <div class="sello-acc"><button type="button" class="btn primario" data-sl="ok">🔏 Sellar</button><button type="button" class="btn suave" data-sl="cerrar">Cancelar</button></div>
+    ${cli ? `<button type="button" class="link-btn" data-act="sello-clave">🔑 Crear o cambiar mi clave</button>` : ""}`);
+  const err = m.querySelector(".sello-err"), inp = m.querySelector("#sello-c");
+  const enviar = async () => { const c = inp.value.trim(); if (!/^\d{4,6}$/.test(c)) { err.textContent = "La clave tiene de 4 a 6 números."; return; }
+    const b = m.querySelector('[data-sl="ok"]'); ocupar(b, true, "Revisando…"); err.textContent = "";
+    try { const r = await selloRpc("sellar_pedido", { p_pedido: id, p_clave: c }) || {};
+      if (r.ok) { p.sello = { en: Date.now() }; m.remove(); toast("🔏 Entrega sellada: el cliente confirmó que recibió el pedido.");
+        document.querySelectorAll(`[data-act="sello-abrir"][data-id="${CSS.escape(id)}"]`).forEach(x => { const box = x.closest(".sello-box"); if (box) box.innerHTML = selloChip(p); else x.outerHTML = selloChip(p); }); return; }
+      if (r.sinClave && cli) { m.remove(); selloClaveAbrir(id); return; }
+      err.textContent = r.msg + (r.quedan != null && !r.ok && r.msg === "Clave incorrecta." ? ` Te quedan ${r.quedan} intentos.` : ""); inp.value = ""; inp.focus();
+    } catch (x) { err.textContent = msgError(x); }
+    ocupar(b, false); };
+  m.querySelector('[data-sl="ok"]').addEventListener("click", enviar); inp.addEventListener("keydown", e => { if (e.key === "Enter") enviar(); });
+}
+async function selloClaveAbrir(luego) {
+  let tiene = false; try { tiene = !!(await selloRpc("sello_tiene")); } catch (_) {}
+  const m = selloModal(`<div class="sello-ico" aria-hidden="true">🔑</div><h2 id="sello-t">${tiene ? "Cambiar mi clave de sello" : "Crear mi clave de sello"}</h2>
+    <p class="muted-s">Con esta clave confirmas que recibiste tus pedidos. Es solo tuya: no la compartas con nadie, tampoco con el repartidor (escríbela tú en el teléfono).</p>
+    ${tiene ? selloPin("sello-a", "Clave actual") : ""}${selloPin("sello-n", "Clave nueva (4 a 6 números)")}${selloPin("sello-r", "Repite la clave nueva")}<p class="ue-err sello-err" role="alert"></p>
+    <div class="sello-acc"><button type="button" class="btn primario" data-sl="ok">Guardar clave</button><button type="button" class="btn suave" data-sl="cerrar">Cancelar</button></div>`);
+  const err = m.querySelector(".sello-err"), v = id => ((m.querySelector("#" + id) || {}).value || "").trim();
+  m.querySelector('[data-sl="ok"]').addEventListener("click", async e => {
+    const n = v("sello-n"); if (!/^\d{4,6}$/.test(n)) { err.textContent = "La clave debe tener de 4 a 6 números."; return; }
+    if (n !== v("sello-r")) { err.textContent = "Las dos claves nuevas no coinciden."; return; }
+    if (/^(\d)\1+$/.test(n) || "0123456789".includes(n) || "9876543210".includes(n)) { err.textContent = "Elige una clave menos fácil de adivinar."; return; }
+    ocupar(e.currentTarget, true, "Guardando…");
+    try { const r = await selloRpc("sello_definir", { p_clave: n, p_actual: tiene ? v("sello-a") : null }) || {};
+      if (r.ok) { m.remove(); toast("🔑 Clave de sello guardada."); if (typeof luego === "string") selloAbrir(luego); return; } err.textContent = r.msg || "No se pudo guardar.";
+    } catch (x) { err.textContent = msgError(x); }
+    ocupar(e.currentTarget, false);
+  });
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="sello-abrir"],[data-act="sello-clave"]'); if (!b) return; e.preventDefault();
+  if (b.dataset.act === "sello-abrir") selloAbrir(b.dataset.id); else { document.getElementById("sello-modal")?.remove(); selloClaveAbrir(); } });
 
 /* ---------- Pago por pedido (cliente particular) con comprobante ---------- */
 /* Transferencia: el cliente solo puede confirmar el pago con el comprobante adjunto. Efectivo: no se pide comprobante. */
@@ -11065,9 +11119,9 @@ function comandaHTML(p, me, conFecha) {
   if (p.estado === "pendiente") acc = `<button class="btn primario" data-act="tomar" data-id="${esc(p.id)}">Tomar pedido</button><button class="btn suave rep-manana" data-act="rep-manana" data-id="${esc(p.id)}">📅 Mañana</button>`;
   const admP = S.portal === "admin" && !!S.ses.admin;
   if (p.estado === "pendiente") {}
-  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button>${aentHTML(p)}<button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">✅ Entregado (repartidor)</button>`;
+  else if (p.estado === "en_camino" && (p.repartidorId === me || admP)) acc = `${chicharraHTML(p)}<button class="btn suave chico" data-act="liberar" data-id="${esc(p.id)}">${admP ? "↩ Dejar por tomar" : "Liberar"}</button>${selloBtnHTML(p)}${aentHTML(p)}<button class="btn ok" data-act="entregar" data-id="${esc(p.id)}">✅ Entregado (repartidor)</button>`;
   else if (p.estado === "en_camino") acc = `<span class="estado-txt">Lo lleva ${esc(p.repartidorNombre)}</span>`;
-  else if (p.estado === "entregado") acc = `${p.entregaAuto ? aentHTML(p) : ""}<span class="estado-txt">${sinHoraEntrega() ? "" : fmtHora(p.entregado) + " · "}${esc(p.repartidorNombre || "")}</span>${admP ? `<button class="btn suave chico" data-act="liberar" data-ent="1" data-id="${esc(p.id)}">↩ Dejar por tomar</button>` : ""}`;
+  else if (p.estado === "entregado") acc = `${p.entregaAuto ? aentHTML(p) : ""}${p.repartidorId === me ? selloBtnHTML(p) : ""}<span class="estado-txt">${sinHoraEntrega() ? "" : fmtHora(p.entregado) + " · "}${esc(p.repartidorNombre || "")}</span>${admP ? `<button class="btn suave chico" data-act="liberar" data-ent="1" data-id="${esc(p.id)}">↩ Dejar por tomar</button>` : ""}`;
   return `<article class="ped ${S.recientes.has(p.id) ? "nueva" : ""}${esPrio(p) ? " prio" : ""}${S.repIr === p.id ? " ped-recien" : ""}" data-cid="${esc(p.id)}">${enRuta(p) ? `<span class="ruta-parada">🧭 Parada ${Number(p.rutaOrden)}</span>` : ""}
     ${esPrio(p) ? `<span class="prio-tag">⚡ Entrega prioritaria</span>` : ""}
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><span class="hora">${esc(p.horario)}</span>${pill(p.estado)}</div>
@@ -26105,6 +26159,10 @@ body.bq-on{overflow:hidden}.bq-top{display:flex;align-items:center;justify-conte
 .bq-zona{position:relative;flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%}.bq-zona canvas{height:100%;max-height:100%;width:auto;max-width:100%;aspect-ratio:1/2;border-radius:14px;background:linear-gradient(#0f2e1a,#0a2032);box-shadow:inset 0 0 0 2px rgba(190,242,100,.25),0 12px 30px -10px #000}
 .bq-msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px;pointer-events:none;text-shadow:0 2px 8px #000}.bq-msg[hidden]{display:none}.bq-msg b{font-size:1.6rem}.bq-msg small{opacity:.85}
 .bq-ctrl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(100%,420px)}.bq-ctrl{flex:none}.bq-ctrl button{min-height:56px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.4rem;font-weight:800;touch-action:none}.bq-ctrl button:active{background:#16a34a}
+.sello-ok{display:inline-block;margin:2px 0 0 4px;padding:2px 9px;border-radius:999px;background:#ede9fe;border:1px solid #c4b5fd;color:#5b21b6;font-size:.74rem;font-weight:800;vertical-align:middle}
+.sello-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}.sello-box small{width:100%;color:var(--muted,#64748b)}.sello-box .sello-ok{margin:0}.sello-btn{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}
+.sello-box-m{max-width:400px;width:calc(100% - 24px);text-align:center}.sello-ico{width:64px;height:64px;margin:2px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:#ede9fe}.sello-pin{text-align:left;display:block;margin:8px 0}.sello-pin input{width:100%;box-sizing:border-box;font-size:1.6rem;letter-spacing:.5em;text-align:center;min-height:54px}
+.sello-box .link-btn,.sello-box-m .link-btn{background:none;border:0;padding:4px 2px;color:#6d28d9;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}.sello-acc{display:flex;gap:8px;margin-top:10px}.sello-acc .btn{flex:1;min-height:48px}.sello-err{min-height:1.2em;margin:4px 0}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
