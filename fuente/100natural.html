@@ -24511,26 +24511,6 @@ function repUbicacion() {
   }, () => { UBI.err = true; UBI.watch = null; }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
 setInterval(repUbicacion, 10000);
-/* Barra inferior: algunos teléfonos (pantalla de borde a borde, barra de gestos) dibujan la página bajo la barra del sistema y la barra
-   inferior quedaba cortada. Se mide dónde termina la pantalla visible y, si la barra se sale, se sube lo necesario. */
-function barraInfAjustar() {
-  const vv = window.visualViewport, alto = vv ? vv.height + vv.offsetTop : innerHeight;
-  let extra = 0;
-  try { /* Página dibujada bajo la barra de gestos sin margen informado: se deja espacio igual. */
-    const pr = document.getElementById("safe-probe") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "safe-probe" });
-    pr.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none";
-    const ins = pr.offsetHeight, app = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
-    if (!ins && app && /Android/i.test(navigator.userAgent) && screen.height && innerHeight >= screen.height - 2) extra = 24;
-  } catch (_) {}
-  document.querySelectorAll("nav.ad-barra, .pzz-nav").forEach(b => {
-    b.style.removeProperty("bottom");
-    const r = b.getBoundingClientRect(); if (!r.height) return;
-    const fuera = Math.max(0, Math.ceil(r.bottom - (alto - 6))) + extra;
-    if (fuera > 0) b.style.setProperty("bottom", `calc(10px + env(safe-area-inset-bottom,0px) + ${fuera}px)`, "important");
-  });
-}
-addEventListener("resize", barraInfAjustar); if (window.visualViewport) visualViewport.addEventListener("resize", barraInfAjustar);
-setInterval(barraInfAjustar, 1500);
 /* ---------- «Entregado (automático por sistema)»: si el repartidor pasa más de 2 minutos en la dirección de un pedido que lleva,
    el sistema lo marca en el pedido (entregaAuto). Es solo un registro: el repartidor igual debe tocar «Entregado (repartidor)». ---------- */
 const AENT = { watch: null, ult: null, cerca: {}, geo: {}, ocup: {} }, AENT_M = 80, AENT_MS = 120000;
