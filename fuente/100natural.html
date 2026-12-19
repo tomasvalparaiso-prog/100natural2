@@ -25548,6 +25548,9 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .tico-grid.m-cam .tico-fr::after{content:"Toca para entregar";position:absolute;bottom:0;left:0;right:0;padding:3px 0;font-size:.62rem;font-weight:700;color:#fff;background:var(--tc);letter-spacing:.02em}.tico-grid.m-cam .tico-fr{padding-bottom:22px}
 .tico-grid.m-tomar .tico::after{content:"Toca para tomar";position:absolute;bottom:0;left:0;right:0;padding:3px 0;font-size:.62rem;font-weight:700;color:#422006;background:var(--tc);letter-spacing:.02em}.tico-grid.m-tomar .tico{padding-bottom:22px;min-height:150px}
 .tabs.rep-tabs button[data-t="tico"] .rep-ti{color:#f59e0b}.tabs.rep-tabs button[data-t="tcam"] .rep-ti{color:#0ea5e9}.tabs.rep-tabs button[data-t="tent"] .rep-ti{color:#16a34a}
+/* Iconos que giran: las caras no se mueven al pasar o apretar (si no, la cara de atrás pierde el giro y el ícono desaparece). */
+.tico-grid .tico-flip .tico-bk,.tico-grid .tico-flip .tico-bk:hover,.tico-grid .tico-flip .tico-bk:active{transform:rotateY(180deg);transition:none}
+.tico-grid .tico-flip .tico-fr:hover,.tico-grid .tico-flip .tico-fr:active{transform:none}
 @media (prefers-reduced-motion:reduce){.tico-grid .tico{transition:none}.tico-grid .tico:hover{transform:none}}
 /* Íconos más grandes */
 .tico-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}.tico-grid .tico{min-height:150px;border-radius:20px;padding:16px 8px 12px}
