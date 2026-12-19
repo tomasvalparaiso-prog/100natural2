@@ -19320,24 +19320,31 @@ function renderListas() {
         ${repsF.map(([id, n]) => `<button type="button" data-act="rep-filtro" data-r="${esc(id)}" aria-pressed="${S.repFiltro === id}">${ICO.rep}<span>${esc(n)}${id === me ? " (tú)" : ""}</span><b>${lista.filter(p => p.repartidorId === id).length}</b></button>`).join("")}
       </div>` : "";
     const set = (id, n) => { const c = $("#cnt-" + id); if (c) c.textContent = n || ""; };
-    set("tomar", tomar.length); set("tico", tomar.length); set("tcam", caminoAll.filter(fR).length); set("tent", entregados.length); set("mios", caminoAll.filter(fR).length);
+    set("tomar", tomar.length); set("tico", tomar.length); set("tcam", mios.length); set("tent", entregados.length); set("mios", caminoAll.filter(fR).length);
     if (S.repTab === "entregados") S.repTab = "ent";
     { const nDisp = act.filter(p => p.estado === "pendiente" && !p.porAprobar && p.fechaEntrega && p.fechaEntrega <= hoy()).length; const cd = $("#cnt-tdisp"); if (cd) cd.textContent = nDisp || ""; }
     const vista = S.repTab === "sueldo" && S.portal === "repartidor" ? "sueldo" : S.repTab === "vac" ? "vac" : S.repTab === "efe" ? "efe" : S.repTab === "tdisp" && (S.portal === "repartidor" || adminRep) ? "tdisp" : S.repTab === "ranking" ? "ranking" : S.repTab === "km" && S.portal === "admin" ? "km" : S.repTab === "tomar" ? "tomar" : S.repTab === "tico" ? "tico" : S.repTab === "tcam" ? "tcam" : S.repTab === "tent" ? "tent" : S.repTab === "total" ? "total" : S.repTab === "pagos" ? "pagos" : S.repTab === "ent" ? "ent" : S.repTab === "agregar" ? "agregar" : S.repTab === "buscar" ? "buscar" : S.repTab === "prio" ? "prio" : S.repTab === "ultimos" ? "ultimos" : "mios";
-    const rt = document.querySelector(".rep-top"); if (rt) rt.hidden = vista !== "tomar";
+    const rt = document.querySelector(".rep-top"); if (rt) rt.hidden = vista !== "tomar" && vista !== "tico";
+    /* Secciones de iconos: filtro 💧 Agua / 🥔 Papas (el mismo de Por tomar / En camino / Entregados) y selector de fecha. */
+    const ticoFam = lst => { const tA = p => items(p).some(i => famDe(i) !== "papa"), tP = p => items(p).some(i => famDe(i) === "papa"), fam = S.repFam || "";
+      return { html: `<div class="seg-per rep-fam" role="group" aria-label="Filtrar por producto">${[["", "Todos", lst.length], ["agua", "💧 Agua", lst.filter(tA).length], ["papa", "🥔 Papas", lst.filter(tP).length]].map(([k, l, n]) => `<button type="button" data-act="rep-fam" data-g="${k}" aria-pressed="${fam === k}">${l} · ${n}</button>`).join("")}</div>`, lista: fam ? lst.filter(fam === "agua" ? tA : tP) : lst }; };
+    const ticoNav = () => `<div class="tico-nav">${segHTML("me-per", S.mePer)}<div class="fecha-nav prod-nav"><button class="btn suave ico-btn" data-act="me-mover" data-d="-1" aria-label="Período anterior">‹</button><input type="date" id="me-fecha" value="${S.meRef}" aria-label="Fecha"><button class="btn suave ico-btn" data-act="me-mover" data-d="1" aria-label="Período siguiente">›</button><button class="btn suave" data-act="me-hoy">Hoy</button>${todosBtn("me-hoy")}</div><p class="rango-lbl">${esc(perLbl)}</p></div>`;
     { const np = (S.pedidos || []).filter(p => esPrio(p) && !p.porAprobar).length; const c = $("#cnt-prio"); if (c) c.textContent = np || ""; }
     /* Por tomar (iconos): cada pedido por tomar como un ícono, agrupados por comuna. Al tocar uno se abre el pedido completo. */
     if (vista === "tico") {
       const lr = $("#lista-rep"), ri = $("#rep-info"); if (ri) ri.innerHTML = "";
-      if (lr) lr.innerHTML = `<p class="lead-sm">📥 Pedidos <b>por tomar</b>, agrupados por comuna. <b>Toca un ícono para tomar el pedido</b>: pasa a 🚚 En camino (iconos).</p>` + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : tomar.length ? ticoHTML(tomar, me, "tomar") : vacio("No hay pedidos por tomar", "Cuando llegue un pedido nuevo aparecerá aquí."));
+      { const fl = $("#fecha-larga"); if (fl) fl.innerHTML = S.tomarTodos ? `<small>Por tomar</small>Todas las fechas` : tPer !== "dia" ? `<small>Por tomar</small>${esc(etiquetaPeriodo(tPer, ta, tz))}` : `<small>${relativo(f) || "Fecha de entrega"}</small>${esc(fmtFecha(f, true))}`;
+        const tsg = $("#tomar-seg"); if (tsg) tsg.innerHTML = segHTML("tomar-per", S.tomarTodos ? "" : tPer); const fi = $("#rep-fecha"); if (fi && fi.value !== f) fi.value = f; }
+      const tf = ticoFam(tomar);
+      if (lr) lr.innerHTML = `<p class="lead-sm">📥 Pedidos <b>por tomar</b>, agrupados por comuna. <b>Toca un ícono para tomar el pedido</b>: pasa a 🚚 En camino (iconos).</p>` + tf.html + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : tf.lista.length ? ticoHTML(tf.lista, me, "tomar") : vacio("No hay pedidos por tomar", S.repFam ? "Prueba con «Todos» o con otra fecha." : "Cuando llegue un pedido nuevo aparecerá aquí."));
       return;
     }
     if (vista === "tcam" || vista === "tent") {
       const lr = $("#lista-rep"), ri = $("#rep-info"); if (ri) ri.innerHTML = "";
-      const cam = vista === "tcam", ls = cam ? caminoAll.filter(fR) : entregados;
-      if (lr) lr.innerHTML = (cam ? `<p class="lead-sm">🚚 Tus pedidos <b>en camino</b>, por comuna. <b>Toca un ícono</b> para girarlo y elegir la forma de pago: el pedido queda entregado y pasa a ✅ Entregados (iconos).</p>`
+      const cam = vista === "tcam", tf = ticoFam(cam ? mios : entregados), ls = tf.lista;
+      if (lr) lr.innerHTML = ticoNav() + tf.html + (cam ? `<p class="lead-sm">🚚 Tus pedidos <b>en camino</b>, por comuna. <b>Toca un ícono</b> para girarlo y elegir la forma de pago: el pedido queda entregado y pasa a ✅ Entregados (iconos).</p>`
         : `<p class="lead-sm">✅ Pedidos <b>entregados</b> en el período, por comuna. Toca uno para ver el detalle.</p>`)
-        + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : ls.length ? ticoHTML(ls, me, cam ? "cam" : "ent") : cam ? vacio("No tienes pedidos en camino", "Toma pedidos en 📥 Por tomar (iconos).") : vacio("Aún no hay entregas", "Los pedidos que entregues aparecerán aquí."));
+        + (!S.cargado ? vacio("Cargando pedidos…", "Un momento.") : ls.length ? ticoHTML(ls, me, cam ? "cam" : "ent") : cam ? vacio("No tienes pedidos en camino", `En ${esc(perLbl.toLowerCase())}${S.repFam ? " con este filtro" : ""}. Toma pedidos en 📥 Por tomar (iconos).`) : vacio("Aún no hay entregas", `No hay pedidos entregados en ${esc(perLbl.toLowerCase())}${S.repFam ? " con este filtro" : ""}.`));
       return;
     }
     /* Pedidos prioritarios: todos los pedidos con prioridad de entrega que aún no se entregan, por fecha y horario. */
@@ -25470,6 +25477,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .tico-grid.m-tomar .tico::after{content:"Toca para tomar";position:absolute;bottom:0;left:0;right:0;padding:3px 0;font-size:.62rem;font-weight:700;color:#422006;background:var(--tc);letter-spacing:.02em}.tico-grid.m-tomar .tico{padding-bottom:22px;min-height:150px}
 .tabs.rep-tabs button[data-t="tico"] .rep-ti{color:#f59e0b}.tabs.rep-tabs button[data-t="tcam"] .rep-ti{color:#0ea5e9}.tabs.rep-tabs button[data-t="tent"] .rep-ti{color:#16a34a}
 @media (prefers-reduced-motion:reduce){.tico-grid .tico{transition:none}.tico-grid .tico:hover{transform:none}}
+.tico-nav{margin:0 0 10px}.tico-nav .rango-lbl{margin:6px 0 0}
 .tico-g{margin:0 0 16px}.tico-h{margin:4px 0 8px;font-size:1.02rem}.tico-h small{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--line,#e2e8f0);font-size:.8rem}
 .tico-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .tico{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:16px;border:1px solid var(--line,#e2e8f0);background:var(--surface,#fff);color:inherit;font:inherit;text-align:center;cursor:pointer;min-height:104px}
