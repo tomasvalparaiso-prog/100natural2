@@ -23592,7 +23592,9 @@ function clandFondo(el, it) {
   if (!fo) { fo = document.createElement("div"); fo.className = "cland-fondo"; fo.setAttribute("aria-hidden", "true");
     fo.innerHTML = `<i></i><i></i>`; el.prepend(fo); if (CLAND.fondoBg) { fo.children[0].style.backgroundImage = CLAND.fondoBg; fo.children[0].classList.add("on"); } }
   const im = it && it.querySelector(".cland-cv-img"); CLAND.fondoI = it ? +it.dataset.i : -1;
-  const bg = im && !im.classList.contains("sin") ? getComputedStyle(im).backgroundImage : "none";
+  /* Se usa la misma referencia de la foto (var(--afp-…)), no la imagen copiada: así el navegador no la vuelve a decodificar
+     en cada cambio (eso hacía parpadear la pantalla, sobre todo en modo vertical). */
+  const bg = im && !im.classList.contains("sin") ? (im.style.backgroundImage || getComputedStyle(im).backgroundImage) : "none";
   if (!bg || bg === "none" || bg === CLAND.fondoBg) return; CLAND.fondoBg = bg;
   const [a, b] = fo.children, act = a.classList.contains("on") ? a : b, sig = act === a ? b : a;
   /* La foto nueva aparece ENCIMA de la anterior, que queda visible debajo hasta el final:
@@ -25713,6 +25715,9 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-fondo::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28)}
 #cland{transition:opacity .35s ease}#cland.entra{opacity:0}#cland.entra .cland-cf{transform:scale(.92)}#cland .cland-cf{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .35s ease}
 #cland.pan-on .cland-cf{transform:translateX(-12%) scale(.94);filter:saturate(.85)}#cland .cland-fondo i{transition:opacity .8s ease;will-change:opacity}
+#cland .cland-fondo i{inset:auto;left:-3%;top:-3%;width:28%;height:28%;transform-origin:0 0;transform:scale(4) translateZ(0);filter:blur(5px) saturate(1.15);backface-visibility:hidden}
+#cland .cland-cf .cland-cv:not(.centro) .cland-cv-img{filter:none}#cland .cland-cf .cland-cv:not(.centro) .cland-cv-art{-webkit-box-reflect:none}
+#cland .cland-cf .cland-cv{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #cland .cland-cv-art{transition:box-shadow .3s ease}#cland .cland-cv.centro .cland-cv-art{box-shadow:0 30px 44px -20px rgba(15,23,42,.7)}#cland .cland-cv.en.centro .cland-cv-art{box-shadow:0 0 0 3px #22c55e,0 30px 44px -20px rgba(15,23,42,.7)}
 #cland .cland-cf .cland-cv-art{width:min(300px,66vh);height:min(300px,66vh);background:none;box-shadow:none;border-radius:0}#cland .cland-cf .cland-cv-img{background-color:transparent;background-size:contain;background-position:center;border-radius:0;filter:drop-shadow(0 18px 22px rgba(15,23,42,.45))}
 #cland .cland-cf .cland-cv-img.sin{background:none;filter:none}#cland .cland-cv.centro .cland-cv-art,#cland .cland-cv.en .cland-cv-art,#cland .cland-cv.en.centro .cland-cv-art{box-shadow:none}#cland .cland-cv.en .cland-cv-img{filter:drop-shadow(0 0 4px #22c55e) drop-shadow(0 18px 22px rgba(15,23,42,.45))}
