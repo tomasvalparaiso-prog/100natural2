@@ -6307,6 +6307,36 @@ function pedCompTexto(p) {
     "", its, "", tot ? `💲 Total: ${clp(tot)}${p.pago ? ` · ${p.pago}` : ""}` : "", `Estado: ${ESTADO[p.estado] || p.estado || "Pendiente"}`].join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 /* El pedido se comparte como imagen (tarjeta tipo boleta), no como texto. */
+/* Encabezado de la imagen «Compartir pedido»: degradado verde-azul con formas suaves, insignia con hoja y gota,
+   «100% Natural» con «Natural» en verde claro, subtítulo y una etiqueta «Detalle del pedido». */
+function pedImgEncabezado(x, W, PAD, F, H) {
+  const HH = 320;
+  x.fillStyle = "#f1f5f3"; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, W, HH); g.addColorStop(0, "#14532d"); g.addColorStop(.5, "#15803d"); g.addColorStop(1, "#0e7490");
+  x.fillStyle = g; x.fillRect(0, 0, W, HH);
+  /* Formas decorativas translúcidas. */
+  x.save(); x.beginPath(); x.rect(0, 0, W, HH); x.clip();
+  x.fillStyle = "rgba(255,255,255,.07)"; for (const [cx, cy, r] of [[W - 90, 40, 190], [W - 250, 250, 120], [140, HH + 40, 150]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+  x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, HH - 70); x.bezierCurveTo(W * .3, HH - 140, W * .6, HH - 10, W, HH - 90); x.stroke();
+  x.restore();
+  /* Insignia: círculo blanco con una hoja verde y una gota azul. */
+  const bx = PAD + 62, by = 128, br = 62;
+  x.save(); x.shadowColor = "rgba(0,0,0,.25)"; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = "#fff"; x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill(); x.restore();
+  x.save(); x.translate(bx - 12, by + 4); x.rotate(-0.6); x.fillStyle = "#16a34a"; x.beginPath(); x.moveTo(0, 30); x.bezierCurveTo(-30, 10, -26, -26, 0, -38); x.bezierCurveTo(26, -26, 30, 10, 0, 30); x.fill();
+  x.strokeStyle = "#dcfce7"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 26); x.lineTo(0, -28); x.stroke(); x.restore();
+  x.save(); x.translate(bx + 22, by + 10); x.fillStyle = "#0ea5e9"; x.beginPath(); x.moveTo(0, -26); x.bezierCurveTo(14, -8, 20, 2, 20, 10); x.arc(0, 10, 20, 0, Math.PI); x.bezierCurveTo(-20, 2, -14, -8, 0, -26); x.fill();
+  x.fillStyle = "rgba(255,255,255,.7)"; x.beginPath(); x.ellipse(-7, 10, 4, 7, -0.4, 0, Math.PI * 2); x.fill(); x.restore();
+  /* Título y subtítulo. */
+  const tx = bx + br + 30; x.textBaseline = "alphabetic"; x.textAlign = "left";
+  x.save(); x.shadowColor = "rgba(0,0,0,.25)"; x.shadowBlur = 12; x.shadowOffsetY = 3;
+  x.fillStyle = "#fff"; x.font = `900 76px ${F}`; x.fillText("100%", tx, 128); const w1 = x.measureText("100% ").width;
+  x.fillStyle = "#bef264"; x.font = `300 76px ${F}`; x.fillText("Natural", tx + w1, 128); x.restore();
+  x.fillStyle = "rgba(255,255,255,.92)"; x.font = `600 31px ${F}`; x.fillText("Papas naturales  ·  Agua purificada", tx + 2, 180);
+  /* Etiqueta superior derecha. */
+  const et = "DETALLE DEL PEDIDO"; x.font = `800 22px ${F}`; const ew = x.measureText(et).width + 44;
+  x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.roundRect(W - PAD - ew, 34, ew, 46, 23); x.fill();
+  x.fillStyle = "#fff"; x.fillText(et, W - PAD - ew + 22, 65);
+}
 function pedImgCanvas(p) {
   const W = 1080, PAD = 64, c = document.createElement("canvas"), x = c.getContext("2d"), F = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   const wrap = (t, font, max) => { x.font = font; const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const w of par.split(" ")) { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > max && l) { out.push(l); l = w; } else l = tt; } out.push(l); } return out; };
@@ -6337,10 +6367,9 @@ function pedImgCanvas(p) {
   const ivaV = tot ? (conFac ? (Number(p.iva) && Math.abs(Number(p.iva) - ivaIncDe(tot)) < 2 ? Number(p.iva) : ivaIncDe(tot)) : ivaIncDe(tot)) : 0;
   const pinta = dibujar => {
     let y = 0;
-    if (dibujar) { x.fillStyle = "#f3f7f5"; x.fillRect(0, 0, W, c.height); const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "#15803d"); g.addColorStop(1, "#0e7490"); x.fillStyle = g; x.fillRect(0, 0, W, 230);
-      x.fillStyle = "#fff"; x.font = `800 64px ${F}`; x.fillText("100% Natural", PAD, 105); x.font = `600 34px ${F}`; x.globalAlpha = .9; x.fillText("Papas naturales y agua purificada", PAD, 160); x.globalAlpha = 1; }
+    if (dibujar) pedImgEncabezado(x, W, PAD, F, c.height);
     y = 280;
-    if (dibujar) { x.fillStyle = "#fff"; x.beginPath(); x.roundRect(PAD - 24, y - 20, W - 2 * PAD + 48, c.height - y - 40, 32); x.fill(); }
+    if (dibujar) { x.save(); x.shadowColor = "rgba(15,23,42,.16)"; x.shadowBlur = 40; x.shadowOffsetY = 12; x.fillStyle = "#fff"; x.beginPath(); x.roundRect(PAD - 24, y - 20, W - 2 * PAD + 48, c.height - y - 40, 32); x.fill(); x.restore(); }
     y += 40; if (dibujar) { x.fillStyle = "#0f172a"; x.font = `800 52px ${F}`; x.fillText(`Pedido #${codigo(p.id)}`, PAD, y + 30); x.font = `700 30px ${F}`; const tw = x.measureText(est).width + 40; x.fillStyle = p.estado === "entregado" ? "#dcfce7" : p.estado === "en_camino" ? "#dbeafe" : p.estado === "cancelado" ? "#fee2e2" : "#fef3c7"; x.beginPath(); x.roundRect(W - PAD - tw, y - 12, tw, 56, 28); x.fill(); x.fillStyle = "#0f172a"; x.fillText(est, W - PAD - tw + 20, y + 26); }
     y += 70; if (p.creado || p.numCliente) { if (dibujar) { x.fillStyle = "#64748b"; x.font = `500 28px ${F}`; x.fillText([Number(p.numCliente) ? `N° ${p.numCliente} del cliente` : "", p.creado ? `Ingresado ${new Date(p.creado).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""].filter(Boolean).join(" · "), PAD, y + 6); } y += 50; }
     y += 20;
