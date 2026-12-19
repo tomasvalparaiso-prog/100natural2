@@ -23483,6 +23483,78 @@ document.addEventListener("click", async e => {
     try { await conReintento(() => S.db.doc("juegos/" + b.dataset.id).update({ estado: "anulado", anuladoPor: (S.ses.admin || {}).nombre || "" })); toast("Premio anulado."); } catch (er) { toast(msgError(er)); }
   }
 });
+/* ---------- Clientes › Modo horizontal (teléfono girado) ----------
+   Fondo claro, productos «flotando»; al tocar uno se desliza desde el costado el panel para confirmar el pedido
+   (se cierra deslizando con el dedo hacia la derecha; desde el borde derecho se abre deslizando hacia la izquierda).
+   A la izquierda queda una barra con los íconos de la página de inicio. */
+const CLAND = { off: false, sel: "", pan: false, firma: "" };
+const clandMQ = window.matchMedia ? window.matchMedia("(orientation: landscape) and (max-height: 540px)") : null;
+const clandActivo = () => !!(clandMQ && clandMQ.matches && S.portal === "cliente" && S.ses.cliente && !CLAND.off && !S.editPedido && !document.body.classList.contains("lock-on"));
+function clandMenu() {
+  const vis = [...document.querySelectorAll('.cli-tabs [data-act="cli-tab"], .cli-solo-ini[data-act]')].filter(b => !b.closest("#cland") && !b.hidden);
+  const vistos = new Set(), out = [];
+  for (const b of vis) { const k = b.dataset.act + ":" + (b.dataset.t || ""); if (vistos.has(k) || b.hidden) continue; vistos.add(k);
+    const ico = (b.querySelector(".rep-ti, .ci-ico, svg") || {}).outerHTML || "•", txt = (b.querySelector(".rep-tt") || b).textContent.replace(/\s+/g, " ").trim().slice(0, 28);
+    out.push(`<button type="button" class="cland-mi" data-cland-menu="${esc(k)}" title="${esc(txt)}"><span class="cland-mico" aria-hidden="true">${ico}</span><span class="cland-mtx">${esc(txt)}</span></button>`); }
+  if (out.length >= 4) CLAND.menu = out.join("");
+  return `<button type="button" class="cland-mi" data-cland-menu="cli-tab:inicio" title="Inicio"><span class="cland-mico" aria-hidden="true">🏠</span><span class="cland-mtx">Inicio</span></button>` + (out.length >= 4 ? out.join("") : CLAND.menu || out.join(""));
+}
+function clandHTML() {
+  const cats = catsCliente().filter(x => !PROXIMO.has(x.c.key)).map(x => ({ c: x.c, ps: x.items.filter(p => p && !PROX_IDS.has(p.id)) })).filter(x => x.ps.length);
+  const ps = cats.flatMap(x => x.ps), loc = esLocal(), vp = verPrecios();
+  const car = Object.entries(S.carrito || {}).filter(([id, q]) => PROD[id] && q > 0), cant = car.reduce((a, [, q]) => a + q, 0), tot = car.reduce((a, [id, q]) => a + precioMio(id) * q, 0);
+  const foto = (p, cl) => GRI_FOTO.has(p.id) ? `<span class="${cl}" style="background-image:var(--afp${!loc && AFP_PART.has(p.id) ? "P" : ""}-${p.id})"></span>` : `<span class="${cl} sin" aria-hidden="true">${ICO[p.fam] || "🛒"}</span>`;
+  const sel = PROD[CLAND.sel], qs = sel ? S.carrito[sel.id] || 0 : 0;
+  return `<nav class="cland-bar" aria-label="Menú">${clandMenu()}<button type="button" class="cland-mi" data-cland="vertical" title="Ver la página normal"><span class="cland-mico" aria-hidden="true">📱</span><span class="cland-mtx">Página normal</span></button></nav>
+    <main class="cland-main"><div class="cland-top"><b>🥔💧 Toca un producto</b>${cant ? `<button type="button" class="cland-carro" data-cland="carro">🛒 ${fmtN(cant)}${vp ? ` · ${clp(tot)}${loc ? " + IVA" : ""}` : ""}</button>` : ""}</div>
+      <div class="cland-flota">${ps.map((p, i) => { const q = S.carrito[p.id] || 0; return `<button type="button" class="cland-p${q ? " en" : ""}${CLAND.sel === p.id ? " sel" : ""}" data-cland="ver" data-id="${p.id}" style="--d:${(i % 7) * .45}s;--y:${4 + (i % 3) * 3}px" aria-label="${esc(etiqueta(p))}${vp ? ", " + clp(precioMio(p.id)) : ""}">${foto(p, "cland-img")}<b>${esc(etiqueta(p))}</b>${vp ? `<small>${clp(precioMio(p.id))}</small>` : ""}${q ? `<span class="cland-q">${fmtN(q)}</span>` : ""}</button>`; }).join("") || `<p class="muted">No hay productos disponibles.</p>`}</div></main>
+    <aside class="cland-pan${CLAND.pan ? " abierto" : ""}" aria-label="Confirmar pedido"${CLAND.pan ? "" : " inert"}><div class="cland-asa" aria-hidden="true"></div>
+      <button type="button" class="cland-x" data-cland="cerrar" aria-label="Cerrar">×</button>
+      ${sel ? `<div class="cland-det">${foto(sel, "cland-big")}<div><b>${esc(etiqueta(sel))}</b><small>${esc(detalle(sel) || sel.medida || "")}</small>${vp ? `<span class="cland-pr">${clp(precioMio(sel.id))}${loc ? " + IVA" : ""}</span>` : ""}
+        <div class="cland-step"><button type="button" data-act="menos" data-id="${sel.id}" aria-label="Quitar 1">−</button><output aria-live="polite">${fmtN(qs)}</output><button type="button" data-act="mas" data-id="${sel.id}" aria-label="Agregar 1">+</button></div></div></div>` : ""}
+      <h3>🛒 Tu pedido</h3>${car.length ? `<ul class="cland-l">${car.map(([id, q]) => `<li><span>${fmtN(q)} × ${esc(etiqueta(PROD[id]))}</span>${vp ? `<b>${clp(precioMio(id) * q)}</b>` : ""}</li>`).join("")}</ul>${vp ? `<p class="cland-tot">Total <b>${clp(tot)}${loc ? " + IVA" : ""}</b></p>` : ""}
+        <button type="button" class="btn primario grande cland-ok" data-cland="confirmar">Confirmar pedido ›</button>` : `<p class="muted">Agrega productos con +.</p>`}
+      <p class="cland-hint">Desliza hacia la derecha para cerrar →</p></aside>`;
+}
+function clandPintar(forzar) {
+  let el = document.getElementById("cland");
+  if (!clandActivo()) { if (el) el.remove(); document.documentElement.classList.remove("cland-on"); clandVolverBtn(); return; }
+  const firma = JSON.stringify([S.carrito, CLAND.sel, CLAND.pan, verPrecios(), (S.ses.cliente || {}).perfilId || ""]);
+  if (el && !forzar && firma === CLAND.firma) return; CLAND.firma = firma;
+  if (!el) { el = document.createElement("div"); el.id = "cland"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pedido en modo horizontal"); document.body.appendChild(el); clandGestos(el); }
+  const fl = el.querySelector(".cland-flota"), sx = fl ? fl.scrollTop : 0; el.innerHTML = clandHTML(); const f2 = el.querySelector(".cland-flota"); if (f2) f2.scrollTop = sx;
+  document.documentElement.classList.add("cland-on"); clandVolverBtn();
+}
+function clandVolverBtn() {
+  let b = document.getElementById("cland-volver"); const ver = !!(clandMQ && clandMQ.matches && S.portal === "cliente" && S.ses.cliente && CLAND.off);
+  if (!ver) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "cland-volver"; b.dataset.cland = "horizontal"; b.textContent = "🛒 Modo horizontal"; document.body.appendChild(b); }
+}
+function clandGestos(el) {
+  let x0 = 0, y0 = 0, enPan = false, borde = false;
+  el.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; enPan = !!e.target.closest(".cland-pan"); borde = x0 > window.innerWidth - 36; }, { passive: true });
+  el.addEventListener("touchmove", e => { if (!enPan || !CLAND.pan) return; const dx = e.touches[0].clientX - x0, p = el.querySelector(".cland-pan"); if (p && dx > 0) p.style.transform = `translateX(${dx}px)`; }, { passive: true });
+  el.addEventListener("touchend", e => { const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0), p = el.querySelector(".cland-pan"); if (p) p.style.transform = "";
+    if (enPan && CLAND.pan && dx > 70 && dx > dy) { CLAND.pan = false; clandPintar(true); }
+    else if (!CLAND.pan && (borde || !enPan) && dx < -70 && -dx > dy && (borde || Object.keys(S.carrito || {}).length)) { CLAND.pan = true; clandPintar(true); } }, { passive: true });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-cland],[data-cland-menu]"); if (!b) { if (e.target.closest && e.target.closest('#cland [data-act="mas"], #cland [data-act="menos"]')) setTimeout(() => clandPintar(true), 0); return; }
+  if (b.dataset.clandMenu) { const [a, t] = b.dataset.clandMenu.split(":"); const o = [...document.querySelectorAll(`[data-act="${a}"]`)].find(x => !x.closest("#cland") && (x.dataset.t || "") === t);
+    CLAND.off = true; CLAND.pan = false; clandPintar();
+    if (a === "cli-tab" && t === "inicio") { cambiarCliTab("inicio"); return; }
+    if (o) o.click(); else { cambiarCliTab("inicio"); setTimeout(() => { const o2 = [...document.querySelectorAll(`[data-act="${a}"]`)].find(x => !x.closest("#cland") && (x.dataset.t || "") === t); if (o2) o2.click(); }, 80); }
+    return; }
+  const v = b.dataset.cland;
+  if (v === "ver") { CLAND.sel = b.dataset.id; CLAND.pan = true; clandPintar(true); }
+  else if (v === "carro") { CLAND.pan = true; clandPintar(true); }
+  else if (v === "cerrar") { CLAND.pan = false; clandPintar(true); }
+  else if (v === "vertical") { CLAND.off = true; CLAND.pan = false; clandPintar(); }
+  else if (v === "horizontal") { CLAND.off = false; clandPintar(true); }
+  else if (v === "confirmar") { CLAND.off = true; CLAND.pan = false; clandPintar(); cambiarCliTab("nuevo"); try { if (cpwOn() && Object.keys(S.carrito).length) cpwIr(3); } catch (_) {} }
+});
+if (clandMQ) { const f = () => { if (!clandMQ.matches) CLAND.off = false; CLAND.pan = false; clandPintar(true); }; clandMQ.addEventListener ? clandMQ.addEventListener("change", f) : clandMQ.addListener(f); }
+setInterval(() => { try { clandPintar(); } catch (_) {} }, 700);
 /* ---------- Clientes › Grilla productos: todos los productos disponibles en una grilla con foto, precio y botón para agregar al pedido. ---------- */
 const GRI_FOTO = new Set(Object.values(AFP_CATS).flat()), GRI = { cat: "" };
 function griHTML() {
@@ -25477,6 +25549,12 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .tico-grid.m-tomar .tico::after{content:"Toca para tomar";position:absolute;bottom:0;left:0;right:0;padding:3px 0;font-size:.62rem;font-weight:700;color:#422006;background:var(--tc);letter-spacing:.02em}.tico-grid.m-tomar .tico{padding-bottom:22px;min-height:150px}
 .tabs.rep-tabs button[data-t="tico"] .rep-ti{color:#f59e0b}.tabs.rep-tabs button[data-t="tcam"] .rep-ti{color:#0ea5e9}.tabs.rep-tabs button[data-t="tent"] .rep-ti{color:#16a34a}
 @media (prefers-reduced-motion:reduce){.tico-grid .tico{transition:none}.tico-grid .tico:hover{transform:none}}
+/* Íconos más grandes */
+.tico-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}.tico-grid .tico{min-height:150px;border-radius:20px;padding:16px 8px 12px}
+.tico-grid .tico-c{flex:0 0 72px;width:72px;height:72px}.tico-grid .tico-c .tico-i{font-size:2.3rem}.tico-grid .tico-c.f-mix .tico-i{font-size:1.55rem}
+.tico-grid .tico b{font-size:.95rem}.tico-grid .tico-q{font-size:.8rem;padding:3px 10px}.tico-grid .tico-cod{font-size:.76rem}
+.tico-grid.m-tomar .tico{min-height:178px;padding-bottom:26px}.tico-grid.m-tomar .tico::after,.tico-grid.m-cam .tico-fr::after{font-size:.7rem;padding:4px 0}
+.tico-flip,.tico-flip .tico-in{min-height:178px}.tico-grid.m-cam .tico-fr{padding-bottom:26px}.tico-pg{padding:9px 4px;font-size:.84rem}.tico-bk>small{font-size:.76rem}
 .tico-nav{margin:0 0 10px}.tico-nav .rango-lbl{margin:6px 0 0}
 .tico-g{margin:0 0 16px}.tico-h{margin:4px 0 8px;font-size:1.02rem}.tico-h small{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--line,#e2e8f0);font-size:.8rem}
 .tico-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -25489,6 +25567,31 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .tico-x{position:absolute;top:2px;left:4px;border:0;background:none;font-size:.9rem;cursor:pointer;color:inherit}.tico-fijo{font-size:.74rem;font-weight:700}.tico.ent{background:rgba(34,197,94,.06)}
 @media (prefers-reduced-motion:reduce){.tico-flip .tico-in{transition:none}}
 .tico-i{font-size:1.9rem;line-height:1}.tico b{font-size:.82rem;line-height:1.15;word-break:break-word}.tico small{font-size:.72rem;opacity:.75}.tico-p{position:absolute;top:4px;right:6px}.tico-det{margin-top:10px}
+html.cland-on,html.cland-on body{overflow:hidden}
+#cland{position:fixed;inset:0;z-index:200030;display:grid;grid-template-columns:auto 1fr;background:radial-gradient(1200px 500px at 70% -10%,#e0f2fe 0,transparent 60%),radial-gradient(900px 500px at 0% 110%,#fef3c7 0,transparent 55%),#f8fafc;color:#0f172a;font-family:inherit}
+.cland-bar{display:flex;flex-direction:column;gap:4px;width:84px;padding:8px 6px;overflow-y:auto;background:rgba(255,255,255,.82);border-right:1px solid #e2e8f0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cland-mi{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#334155;font:inherit;font-size:.62rem;font-weight:700;line-height:1.1;cursor:pointer;text-align:center}
+.cland-mi:hover,.cland-mi:focus-visible{background:#f1f5f9}.cland-mico{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.12);font-size:1.15rem}.cland-mico svg{width:22px;height:22px}.cland-mico .rep-ti,.cland-mico .ci-ico{display:contents}
+.cland-mtx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:76px}
+.cland-main{position:relative;display:flex;flex-direction:column;min-width:0;padding:8px 12px 0}
+.cland-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}.cland-top b{font-size:1rem}
+.cland-carro{border:0;border-radius:999px;padding:8px 14px;background:#16a34a;color:#fff;font:inherit;font-weight:800;box-shadow:0 6px 16px -6px rgba(22,163,74,.7);cursor:pointer}
+.cland-flota{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:16px 18px;overflow-y:auto;padding:14px 6px 24px}
+.cland-p{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:118px;padding:10px 8px;border:0;border-radius:24px;background:rgba(255,255,255,.92);color:#0f172a;font:inherit;cursor:pointer;box-shadow:0 14px 26px -14px rgba(15,23,42,.45),0 2px 6px rgba(15,23,42,.08);animation:clandFlota 3.6s ease-in-out var(--d) infinite alternate}
+.cland-p b{font-size:.8rem;line-height:1.15}.cland-p small{font-size:.76rem;font-weight:800;color:#15803d}.cland-p.sel{outline:3px solid #0ea5e9}.cland-p.en{background:#f0fdf4}
+.cland-img{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:#fff center/cover no-repeat;box-shadow:inset 0 0 0 3px #fff,0 4px 10px -4px rgba(15,23,42,.35)}.cland-img.sin{font-size:2.2rem;background:linear-gradient(145deg,#e0f2fe,#fef3c7)}
+.cland-q{position:absolute;top:4px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.78rem;font-weight:800;display:grid;place-items:center}
+@keyframes clandFlota{from{transform:translateY(calc(var(--y) * -1))}to{transform:translateY(var(--y))}}
+.cland-pan{position:absolute;top:0;right:0;bottom:0;width:min(380px,48vw);display:flex;flex-direction:column;gap:8px;padding:14px 16px;background:#fff;box-shadow:-18px 0 40px -20px rgba(15,23,42,.5);border-radius:22px 0 0 22px;transform:translateX(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
+.cland-pan.abierto{transform:none}.cland-asa{position:absolute;left:6px;top:50%;width:5px;height:46px;margin-top:-23px;border-radius:9px;background:#cbd5e1}
+.cland-x{position:absolute;top:6px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f5f9;font-size:1.3rem;cursor:pointer}
+.cland-det{display:flex;gap:12px;align-items:center;padding:6px 0 10px;border-bottom:1px solid #e2e8f0}.cland-det b{display:block;font-size:1rem}.cland-det small{display:block;opacity:.7}.cland-pr{display:block;margin:2px 0 6px;font-weight:800;color:#15803d}
+.cland-big{flex:0 0 96px;width:96px;height:96px;border-radius:24px;background:#fff center/cover no-repeat;box-shadow:0 6px 16px -8px rgba(15,23,42,.45);display:grid;place-items:center}.cland-big.sin{font-size:2.6rem;background:linear-gradient(145deg,#e0f2fe,#fef3c7)}
+.cland-step{display:inline-flex;align-items:center;gap:10px}.cland-step button{width:40px;height:40px;border:0;border-radius:12px;background:#f1f5f9;font-size:1.3rem;font-weight:800;cursor:pointer}.cland-step button[data-act="mas"]{background:#16a34a;color:#fff}.cland-step output{min-width:28px;text-align:center;font-weight:800;font-size:1.1rem}
+.cland-pan h3{margin:4px 0 0;font-size:1rem}.cland-l{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem}.cland-l li{display:flex;justify-content:space-between;gap:8px}.cland-tot{display:flex;justify-content:space-between;margin:4px 0 0;font-size:.95rem}
+.cland-ok{margin-top:auto}.cland-hint{margin:0;font-size:.72rem;opacity:.55;text-align:center}
+#cland-volver{position:fixed;right:12px;bottom:12px;z-index:200020;border:0;border-radius:999px;padding:10px 16px;background:#0f172a;color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.cland-p{animation:none}.cland-pan{transition:none}}
 .msj-ped-btn{justify-self:start;width:auto;margin:6px 0 0;font:inherit;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
 
 /* Páginas como perfiles (estilo «¿Quién está viendo?»): al tocar el logo, cada página es un círculo de color con su ícono y el nombre debajo. */
