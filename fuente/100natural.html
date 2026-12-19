@@ -26011,6 +26011,9 @@ html body:has(.ad-barra) #toast{bottom:calc(var(--bi-h, calc(108px + env(safe-ar
 .prio-pop-ico{width:72px;height:72px;margin:4px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#fbbf24,#ea580c);box-shadow:0 10px 24px -8px rgba(234,88,12,.6)}
 .prio-pop-box h2{margin:4px 0}.prio-pop-sub{margin:0 0 12px}.prio-pop-ped{text-align:left;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#431407}.prio-pop-ped p{margin:4px 0}
 .prio-pop-acc{display:flex;gap:8px;margin-top:14px}.prio-pop-acc .btn{flex:1;min-height:48px}
+/* La página no se desplaza de lado: queda fija y centrada en el ancho del teléfono aunque algo sea un poco más ancho. */
+html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
+.prwa-btn,.ult-bus,.ult-bus input,.usp-box,.prwa-box,.uc-prfs{box-sizing:border-box;max-width:100%}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
