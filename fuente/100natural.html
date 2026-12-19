@@ -9524,7 +9524,7 @@ function usuariosHTML() {
   const total = secciones.reduce((a, s) => a + s[2].length, 0);
   const acciones = (t, u) => US.tab === t && US.del === u.id
           ? `<span class="estado-txt">¿Eliminar la cuenta?</span><span class="uc-btns"><button type="button" class="btn chico uc-si" data-act="usu-del-si" data-c="${t}" data-id="${esc(u.id)}">Sí, eliminar</button><button type="button" class="btn chico suave" data-act="usu-del-no">No</button></span>`
-          : `<span class="uc-btns"><button type="button" class="btn chico suave uc-b" data-act="usu-edit" data-c="${t}" data-id="${esc(u.id)}">✏️ Editar</button><button type="button" class="btn chico suave uc-b" data-act="usu-clave" data-c="${t}" data-id="${esc(u.id)}">🔑 Clave</button>${t === "usuarios_admin" && S.ses.admin && S.ses.admin.id === u.id ? "" : `<button type="button" class="btn chico suave uc-b uc-del" data-act="usu-del" data-c="${t}" data-id="${esc(u.id)}">🗑 Eliminar</button>`}</span>`;
+          : `<span class="uc-btns">${t === "clientes" ? `<button type="button" class="btn chico suave uc-b" data-act="usu-peds" data-id="${esc(u.id)}" data-n="${esc(u.nombre || u.id)}">📦 Pedidos</button>` : ""}<button type="button" class="btn chico suave uc-b" data-act="usu-edit" data-c="${t}" data-id="${esc(u.id)}">✏️ Editar</button><button type="button" class="btn chico suave uc-b" data-act="usu-clave" data-c="${t}" data-id="${esc(u.id)}">🔑 Clave</button>${t === "usuarios_admin" && S.ses.admin && S.ses.admin.id === u.id ? "" : `<button type="button" class="btn chico suave uc-b uc-del" data-act="usu-del" data-c="${t}" data-id="${esc(u.id)}">🗑 Eliminar</button>`}</span>`;
   /* Fila de usuario con aspecto de tarjeta: avatar con iniciales, nombre, @usuario, tipo con ícono, teléfono, registro y acciones. */
   const USU_COL = { clientes: "#0e7490", usuarios_agua: "#1f8ac0", usuarios_papas: "#c58a1c", proveedores: "#7c3aed", repartidores: "#0f8a6a", usuarios_pos: "#dc2626", usuarios_utfsm: "#1d4ed8", usuarios_pizzas: "#ea580c", usuarios_prueba: "#db2777", usuarios_admin: "#2563eb", pagadores: "#15803d" };
   const inic = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
@@ -21124,6 +21124,32 @@ function abrirListaUsu(t) {
   m.addEventListener("click", e => { if (e.target === m) m.remove(); });
   m.innerHTML = aduListaHTML(t); document.body.appendChild(m);
 }
+/* Lista clientes › 📦 Pedidos: ventana con todos los pedidos del cliente (se leen de la base, los más nuevos primero). */
+async function usuPedidos(id, nom) {
+  document.getElementById("usp-modal")?.remove();
+  const m = document.createElement("div"); m.id = "usp-modal"; m.className = "promo-modal";
+  const caja = cuerpo => `<div class="promo-box usp-box" role="dialog" aria-modal="true" aria-labelledby="usp-t"><div class="pl-h"><b id="usp-t">📦 Pedidos de ${esc(nom)}</b><button type="button" class="ap-cerrar" data-act="usp-cerrar" aria-label="Cerrar">×</button></div>${cuerpo}</div>`;
+  m.innerHTML = caja(`<p class="muted-s">Cargando pedidos…</p>`);
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-act="usp-cerrar"]')) m.remove(); });
+  document.body.appendChild(m);
+  let ps = [];
+  try { const q = await conReintento(() => S.db.collection("pedidos").where("clienteId", "==", id).get()); ps = (q.docs || []).map(d => Object.assign({ id: d.id }, d.data())); }
+  catch (_) { ps = (S.pedidos || []).filter(p => p.clienteId === id); }
+  if (!document.body.contains(m)) return;
+  const ms = c => c ? (typeof c.toMillis === "function" ? c.toMillis() : c.seconds ? c.seconds * 1000 : Number(c) || 0) : 0;
+  ps.sort((a, b) => String(b.fechaEntrega || "").localeCompare(String(a.fechaEntrega || "")) || (ms(b.creado) - ms(a.creado)));
+  const val = ps.filter(p => p.estado !== "cancelado"), tot = val.reduce((a, p) => a + (Number(p.total) || 0), 0);
+  const col = { pendiente: "#d97706", en_camino: "#2563eb", entregado: "#16a34a", cancelado: "#94a3b8" };
+  const fila = p => { const its = items(p);
+    return `<details class="usp-p" style="--c:${col[p.estado] || "#475569"}"><summary><span class="usp-f">${esc(p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "Sin fecha")}</span><span class="usp-e">${esc(ESTADO[p.estado] || p.estado || "")}</span><b>${clp(Number(p.total) || 0)}</b>
+      <small>#${esc(codigo(p.id))} · ${esc(its.map(i => `${Number(i.cant) || 0}× ${PROD[i.id] ? etiqueta(PROD[i.id]) : (i.nombre || i.id)}`).join(", ") || "Sin productos")}</small></summary>
+      <div class="usp-d">${p.direccion ? `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}</p>` : p.retiro ? `<p>🏪 Retiro en local</p>` : ""}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}
+        ${p.pago ? `<p>💳 ${esc(p.pago)}</p>` : ""}${p.repartidorNombre ? `<p>🛵 ${esc(p.repartidorNombre)}</p>` : ""}${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}
+        <ul>${its.map(i => `<li>${Number(i.cant) || 0}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : (i.nombre || i.id))}</li>`).join("")}</ul></div></details>`; };
+  m.innerHTML = caja(ps.length ? `<p class="usp-res">${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · total ${clp(tot)}${ps.length > val.length ? ` <small>(sin contar ${fmtN(ps.length - val.length)} cancelado${ps.length - val.length === 1 ? "" : "s"})</small>` : ""}</p><div class="usp-l">${ps.map(fila).join("")}</div>`
+    : `<p class="muted">Este cliente todavía no tiene pedidos.</p>`);
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="usu-peds"]'); if (b) usuPedidos(b.dataset.id, b.dataset.n || b.dataset.id); });
 /* Ventana «Agregar usuario»: usa el mismo formulario de Registrados › Usuarios › Crear usuario, con el tipo ya elegido. */
 function abrirAgregarUsu(tipo, ct) {
   cerrarAgregarUsu();
@@ -25659,6 +25685,9 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .comp-n-btn{width:100%;justify-content:center;cursor:pointer}.comp-n-ok{display:flex;gap:12px;align-items:center}.comp-n-ok img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.comp-n-ok>div{display:grid;gap:6px}.comp-n-ok label{cursor:pointer}
 .dist-res-li .s{color:#b45309}.dist-ped{color:#b45309}
 .rep-horloc{display:block;margin:6px 0 0;padding:6px 10px;border-radius:12px;background:rgba(14,116,144,.08);border:1px solid rgba(14,116,144,.25);font-size:.88rem;font-weight:600}.rep-horloc[hidden]{display:none}
+.usp-box{max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column}.usp-l{overflow:auto;display:grid;gap:8px;padding:2px}.usp-res{margin:4px 0 10px;font-weight:600}
+.usp-p{border:1px solid var(--border,#e2e8f0);border-left:5px solid var(--c);border-radius:12px;background:var(--surface,#fff)}.usp-p summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
+.usp-p summary::-webkit-details-marker{display:none}.usp-p summary small{grid-column:1/-1;opacity:.75}.usp-f{font-weight:700}.usp-e{font-size:.75rem;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.usp-d{padding:0 12px 10px;font-size:.9rem}.usp-d p{margin:4px 0}.usp-d ul{margin:6px 0 0;padding-left:18px}
 .ue-dirs{display:grid;gap:8px}.ue-dirs-t{font-weight:700}.ue-dirs-t em{font-weight:500;opacity:.7;font-style:normal}.ue-dirs-l{display:grid;gap:8px}.ue-dir-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px}.ue-dir-f .full{grid-column:1/-1}.ued-quitar{grid-column:1/-1;justify-self:start}.ue-dirs>[data-act="ue-dir-mas"]{justify-self:start}
 /* Íconos de pedidos (Por tomar / En camino / Entregados): tarjeta con franja de color por sección y círculo por producto. */
 .tico-grid{--tc:#f59e0b}.tico-grid.m-cam{--tc:#0ea5e9}.tico-grid.m-ent{--tc:#22c55e}
