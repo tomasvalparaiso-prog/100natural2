@@ -23542,6 +23542,17 @@ function clandPintar(forzar) {
   document.documentElement.classList.add("cland-on"); clandVolverBtn();
 }
 /* Carrusel tipo «Cover Flow» (como las carátulas del iPod): el producto del centro de frente y los de los lados girados. */
+/* Fondo de la pantalla horizontal: la foto del producto del centro, difuminada; cambia con un fundido. */
+function clandFondo(el, it) {
+  let fo = el.querySelector(".cland-fondo");
+  if (!fo) { fo = document.createElement("div"); fo.className = "cland-fondo"; fo.setAttribute("aria-hidden", "true");
+    fo.innerHTML = `<i></i><i></i>`; el.prepend(fo); if (CLAND.fondoBg) { fo.children[0].style.backgroundImage = CLAND.fondoBg; fo.children[0].classList.add("on"); } }
+  const im = it && it.querySelector(".cland-cv-img"); CLAND.fondoI = it ? +it.dataset.i : -1;
+  const bg = im && !im.classList.contains("sin") ? getComputedStyle(im).backgroundImage : "none";
+  if (!bg || bg === "none" || bg === CLAND.fondoBg) return; CLAND.fondoBg = bg;
+  const [a, b] = fo.children, act = a.classList.contains("on") ? a : b, sig = act === a ? b : a;
+  sig.style.backgroundImage = bg; requestAnimationFrame(() => { sig.classList.add("on"); act.classList.remove("on"); });
+}
 function clandCF(el) {
   /* Desplazamiento propio (sin el scroll del navegador): se arrastra con el dedo y al soltar se acomoda en el producto
      más cercano, con impulso según la velocidad. Así es suave y se llega hasta el último producto. */
@@ -23556,6 +23567,7 @@ function clandCF(el) {
       it.style.transform = `translate(-50%,-50%) translateX(${x}px) translateZ(${-Math.min(3, ad) * 80}px) rotateY(${-Math.max(-1, Math.min(1, d)) * 55}deg) scale(${1 - Math.min(1, ad) * .16})`;
       it.style.zIndex = String(200 - Math.round(ad * 10)); it.style.opacity = ad > 4.5 ? "0" : String(Math.max(.3, 1 - ad * .2));
       it.style.pointerEvents = ad > 3.5 ? "none" : ""; it.classList.toggle("centro", i === best); it.tabIndex = i === best ? 0 : -1; });
+    if (best !== CLAND.fondoI || !el.querySelector(".cland-fondo")) clandFondo(el, its[best]);
     CLAND.idx = best; const nn = el.querySelector(".cland-cf-n"); if (nn) nn.textContent = `${best + 1} / ${n}`;
     const pa = el.querySelector('[data-cland="cf-mover"][data-d="-1"]'), pb = el.querySelector('[data-cland="cf-mover"][data-d="1"]'); if (pa) pa.disabled = best === 0; if (pb) pb.disabled = best === n - 1; };
   /* Movimiento suave: se anima con requestAnimationFrame (curva de frenado), sin transiciones CSS que se traban. */
@@ -25644,7 +25656,9 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-p b{font-size:.8rem;line-height:1.15}.cland-p small{font-size:.76rem;font-weight:800;color:#15803d}.cland-p.sel{outline:3px solid #0ea5e9}.cland-p.en{background:#f0fdf4}
 .cland-img{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:#fff center/cover no-repeat;box-shadow:inset 0 0 0 3px #fff,0 4px 10px -4px rgba(15,23,42,.35)}.cland-img.sin{font-size:2.2rem;background:linear-gradient(145deg,#e0f2fe,#fef3c7)}
 .cland-q{position:absolute;top:4px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.78rem;font-weight:800;display:grid;place-items:center}
-#cland{grid-template-columns:minmax(0,1fr);overflow:hidden}#cland .cland-main{overflow:hidden;width:auto;max-width:100%;min-width:0;margin:0}
+#cland{grid-template-columns:minmax(0,1fr);overflow:hidden}
+.cland-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.cland-fondo i{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(22px) saturate(1.15);transform:scale(1.12);opacity:0;transition:opacity .6s ease}.cland-fondo i.on{opacity:1}
+.cland-fondo::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28)}#cland .cland-main{overflow:hidden;width:auto;max-width:100%;min-width:0;margin:0}
 .cland-cf{position:relative;flex:1;display:flex;align-items:center;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;perspective:900px;perspective-origin:50% 45%;padding:6px 0 26px;scrollbar-width:none;outline:none}
 .cland-cf::-webkit-scrollbar{display:none}.cland-cf-pad{flex:0 0 calc(50% - 90px)}
 .cland-cv{position:relative;flex:0 0 180px;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 -18px;padding:0;border:0;background:none;color:#0f172a;font:inherit;cursor:pointer;scroll-snap-align:center;transform-style:preserve-3d;transition:transform .12s linear,opacity .12s linear;will-change:transform}
