@@ -23557,7 +23557,12 @@ function clandPintar(forzar) {
   let el = document.getElementById("cland");
   if (!clandActivo()) { if (el) el.remove(); document.documentElement.classList.remove("cland-on"); clandVolverBtn(); return; }
   const firma = JSON.stringify([S.carrito, CLAND.sel, CLAND.pan, verPrecios(), (S.ses.cliente || {}).perfilId || ""]);
-  if (el && !forzar && firma === CLAND.firma) return; CLAND.firma = firma;
+  if (el && !forzar && firma === CLAND.firma) return;
+  /* Si solo cambió el carrito, se actualizan el panel, el botón del carrito y los números de cada foto,
+     sin redibujar el carrusel ni el fondo (redibujar todo hacía parpadear la pantalla). */
+  const base = JSON.stringify([CLAND.sel, CLAND.pan, verPrecios(), (S.ses.cliente || {}).perfilId || "", !!CLAND.vert]);
+  if (el && base === CLAND.base && !CLAND.cerrando && el.querySelector(".cland-cf, .cland-main")) { CLAND.firma = firma; clandParcial(el); return; }
+  CLAND.firma = firma; CLAND.base = base;
   const nuevo = !el, panAntes = !!(el && el.querySelector(".cland-pan.abierto"));
   if (!el) { el = document.createElement("div"); el.id = "cland"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pedido en modo horizontal"); document.body.appendChild(el); clandGestos(el); }
   el.classList.toggle("vert", !!CLAND.vert); el.setAttribute("aria-label", CLAND.vert ? "Pedido en modo vertical" : "Pedido en modo horizontal");
@@ -23571,6 +23576,14 @@ function clandPintar(forzar) {
   else el.classList.remove("pan-on");
   if (nuevo) { el.classList.add("entra"); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("entra"))); }
   document.documentElement.classList.add("cland-on"); clandVolverBtn();
+}
+function clandParcial(el) {
+  const t = document.createElement("div"); t.innerHTML = clandHTML();
+  const cambiar = sel => { const a = el.querySelector(sel), b = t.querySelector(sel); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; };
+  cambiar(".cland-pan"); cambiar(".cland-top");
+  const nq = {}; t.querySelectorAll(".cland-cv[data-id]").forEach(b => { nq[b.dataset.id] = b.querySelector(".cland-q"); });
+  el.querySelectorAll(".cland-cv[data-id]").forEach(b => { const q = nq[b.dataset.id], art = b.querySelector(".cland-cv-art"), cur = b.querySelector(".cland-q");
+    b.classList.toggle("en", !!q); if (q) { if (cur) cur.textContent = q.textContent; else if (art) art.appendChild(q.cloneNode(true)); } else if (cur) cur.remove(); });
 }
 /* Carrusel tipo «Cover Flow» (como las carátulas del iPod): el producto del centro de frente y los de los lados girados. */
 /* Fondo de la pantalla horizontal: la foto del producto del centro, difuminada; cambia con un fundido. */
