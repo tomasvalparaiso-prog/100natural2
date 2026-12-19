@@ -23496,7 +23496,7 @@ const clandMQ = window.matchMedia ? window.matchMedia("(orientation: landscape) 
 async function clandForzar(on) {
   CLAND.forzar = !!on; CLAND.off = !on; CLAND.pan = false;
   if (on) {
-    try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) await d.requestFullscreen({ navigationUI: "hide" }); } catch (_) {}
+    /* Sin pantalla completa: así el navegador no muestra su aviso. Se intenta girar (funciona en la app instalada en Android). */
     try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (_) {}
   } else {
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
@@ -23544,19 +23544,39 @@ function clandPintar(forzar) {
 }
 /* Carrusel tipo «Cover Flow» (como las carátulas del iPod): el producto del centro de frente y los de los lados girados. */
 function clandCF(el) {
+  /* Desplazamiento propio (sin el scroll del navegador): se arrastra con el dedo y al soltar se acomoda en el producto
+     más cercano, con impulso según la velocidad. Así es suave y se llega hasta el último producto. */
   const cf = el.querySelector(".cland-cf"); if (!cf) return; const its = [...cf.querySelectorAll(".cland-cv")]; if (!its.length) return;
-  const pintar = () => { const c = cf.scrollLeft + cf.clientWidth / 2; let best = 0, bd = 1e9;
-    its.forEach((it, i) => { const m = it.offsetLeft + it.offsetWidth / 2, d = (m - c) / it.offsetWidth, a = Math.max(-1, Math.min(1, d));
-      it.style.transform = `translateZ(${-Math.min(2.2, Math.abs(d)) * 90}px) rotateY(${-a * 58}deg) scale(${1 - Math.min(1, Math.abs(d)) * .18})`;
-      it.style.zIndex = String(100 - Math.round(Math.abs(d) * 10)); it.style.opacity = String(Math.max(.25, 1 - Math.abs(d) * .28));
-      if (Math.abs(m - c) < bd) { bd = Math.abs(m - c); best = i; } });
-    its.forEach((it, i) => it.classList.toggle("centro", i === best)); CLAND.idx = best;
-    const n = el.querySelector(".cland-cf-n"); if (n) n.textContent = `${best + 1} / ${its.length}`; };
-  let raf = 0; cf.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(pintar); }, { passive: true });
-  cf.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); clandIr(el, (CLAND.idx || 0) + (e.key === "ArrowRight" ? 1 : -1)); } else if (e.key === "Enter") { const it = its[CLAND.idx || 0]; if (it) it.click(); } });
-  const i0 = Math.max(0, Math.min(its.length - 1, CLAND.idx || 0)); cf.scrollLeft = its[i0].offsetLeft + its[i0].offsetWidth / 2 - cf.clientWidth / 2; pintar();
+  const n = its.length, lim = v => Math.max(0, Math.min(n - 1, v));
+  let pos = lim(CLAND.idx || 0), animar = true;
+  const W = () => (its[0].querySelector(".cland-cv-art") || its[0]).offsetWidth || 220;
+  const pintar = () => { const w = W(), best = Math.round(pos);
+    its.forEach((it, i) => { const d = i - pos, ad = Math.abs(d), sg = Math.sign(d) || 0;
+      const x = ad <= 1 ? d * w * .62 : sg * (w * .62 + (ad - 1) * w * .34);
+      it.style.transition = animar ? "transform .38s cubic-bezier(.2,.8,.2,1),opacity .38s" : "none";
+      it.style.transform = `translate(-50%,-50%) translateX(${x}px) translateZ(${-Math.min(3, ad) * 80}px) rotateY(${-Math.max(-1, Math.min(1, d)) * 55}deg) scale(${1 - Math.min(1, ad) * .16})`;
+      it.style.zIndex = String(200 - Math.round(ad * 10)); it.style.opacity = ad > 4.5 ? "0" : String(Math.max(.3, 1 - ad * .2));
+      it.style.pointerEvents = ad > 3.5 ? "none" : ""; it.classList.toggle("centro", i === best); it.tabIndex = i === best ? 0 : -1; });
+    CLAND.idx = best; const nn = el.querySelector(".cland-cf-n"); if (nn) nn.textContent = `${best + 1} / ${n}`;
+    const pa = el.querySelector('[data-cland="cf-mover"][data-d="-1"]'), pb = el.querySelector('[data-cland="cf-mover"][data-d="1"]'); if (pa) pa.disabled = best === 0; if (pb) pb.disabled = best === n - 1; };
+  const ir = i => { animar = true; pos = lim(Math.round(i)); pintar(); };
+  CLAND.cfIr = ir;
+  /* Arrastre (dedo o mouse) */
+  let x0 = 0, p0 = 0, t0 = 0, xl = 0, tl = 0, v = 0, arr = false, mov = false;
+  const ini = x => { arr = true; mov = false; x0 = xl = x; p0 = pos; t0 = tl = performance.now(); v = 0; };
+  const mover = x => { if (!arr) return; const dx = x - x0; if (Math.abs(dx) > 6) mov = true; const now = performance.now(), dt = Math.max(1, now - tl); v = (x - xl) / dt; xl = x; tl = now;
+    animar = false; pos = Math.max(-.4, Math.min(n - .6, p0 - dx / (W() * .55))); pintar(); };
+  const fin = () => { if (!arr) return; arr = false; if (!mov) return; ir(pos - v * 6); CLAND.cfArr = Date.now(); };
+  cf.addEventListener("touchstart", e => ini(e.touches[0].clientX), { passive: true });
+  cf.addEventListener("touchmove", e => mover(e.touches[0].clientX), { passive: true });
+  cf.addEventListener("touchend", fin, { passive: true }); cf.addEventListener("touchcancel", fin, { passive: true });
+  cf.addEventListener("mousedown", e => { ini(e.clientX); e.preventDefault(); });
+  window.addEventListener("mousemove", e => mover(e.clientX)); window.addEventListener("mouseup", fin);
+  let wl = 0; cf.addEventListener("wheel", e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); const now = Date.now(); if (now - wl < 180) return; wl = now; ir(pos + Math.sign(d)); }, { passive: false });
+  cf.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); ir(pos + (e.key === "ArrowRight" ? 1 : -1)); const c = its[CLAND.idx]; if (c) c.focus(); } });
+  animar = false; pintar(); animar = true;
 }
-function clandIr(el, i) { const cf = el.querySelector(".cland-cf"), its = cf ? cf.querySelectorAll(".cland-cv") : []; if (!its.length) return; i = Math.max(0, Math.min(its.length - 1, i)); const it = its[i]; cf.scrollTo({ left: it.offsetLeft + it.offsetWidth / 2 - cf.clientWidth / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+function clandIr(el, i) { if (CLAND.cfIr) CLAND.cfIr(i); }
 function clandVolverBtn() {
   let b = document.getElementById("cland-volver"); const ver = !!(clandMQ && clandMQ.matches && S.portal === "cliente" && S.ses.cliente && CLAND.off);
   if (!ver) { if (b) b.remove(); return; }
@@ -23579,7 +23599,7 @@ document.addEventListener("click", e => {
     return; }
   const v = b.dataset.cland;
   if (v === "ver") { CLAND.sel = b.dataset.id; CLAND.pan = true; clandPintar(true); }
-  else if (v === "cf") { const el = document.getElementById("cland"); if (b.classList.contains("centro")) { CLAND.sel = b.dataset.id; CLAND.idx = Number(b.dataset.i) || 0; CLAND.pan = true; clandPintar(true); } else if (el) clandIr(el, Number(b.dataset.i) || 0); }
+  else if (v === "cf") { if (Date.now() - (CLAND.cfArr || 0) < 350) return; const el = document.getElementById("cland"); if (b.classList.contains("centro")) { CLAND.sel = b.dataset.id; CLAND.idx = Number(b.dataset.i) || 0; CLAND.pan = true; clandPintar(true); } else if (el) clandIr(el, Number(b.dataset.i) || 0); }
   else if (v === "cf-mover") { const el = document.getElementById("cland"); if (el) clandIr(el, (CLAND.idx || 0) + Number(b.dataset.d)); }
   else if (v === "carro") { CLAND.pan = true; clandPintar(true); }
   else if (v === "cerrar") { CLAND.pan = false; clandPintar(true); }
@@ -25628,6 +25648,11 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-cv-t{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-height:38px;margin-top:8px;padding:2px 10px;border-radius:12px;background:rgba(248,250,252,.85);opacity:0;transition:opacity .2s}.cland-cv.centro .cland-cv-t{opacity:1}.cland-cv-t b{font-size:.95rem;line-height:1.15;text-align:center;max-width:200px}.cland-cv-t small{font-weight:800;color:#15803d}
 .cland-cv.centro .cland-cv-art{outline:3px solid rgba(14,165,233,.0)}.cland-cv.en .cland-cv-art{box-shadow:0 0 0 3px #22c55e,0 22px 34px -18px rgba(15,23,42,.6)}
 .cland-cf-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 0 8px}.cland-cf-nav button{width:38px;height:38px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.18);font-size:1.4rem;font-weight:800;cursor:pointer;color:#0f172a}.cland-cf-n{min-width:56px;text-align:center;font-weight:800;font-size:.85rem;color:#475569}
+/* Carrusel con desplazamiento propio: los productos se ubican desde el centro. */
+.cland-cf{position:relative;display:block;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;perspective:1000px;scroll-snap-type:none}
+.cland-cf-pad{display:none}.cland-cf .cland-cv{position:absolute;left:50%;top:46%;margin:0;flex:none;scroll-snap-align:none;will-change:transform}
+.cland-cf .cland-cv-art{width:min(270px,62vh);height:min(270px,62vh);border-radius:26px}.cland-cf .cland-cv-img{border-radius:26px}
+.cland-cf-nav button:disabled{opacity:.35;cursor:default}
 /* Productos más grandes */
 .cland-cf-pad{flex:0 0 calc(50% - 120px)}.cland-cv{flex:0 0 240px;margin:0 -26px}
 .cland-cv-art{width:min(230px,56vh);height:min(230px,56vh);border-radius:24px}.cland-cv-img{border-radius:24px}.cland-cv-t b{font-size:1.05rem}.cland-cv-t small{font-size:.95rem}
