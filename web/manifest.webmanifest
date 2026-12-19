@@ -31,6 +31,6 @@
     "fullscreen",
     "standalone"
   ],
-  "orientation": "portrait",
+  "orientation": "any",
   "id": "/"
 }
