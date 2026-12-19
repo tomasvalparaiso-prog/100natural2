@@ -24541,8 +24541,10 @@ function repUbicacion() {
 setInterval(repUbicacion, 10000);
 /* Altura real de la barra inferior (cambia con el tamaño de letra del teléfono y la barra de gestos):
    las barras que van encima (total del pedido, «Siguiente», avisos) se ubican justo sobre ella y no quedan tapadas. */
+/* Barras inferiores fijas: la de Administrador/locales (nav.ad-barra) y la de Clientes (.cli-tabs, fija abajo en el teléfono). */
+const barrasInf = () => [...document.querySelectorAll("nav.ad-barra, .cli-tabs")].filter(b => { const cs = getComputedStyle(b); return cs.position === "fixed" && cs.display !== "none" && b.offsetHeight > 0; });
 function barraInfMedir() {
-  const b = document.querySelector("nav.ad-barra"), root = document.documentElement;
+  const b = barrasInf()[0], root = document.documentElement;
   if (!b) { root.style.removeProperty("--bi-h"); return; }
   const r = b.getBoundingClientRect(); if (!r.height) return;
   const h = Math.max(0, Math.round(innerHeight - r.top)) + "px"; if (root.style.getPropertyValue("--bi-h") !== h) root.style.setProperty("--bi-h", h);
@@ -24553,13 +24555,13 @@ addEventListener("resize", barraInfMedir); setInterval(barraInfMedir, 800);
 function barraInfDentro() {
   const vv = window.visualViewport; if (!vv) return;
   const fondo = vv.offsetTop + vv.height;
-  document.querySelectorAll("nav.ad-barra").forEach(b => {
+  barrasInf().forEach(b => {
     const prev = parseFloat(b.dataset.sube || "0") || 0;
     const r = b.getBoundingClientRect(); if (!r.height) return;
     const base = r.bottom + prev, sube = Math.max(0, Math.ceil(base - (fondo - 4)));
     if (sube === prev) return;
     b.dataset.sube = String(sube);
-    if (sube) b.style.setProperty("transform", `translateY(-${sube}px)`); else b.style.removeProperty("transform");
+    if (sube) b.style.setProperty("transform", `translateY(-${sube}px)`, "important"); else b.style.removeProperty("transform");
   });
 }
 if (window.visualViewport) { visualViewport.addEventListener("resize", barraInfDentro); visualViewport.addEventListener("scroll", barraInfDentro); }
