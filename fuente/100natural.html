@@ -9602,7 +9602,7 @@ function rmapPedidos() {
   const delDia = p => (p.fechaEntrega || "") === f || (p.estado === "en_camino" && (p.fechaEntrega || "") < f && f <= hoy());
   return (S.pedidos || []).filter(p => p.estado !== "cancelado" && !p.retiro && delDia(p) && p.direccion).filter(p => {
     if (RMAP.f === "tomar") return p.estado === "pendiente" && !p.repartidorId;
-    if (RMAP.f === "camino") return p.estado === "en_camino" && (!esRep || p.repartidorId === r.id);
+    if (RMAP.f === "camino") return p.estado === "en_camino"; /* todos los repartidores */
     if (RMAP.f === "ent") return p.estado === "entregado";
     return true;
   });
@@ -9611,7 +9611,7 @@ const RMAP_COL = { pendiente: "#d97706", en_camino: "#2563eb", entregado: "#16a3
 function rmapEtiqueta(p, aprox) {
   const its = items(p), prod = its.map(i => `${Number(i.cant) || 0}× ${PROD[i.id] ? etiqueta(PROD[i.id]) : (i.nombre || i.id)}`).join(", ");
   const ru = typeof rutaDePedido === "function" ? rutaDePedido(p.id) : null;
-  return `<div class="rmap-lb${aprox ? " aprox" : ""}${ru ? " en-ruta" : ""}" style="--c:${RMAP_COL[p.estado] || "#475569"}${ru ? `;--rc:${rutaColor(ru)}` : ""}">${ru ? `<span class="rmap-ruta">🚚 ${esc(ru.codigo)} · ${(ru.pedidos || []).indexOf(p.id) + 1}</span>` : ""}<b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc(prod || "Sin productos")}</small>${p.horario ? `<em>🕒 ${esc(p.horario)}</em>` : ""}</div>`;
+  return `<div class="rmap-lb${aprox ? " aprox" : ""}${ru ? " en-ruta" : ""}" style="--c:${RMAP_COL[p.estado] || "#475569"}${ru ? `;--rc:${rutaColor(ru)}` : ""}">${ru ? `<span class="rmap-ruta">🚚 ${esc(ru.codigo)} · ${(ru.pedidos || []).indexOf(p.id) + 1}</span>` : ""}<b>${esc(p.clienteNombre || "Cliente")}</b><small>${esc(prod || "Sin productos")}</small>${p.horario ? `<em>🕒 ${esc(p.horario)}</em>` : ""}${p.estado === "en_camino" && p.repartidorNombre ? `<em class="rmap-rep">🛵 ${esc(p.repartidorNombre)}</em>` : ""}</div>`;
 }
 function rmapPopup(p, aprox) {
   const its = items(p), gm = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${distDir(p.direccion)}, ${nomComuna(p.comuna)}, Chile`);
