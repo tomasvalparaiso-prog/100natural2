@@ -25440,6 +25440,21 @@ html:has(#rad-pan:not([hidden])) #respaldo-btn,html:has(#rad-pan:not([hidden])) 
   function pausar() { audio.pause(); R.estado = "parado"; pintar(); pintarBtn(); }
   audio.addEventListener("playing", () => { R.estado = "sonando"; pintar(); pintarBtn(); });
   window.pyaMusicaSonando = () => (R.estado !== "parado" && !audio.paused) || ["sonando", "cargando"].includes(Y.estado);
+  /* Si el teléfono pausó la música porque se vio un video o audio (por ejemplo, en una noticia), al volver a la página sigue sonando sola.
+     Solo se reanuda lo que estaba sonando al salir; si la persona la pausó a mano, no se toca. */
+  const MV = { radio: false, yt: false };
+  const mvReanudar = () => {
+    if (document.hidden) return;
+    if (MV.radio && R.estado !== "parado" && audio.paused) audio.play().catch(() => {});
+    if (MV.yt && Y.estado !== "parado" && Y.player && Y.listo) { try { if (Y.player.getPlayerState() !== 1) Y.player.playVideo(); } catch (_) {} }
+    MV.radio = MV.yt = false;
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { MV.radio = R.estado !== "parado" && R.fuente !== "yt"; MV.yt = ["sonando", "cargando"].includes(Y.estado); return; }
+    setTimeout(mvReanudar, 400);
+  });
+  addEventListener("focus", () => { if (MV.radio || MV.yt) setTimeout(mvReanudar, 400); });
+  addEventListener("pageshow", () => { if (MV.radio || MV.yt) setTimeout(mvReanudar, 400); });
   audio.addEventListener("waiting", () => { if (R.estado !== "parado") { R.estado = "cargando"; pintar(); } });
   audio.addEventListener("error", () => { if (R.estado !== "parado") { R.estado = "parado"; pintar(); pintarBtn(); toast("Esta radio no está transmitiendo ahora. Prueba con otra."); } });
   if ("mediaSession" in navigator) try { navigator.mediaSession.setActionHandler("play", () => R.actual && tocar(R.actual)); navigator.mediaSession.setActionHandler("pause", pausar); navigator.mediaSession.setActionHandler("stop", pausar); } catch (_) {}
