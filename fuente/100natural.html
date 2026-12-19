@@ -23560,7 +23560,12 @@ function clandFondo(el, it) {
   const bg = im && !im.classList.contains("sin") ? getComputedStyle(im).backgroundImage : "none";
   if (!bg || bg === "none" || bg === CLAND.fondoBg) return; CLAND.fondoBg = bg;
   const [a, b] = fo.children, act = a.classList.contains("on") ? a : b, sig = act === a ? b : a;
-  sig.style.backgroundImage = bg; requestAnimationFrame(() => { sig.classList.add("on"); act.classList.remove("on"); });
+  /* La foto nueva aparece ENCIMA de la anterior, que queda visible debajo hasta el final:
+     así nunca se ve el fondo claro entre las dos (era el brillo al cambiar). */
+  clearTimeout(CLAND.fondoT); sig.style.transition = "none"; sig.classList.remove("on"); sig.style.zIndex = "2"; act.style.zIndex = "1";
+  sig.style.backgroundImage = bg; void sig.offsetWidth; sig.style.transition = "";
+  requestAnimationFrame(() => sig.classList.add("on"));
+  CLAND.fondoT = setTimeout(() => { act.style.transition = "none"; act.classList.remove("on"); void act.offsetWidth; act.style.transition = ""; }, 900);
 }
 function clandCF(el) {
   /* Desplazamiento propio (sin el scroll del navegador): se arrastra con el dedo y al soltar se acomoda en el producto
@@ -25666,10 +25671,10 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-img{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:#fff center/cover no-repeat;box-shadow:inset 0 0 0 3px #fff,0 4px 10px -4px rgba(15,23,42,.35)}.cland-img.sin{font-size:2.2rem;background:linear-gradient(145deg,#e0f2fe,#fef3c7)}
 .cland-q{position:absolute;top:4px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.78rem;font-weight:800;display:grid;place-items:center}
 #cland{grid-template-columns:minmax(0,1fr);overflow:hidden}
-.cland-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.cland-fondo i{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(22px) saturate(1.15);transform:scale(1.12);opacity:0;transition:opacity .6s ease}.cland-fondo i.on{opacity:1}
+.cland-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#cbd5e1}.cland-fondo i{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(22px) saturate(1.15);transform:scale(1.12);opacity:0;transition:opacity .6s ease}.cland-fondo i.on{opacity:1}
 .cland-fondo::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28)}
 #cland{transition:opacity .35s ease}#cland.entra{opacity:0}#cland.entra .cland-cf{transform:scale(.92)}#cland .cland-cf{transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .35s ease}
-#cland.pan-on .cland-cf{transform:translateX(-12%) scale(.94);filter:saturate(.85)}#cland .cland-fondo i{transition:opacity .8s ease}
+#cland.pan-on .cland-cf{transform:translateX(-12%) scale(.94);filter:saturate(.85)}#cland .cland-fondo i{transition:opacity .8s ease;will-change:opacity}
 #cland .cland-cv-art{transition:box-shadow .3s ease}#cland .cland-cv.centro .cland-cv-art{box-shadow:0 30px 44px -20px rgba(15,23,42,.7)}#cland .cland-cv.en.centro .cland-cv-art{box-shadow:0 0 0 3px #22c55e,0 30px 44px -20px rgba(15,23,42,.7)}
 #cland .cland-pan{transition:transform .38s cubic-bezier(.22,1,.36,1),box-shadow .38s}#cland .cland-pan.abierto{box-shadow:-24px 0 50px -18px rgba(15,23,42,.55)}#cland .cland-main{overflow:hidden;width:auto;max-width:100%;min-width:0;margin:0}
 .cland-cf{position:relative;flex:1;display:flex;align-items:center;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;perspective:900px;perspective-origin:50% 45%;padding:6px 0 26px;scrollbar-width:none;outline:none}
