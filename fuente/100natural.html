@@ -23523,6 +23523,7 @@ function clandHTML() {
   return `<nav class="cland-bar" aria-label="Menú">${clandMenu()}<button type="button" class="cland-mi" data-cland="vertical" title="Ver la página normal"><span class="cland-mico" aria-hidden="true">📱</span><span class="cland-mtx">Página normal</span></button></nav>
     <main class="cland-main"><div class="cland-top"><b>🥔💧 Toca un producto</b>${cant ? `<button type="button" class="cland-carro" data-cland="carro">🛒 ${fmtN(cant)}${vp ? ` · ${clp(tot)}${loc ? " + IVA" : ""}` : ""}</button>` : ""}</div>
       <div class="cland-cf" tabindex="0" aria-label="Productos: desliza hacia los lados">${ps.length ? `<div class="cland-cf-pad" aria-hidden="true"></div>${ps.map((p, i) => { const q = S.carrito[p.id] || 0; return `<button type="button" class="cland-cv${q ? " en" : ""}" data-cland="cf" data-id="${p.id}" data-i="${i}" aria-label="${esc(etiqueta(p))}${vp ? ", " + clp(precioMio(p.id)) : ""}"><span class="cland-cv-art">${foto(p, "cland-cv-img")}${q ? `<span class="cland-q">${fmtN(q)}</span>` : ""}</span><span class="cland-cv-t"><b>${esc(etiqueta(p))}</b>${vp ? `<small>${clp(precioMio(p.id))}</small>` : ""}</span></button>`; }).join("")}<div class="cland-cf-pad" aria-hidden="true"></div>` : `<p class="muted">No hay productos disponibles.</p>`}</div>
+      <button type="button" class="cland-salir" data-cland="vertical" aria-label="Salir del modo horizontal">✕ Salir</button>
       ${ps.length ? `<div class="cland-cf-nav"><button type="button" data-cland="cf-mover" data-d="-1" aria-label="Producto anterior">‹</button><span class="cland-cf-n" aria-live="polite"></span><button type="button" data-cland="cf-mover" data-d="1" aria-label="Producto siguiente">›</button></div>` : ""}</main>
     <aside class="cland-pan${CLAND.pan ? " abierto" : ""}" aria-label="Confirmar pedido"${CLAND.pan ? "" : " inert"}><div class="cland-asa" aria-hidden="true"></div>
       <button type="button" class="cland-x" data-cland="cerrar" aria-label="Cerrar">×</button>
@@ -25627,6 +25628,13 @@ html.cland-on,html.cland-on body{overflow:hidden}
 .cland-cv-t{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-height:38px;margin-top:8px;padding:2px 10px;border-radius:12px;background:rgba(248,250,252,.85);opacity:0;transition:opacity .2s}.cland-cv.centro .cland-cv-t{opacity:1}.cland-cv-t b{font-size:.95rem;line-height:1.15;text-align:center;max-width:200px}.cland-cv-t small{font-weight:800;color:#15803d}
 .cland-cv.centro .cland-cv-art{outline:3px solid rgba(14,165,233,.0)}.cland-cv.en .cland-cv-art{box-shadow:0 0 0 3px #22c55e,0 22px 34px -18px rgba(15,23,42,.6)}
 .cland-cf-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 0 8px}.cland-cf-nav button{width:38px;height:38px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.18);font-size:1.4rem;font-weight:800;cursor:pointer;color:#0f172a}.cland-cf-n{min-width:56px;text-align:center;font-weight:800;font-size:.85rem;color:#475569}
+/* Productos más grandes */
+.cland-cf-pad{flex:0 0 calc(50% - 120px)}.cland-cv{flex:0 0 240px;margin:0 -26px}
+.cland-cv-art{width:min(230px,56vh);height:min(230px,56vh);border-radius:24px}.cland-cv-img{border-radius:24px}.cland-cv-t b{font-size:1.05rem}.cland-cv-t small{font-size:.95rem}
+.cland-cf{padding:0 0 18px}.cland-top{min-height:34px}
+/* Botón Salir del modo horizontal (abajo a la derecha) */
+.cland-salir{position:absolute;right:14px;bottom:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:10px 16px;background:#0f172a;color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 22px -10px rgba(0,0,0,.6);cursor:pointer}
+.cland-salir:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.cland-cv{transition:none}}
 @keyframes clandFlota{from{transform:translateY(calc(var(--y) * -1))}to{transform:translateY(var(--y))}}
 .cland-pan{position:absolute;top:0;right:0;bottom:0;width:min(380px,48vw);display:flex;flex-direction:column;gap:8px;padding:14px 16px;background:#fff;box-shadow:-18px 0 40px -20px rgba(15,23,42,.5);border-radius:22px 0 0 22px;transform:translateX(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
