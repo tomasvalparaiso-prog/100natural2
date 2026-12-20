@@ -8343,7 +8343,7 @@ function pedidoClienteHTML(p) {
     ${bidonesPedidoHTML(p, false, sinMontoBid())}
     ${pedPuntosHTML(p)}
     ${p.estado === "pendiente" || p.estado === "en_camino" ? (() => { const n = window.__rpNoLeidos ? window.__rpNoLeidos(p.id) : 0; return `<button type="button" class="btn chico rp-cli-btn" data-msj="rep-ped" data-id="${esc(p.id)}">💬 Preguntar al repartidor${n ? ` <span class="msj-fn">${n}</span>` : ""}</button>`; })() : ""}
-    <div class="ped-f"><span class="tot">${verPrecios() ? `Total <b>${clp(p.total)}</b>` : `${items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0)} productos`}</span>${pie}</div>${verPrecios() ? ivaLineHTML(p, itSub(items(p))) : ""}${confEntCliHTML(p)}${selloCliHTML(p)}
+    <div class="ped-f"><span class="tot">${verPrecios() ? `Total <b>${clp(p.total)}</b>` : `${items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0)} productos`}</span>${pie}</div>${verPrecios() ? ivaLineHTML(p, itSub(items(p))) : ""}${confEntCliHTML(p)}${p.entregaAuto ? `<p class="aent-cli">${autoEntChip(p)}</p>` : ""}${selloCliHTML(p)}
     ${items(p).some(i => PROD[i.id] && Number(i.cant) > 0) ? `<div class="acciones ped-rep-cli"><button type="button" class="btn chico rep-ped-btn" data-act="repetir-pedido-cli" data-id="${esc(p.id)}">🔁 Repetir pedido</button></div>` : ""}
     ${p.estado === "en_camino" ? `<div class="acciones"><button type="button" class="btn chico trk-btn" data-act="trk-ver" data-id="${esc(p.id)}">📍 Ver dónde va mi pedido</button></div>` : ""}
     ${p.estado === "entregado" ? `<div class="cal-box" id="cal-${esc(p.id)}">${califHTML(p)}</div>` : ""}
@@ -8981,7 +8981,9 @@ const tipoCli = p => p.clienteTipo || S.tipos[p.clienteId] || (AD.clientes.find(
 const tipoTxt = t => t;
 const tipoChip = t => t ? `<span class="tipo-cli ${t === "Local comercial" ? "t-local" : "t-part"}">${esc(tipoTxt(t))}</span>` : "";
 /* Nombre de usuario del cliente del pedido (con el que entra a la página), al lado del tipo de cliente. */
-const usuChip = p => { if (!p || !p.clienteId) return ""; let u = p.clienteId; try { const c = ((US.data || {}).clientes || []).find(x => x.id === p.clienteId); if (c && c.usuario) u = c.usuario; } catch (_) {} return ` <span class="usu-cli" title="Usuario del cliente">@${esc(u)}</span>${selloChip(p)}`; };
+const usuChip = (p, sinAuto) => { if (!p || !p.clienteId) return ""; let u = p.clienteId; try { const c = ((US.data || {}).clientes || []).find(x => x.id === p.clienteId); if (c && c.usuario) u = c.usuario; } catch (_) {} return ` <span class="usu-cli" title="Usuario del cliente">@${esc(u)}</span>${selloChip(p)}${sinAuto ? "" : autoEntChip(p)}`; };
+/* Hora en que el sistema marcó el pedido como «Entregado (automático por sistema)». En la tarjeta del repartidor ya se ve en el botón 🤖 del pedido. */
+const autoEntChip = p => { const t = Number(p && p.entregaAuto) || 0; if (!t) return ""; const otroDia = p.fechaEntrega && ymd(new Date(t)) !== p.fechaEntrega; return ` <span class="aent-chip" title="El sistema detectó al repartidor ${p.entregaAutoDist ? `a ${Number(p.entregaAutoDist)} m de ` : "en "}la dirección por más de 2 minutos">🤖 Entregado automático · ${otroDia ? esc(fmtDia(t)) + " " : ""}${esc(fmtHora(t))}</span>`; };
 /* ---------- Sello de entrega: el cliente confirma con su clave secreta que recibió el pedido (la clave se revisa en el servidor). ---------- */
 const selloChip = p => p && p.sello ? ` <span class="sello-ok" title="El cliente confirmó la entrega con su clave secreta">🔏 Entrega sellada por el cliente · ${esc(fmtDia(Number(p.sello.en) || 0))} ${esc(fmtHora(Number(p.sello.en) || 0))}</span>` : "";
 const selloPuede = p => p && !p.sello && (p.estado === "en_camino" || p.estado === "entregado");
@@ -11134,7 +11136,7 @@ function comandaHTML(p, me, conFecha) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><span class="hora">${esc(p.horario)}</span>${pill(p.estado)}</div>
     ${creadoHTML(p)}
     <div class="cli">
-      <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}${usuChip(p)}
+      <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}${usuChip(p, true)}
       ${p.solicitante ? `<span class="quien">Pedido por ${esc(p.solicitante)}</span>` : ""}
       <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small></span>
       <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" && p.clienteTipo === "Local comercial" && p.clienteId ? `<button type="button" class="msj-ped-btn" data-act="rep-horloc" data-cli="${esc(p.clienteId)}" aria-expanded="false">🕒 Horario del local</button><span class="rep-horloc" data-cli="${esc(p.clienteId)}" hidden></span>` : ""}${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
@@ -26208,6 +26210,8 @@ body.bq-on{overflow:hidden}.bq-top{display:flex;align-items:center;justify-conte
 .bq-zona{position:relative;flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%}.bq-zona canvas{height:100%;max-height:100%;width:auto;max-width:100%;aspect-ratio:1/2;border-radius:14px;background:linear-gradient(#0f2e1a,#0a2032);box-shadow:inset 0 0 0 2px rgba(190,242,100,.25),0 12px 30px -10px #000}
 .bq-msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px;pointer-events:none;text-shadow:0 2px 8px #000}.bq-msg[hidden]{display:none}.bq-msg b{font-size:1.6rem}.bq-msg small{opacity:.85}
 .bq-ctrl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(100%,420px)}.bq-ctrl{flex:none}.bq-ctrl button{min-height:56px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.4rem;font-weight:800;touch-action:none}.bq-ctrl button:active{background:#16a34a}
+.aent-cli{margin:6px 0 0}.aent-cli .aent-chip{margin:0}
+.aent-chip{display:inline-block;margin:2px 0 0 4px;padding:2px 9px;border-radius:999px;background:#ecfeff;border:1px solid #67e8f9;color:#0e7490;font-size:.74rem;font-weight:800;vertical-align:middle}
 .sello-ok{display:inline-block;margin:2px 0 0 4px;padding:2px 9px;border-radius:999px;background:#ede9fe;border:1px solid #c4b5fd;color:#5b21b6;font-size:.74rem;font-weight:800;vertical-align:middle}
 .sello-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}.sello-box small{width:100%;color:var(--muted,#64748b)}.sello-box .sello-ok{margin:0}.sello-btn{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}
 .sello-box-m{max-width:400px;width:calc(100% - 24px);text-align:center}.sello-ico{width:64px;height:64px;margin:2px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:#ede9fe}.sello-pin{text-align:left;display:block;margin:8px 0}.sello-pin input{width:100%;box-sizing:border-box;font-size:1.6rem;letter-spacing:.5em;text-align:center;min-height:54px}
