@@ -3047,7 +3047,10 @@ const HORA_CORTE_CLI = 16;
 const horaCorte = () => S.portal === "cliente" ? HORA_CORTE_CLI : 18;
 const despuesCorte = () => new Date().getHours() >= horaCorte();
 const sigHabil = f => { let d = addDias(f, 1); if (parse(d).getDay() === 0) d = addDias(d, 1); return d; };
-const fechaSugerida = () => despuesCorte() ? sigHabil(hoy()) : hoy();
+/* Los domingos no se agendan pedidos: si la fecha cae domingo, se sugiere el lunes. */
+const esDomingo = f => !!f && /^\d{4}-\d{2}-\d{2}$/.test(f) && parse(f).getDay() === 0;
+const MSG_DOMINGO = "No se agendan pedidos los domingos. Elige otro día de entrega.";
+const fechaSugerida = () => { const f = despuesCorte() ? sigHabil(hoy()) : hoy(); return esDomingo(f) ? addDias(f, 1) : f; };
 const ajustarFecha = f => (!f || f === hoy()) && despuesCorte() ? fechaSugerida() : f;
 const avisoCorte = (antes, f) => antes !== f ? ` Se ingresó después de las ${horaCorte()}:00, así que quedó para el ${fmtFecha(f, true)}.` : "";
 const codigo = id => String(id).slice(-5).toUpperCase();
@@ -5719,6 +5722,7 @@ function cpwValEntrega() {
   if (!esRetiro() && !v("e-comuna")) return "Escribe la comuna.";
   if (digitos(v("e-tel")) < 8) return "Escribe un teléfono de contacto válido.";
   if (!fecha || fecha < hoy()) return "Elige una fecha de entrega de hoy en adelante.";
+  if (esDomingo(fecha)) return MSG_DOMINGO;
   if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta)) return "Elige el rango horario de entrega: desde y hasta.";
   if (desde < "10:00" || hasta > "18:00") return "El horario de entrega es de 10:00 a 18:00 hrs. Elige un rango dentro de ese horario.";
   if (hasta <= desde) return "La hora final del rango debe ser posterior a la hora de inicio.";
@@ -7053,6 +7057,7 @@ async function enviarPedido(btn) {
   if (!retiro && !comuna) { err.textContent = "Escribe la comuna."; return; }
   if (digitos(tel) < 8) { err.textContent = "Escribe un teléfono de contacto válido."; return; }
   if (!fecha || fecha < hoy()) { err.textContent = "Elige una fecha de entrega de hoy en adelante."; return; }
+  if (esDomingo(fecha)) { err.textContent = MSG_DOMINGO; return; }
   if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta)) { err.textContent = "Elige el rango horario de entrega: desde y hasta."; return; }
   if (desde < "10:00" || hasta > "18:00") { err.textContent = "El horario de entrega es de 10:00 a 18:00 hrs. Elige un rango dentro de ese horario."; return; }
   if (hasta <= desde) { err.textContent = "La hora final del rango debe ser posterior a la hora de inicio."; return; }
@@ -7149,6 +7154,7 @@ function pgToca(g, f) {
   if (g.desde && f < g.desde) return false;
   if (g.hasta && f > g.hasta) return false;
   const d = fechaD(f), dw = d.getDay();
+  if (dw === 0) return false; /* nunca en domingo */
   if (g.frec === "una") return f === g.fecha;
   if (g.frec === "mensual") { if (dw === 0) return false; if (d.getDate() === Number(g.dia)) return true; if (dw === 1) { const ay = new Date(d); ay.setDate(d.getDate() - 1); return ay.getDate() === Number(g.dia); } return false; }
   if (!(g.dias || []).includes(dw)) return false;
@@ -7398,6 +7404,7 @@ async function pgGuardar(btn) {
   const msg = t => { if (err) err.textContent = t; };
   if (!Object.keys(items).length) return msg("Agrega al menos un producto con el botón +.");
   if (f.frec === "una" && (!f.fecha || f.fecha < hoy())) return msg("Elige una fecha de entrega de hoy en adelante.");
+  if (f.frec === "una" && esDomingo(f.fecha)) return msg(MSG_DOMINGO);
   if ((f.frec === "semanal" || f.frec === "quincenal") && !f.dias.length) return msg("Elige al menos un día de entrega.");
   if (f.frec !== "una" && !f.desde) return msg("Elige desde qué fecha empieza.");
   if (f.frec !== "una" && f.hasta && f.hasta < f.desde) return msg("La fecha de término debe ser posterior a la de inicio.");
@@ -11311,6 +11318,13 @@ document.addEventListener("click", e => {
   else if (a === "sint-ver") { sinTomarCerrar(true); const t = document.querySelector('[data-act="rep-tab"][data-t="tomar"]'); if (t) t.click(); }
   else setTimeout(sinTomarRevisar, 1500);
 });
+/* Al elegir un domingo en una fecha de entrega de pedido, se pasa al lunes y se avisa. */
+document.addEventListener("change", e => {
+  const t = e.target; if (!t || t.type !== "date" || !(t.id === "e-fecha" || t.id === "ad-fecha-e" || (t.name === "fecha" && !t.closest("#pv-ing")))) return;
+  if (!esDomingo(t.value)) return;
+  t.value = addDias(t.value, 1); toast("No se agendan pedidos los domingos. Quedó para el " + fmtFecha(t.value, true) + ".");
+  t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true }));
+}, true);
 /* «Para mañana»: pasa un pedido por tomar al día hábil siguiente (no domingo) y lo deja con prioridad. */
 async function repManana(id, btn) {
   const p = (S.pedidos || []).find(x => x.id === id); if (!p || p.estado !== "pendiente") return;
@@ -18454,6 +18468,7 @@ async function crearPedidoAdmin(btn) {
   if (!lista.length) { err.textContent = "Agrega al menos un producto con el botón +."; return; }
   const fecha0 = val("ad-fecha-e"), fecha = ajustarFecha(fecha0), desde = val("ad-desde").slice(0, 5), hasta = val("ad-hasta").slice(0, 5), nota = val("ad-nota");
   if (!fecha) { err.textContent = "Elige la fecha de entrega."; return; }
+  if (esDomingo(fecha)) { err.textContent = MSG_DOMINGO; return; }
   if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta)) { err.textContent = "Elige el rango horario de entrega."; return; }
   if (desde < "10:00" || hasta > "18:00") { err.textContent = "El horario de entrega es de 10:00 a 18:00 hrs. Elige un rango dentro de ese horario."; return; }
   if (hasta <= desde) { err.textContent = "La hora final del rango debe ser posterior a la hora de inicio."; return; }
@@ -18729,6 +18744,7 @@ async function repGuardar(id, btn) {
   const lista = ORDEN.filter(x => f.items[x] > 0);
   if (!lista.length) return msg("Agrega al menos un producto.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) return msg("Elige la fecha de entrega.");
+  if (esDomingo(f.fecha) && f.fecha !== p0.fechaEntrega) return msg(MSG_DOMINGO);
   if (f.fecha < hoy()) return msg("La fecha de entrega no puede ser anterior a hoy.");
   if (!/^\d{2}:\d{2}$/.test(f.hDesde) || !/^\d{2}:\d{2}$/.test(f.hHasta) || f.hHasta <= f.hDesde) return msg("Revisa el horario: la hora final debe ser posterior a la inicial.");
   if (!S.db) return msg("Conectando… intenta de nuevo en un momento.");
@@ -19226,6 +19242,7 @@ async function edGuardar(id, btn) {
   const lista = ORDEN.filter(x => f.items[x] > 0);
   if (!lista.length) return msg("El pedido debe tener al menos un producto. Si no lo quieres, elimínalo.");
   if (!f.fecha) return msg("Elige la fecha de entrega.");
+  if (esDomingo(f.fecha) && f.fecha !== ((S.pedidos.find(x => x.id === id) || {}).fechaEntrega)) return msg(MSG_DOMINGO);
   if (!/^\d{2}:\d{2}$/.test(f.hDesde) || !/^\d{2}:\d{2}$/.test(f.hHasta) || f.hHasta <= f.hDesde) return msg("Revisa el horario: la hora final debe ser posterior a la inicial.");
   if (!f.direccion.trim() || !f.comuna.trim()) return msg("Escribe la dirección y la comuna.");
   ocupar(btn, true, "Guardando…");
