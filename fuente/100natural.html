@@ -17747,7 +17747,12 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 document.addEventListener("change", e => { if (!e.target || e.target.id !== "pdia-fecha") return; const v = e.target.value; PDIA.d = v && v !== hoy() ? v : ""; renderPdia(); });
 function renderPdia() {
   const el = $("#pdia-panel"); if (!el) return;
-  const h = PDIA.d || hoy(), esHoy = h === hoy(), ps = (S.pedidos || []).filter(p => p.fechaEntrega === h);
+  const h = PDIA.d || hoy(), esHoy = h === hoy(), ps0 = (S.pedidos || []).filter(p => p.fechaEntrega === h);
+  /* Filtro por comuna (junto a los de estado): las comunas de los pedidos del día, de la que tiene más pedidos a la que tiene menos. */
+  const coK = p => String(p.comuna || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "_";
+  const comunas = new Map(); for (const p of ps0) { const k = coK(p), x = comunas.get(k) || { l: k === "_" ? "Sin comuna" : String(p.comuna).trim(), n: 0 }; x.n++; comunas.set(k, x); }
+  if (PDIA.c && !comunas.has(PDIA.c)) PDIA.c = "";
+  const ps = PDIA.c ? ps0.filter(p => coK(p) === PDIA.c) : ps0;
   /* Del último ingresado al primero. */
   const cms = p => { const c = p.creado; return (c && (typeof c.toMillis === "function" ? c.toMillis() : c.seconds ? c.seconds * 1000 : Number(c) || Date.parse(c))) || 0; }, ord = (a, b) => cms(b) - cms(a);
   const grupos = [["pendiente", "🕒 Pendientes", ps.filter(p => !p.estado || p.estado === "pendiente")], ["en_camino", "🛵 En camino", ps.filter(p => p.estado === "en_camino")], ["entregado", "✅ Entregados", ps.filter(p => p.estado === "entregado")], ["cancelado", "🚫 Cancelados", ps.filter(p => p.estado === "cancelado")]];
@@ -17762,14 +17767,16 @@ function renderPdia() {
       <button type="button" class="btn chico suave" data-pdia-dia="1" aria-label="Día siguiente">Siguiente ›</button>
       ${esHoy ? "" : `<button type="button" class="btn chico primario" data-pdia-dia="hoy">Hoy</button>`}
     </div>
-    <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Imagen de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps.filter(esPrio).length)}</b></button>
+    <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Imagen de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps0.filter(esPrio).length)}</b></button>
     <div class="pdia-cbtn" role="group" aria-label="Totales del día"><button type="button" class="btn pdc-b pap" data-pdia-ver="kg" aria-pressed="${PDIA.ver === "kg"}">🥔 Kilos del día</button><button type="button" class="btn pdc-b agu" data-pdia-ver="bid" aria-pressed="${PDIA.ver === "bid"}">💧 Bidones del día</button></div>
     ${PDIA.ver ? pdiaCantHTML(vivos, PDIA.ver) : ""}
     <div class="pdia-res"><div><b>${vivos.length}</b><small>pedidos</small></div><div><b>${clp(monto)}</b><small>total del día</small></div><div class="pdia-pap"><b>${clp(mPap)}</b><small>🥔 total papas</small></div><div class="pdia-agu"><b>${clp(mAgu)}</b><small>💧 total agua</small></div><div><b>${grupos[2][2].length}</b><small>entregados</small></div><div class="${sinRep ? "pdia-al" : ""}"><b>${sinRep}</b><small>sin repartidor</small></div></div>
-    <div class="busq-cats pdia-f" role="group" aria-label="Filtrar por estado">${chip("todos", "Todos", ps.length)}${grupos.map(g => chip(g[0], g[1], g[2].length)).join("")}</div>
+    <div class="busq-cats pdia-f" role="group" aria-label="Filtrar por estado y comuna">${chip("todos", "Todos", ps.length)}${grupos.map(g => chip(g[0], g[1], g[2].length)).join("")}${comunas.size ? `<button type="button" class="busq-chip pdia-co" data-act="pdia-c" data-c="" aria-pressed="${!PDIA.c}">📍 Todas las comunas <b>${ps0.length}</b></button>${[...comunas.entries()].sort((a, b) => b[1].n - a[1].n || a[1].l.localeCompare(b[1].l, "es")).map(([k, x]) => `<button type="button" class="busq-chip pdia-co" data-act="pdia-c" data-c="${esc(k)}" aria-pressed="${PDIA.c === k}">📍 ${esc(x.l)} <b>${x.n}</b></button>`).join("")}` : ""}</div>
+    ${PDIA.c ? `<p class="muted-s pdia-co-nota">Mostrando solo los pedidos de <b>${esc((comunas.get(PDIA.c) || {}).l || "")}</b>. Los totales de arriba también son de esa comuna.</p>` : ""}
     ${ps.length ? vis.map(([k, l, xs]) => xs.length ? `<h3 class="busq-h">${l} (${xs.length})</h3><div class="lista">${xs.slice().sort(ord).map(p => `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}${pedCompBtnHTML(p)}</div>`).join("")}</div>` : (PDIA.f === k ? vacio("Nada aquí", (esHoy ? "No hay pedidos de hoy en este estado." : "No hay pedidos de este día en este estado.")) : "")).join("") : vacio(esHoy ? "Hoy no hay pedidos" : "No hay pedidos este día", esHoy ? "Los pedidos con entrega hoy aparecen aquí." : "Elige otra fecha o vuelve a Hoy.")}`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="pdia-f"]'); if (!b) return; PDIA.f = b.dataset.f || "todos"; renderPdia(); });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="pdia-c"]'); if (!b) return; PDIA.c = b.dataset.c || ""; renderPdia(); });
 /* Administrador › Pedidos del día › «Lista de prioritarios»: arma la lista de los pedidos con prioridad del día
    y la envía por WhatsApp a un repartidor (o a quien se elija). Se puede quitar pedidos de la lista antes de enviarla. */
 const PRWA = { f: "", fuera: new Set() };
@@ -26192,6 +26199,7 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .usp-box{max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column}.usp-l{overflow:auto;display:grid;gap:8px;padding:2px}.usp-res{margin:4px 0 10px;font-weight:600}
 .usp-p{border:1px solid var(--border,#e2e8f0);border-left:5px solid var(--c);border-radius:12px;background:var(--surface,#fff)}.usp-p summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
 .usp-p summary::-webkit-details-marker{display:none}.usp-p summary small{grid-column:1/-1;opacity:.75}.usp-f{font-weight:700}.usp-e{font-size:.75rem;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.usp-d{padding:0 12px 10px;font-size:.9rem}.usp-d p{margin:4px 0}.usp-d ul{margin:6px 0 0;padding-left:18px}
+.pdia-co[aria-pressed="true"]{background:#0e7490;border-color:#0e7490;color:#fff}.pdia-co-nota{margin:-4px 0 10px}
 .pdia-cbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 0 12px}.pdc-b{min-height:50px;font-weight:800;border-radius:14px;border:2px solid transparent;color:#fff}.pdc-b.pap{background:linear-gradient(135deg,#b45309,#d97706)}.pdc-b.agu{background:linear-gradient(135deg,#0369a1,#0ea5e9)}.pdc-b[aria-pressed="true"]{border-color:var(--ink,#0f172a);box-shadow:0 0 0 3px rgba(15,23,42,.12)}
 .pdia-cant{max-width:520px;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:2px solid #f59e0b;background:#fffbeb;color:#1f2937;box-sizing:border-box}.pdia-cant.agu{border-color:#38bdf8;background:#f0f9ff}
 .pdc-tot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.pdc-tot span{font-weight:800}.pdc-tot b{margin-left:auto;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}.pdc-tot small{flex-basis:100%;text-align:right;color:#64748b}
