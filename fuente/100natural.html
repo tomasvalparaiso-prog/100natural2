@@ -17732,13 +17732,17 @@ function pdiaCantHTML(vivos, tipo) {
   const papa = tipo === "kg", est = [["pendiente", "🕒 Pendientes"], ["en_camino", "🛵 En camino"], ["entregado", "✅ Entregados"]];
   const val = i => papa ? ((PROD[i.id] || {}).fam === "papa" ? kgEntrega(i) : 0) : (bidonTam(i.id) ? Number(i.cant) || 0 : 0);
   const fmt = v => papa ? `${fmtL(Math.round(v * 10) / 10)} kg` : `${fmtN(v)} ${v === 1 ? "bidón" : "bidones"}`;
-  const porProd = new Map(), porEst = {}; let tot = 0, nPed = 0;
-  for (const p of vivos) { let enP = 0; for (const i of items(p)) { const v = val(i); if (!v) continue; enP += v; const k = papa ? i.id : bidonTam(i.id) + " L"; const x = porProd.get(k) || { l: papa ? (etiqueta(PROD[i.id]) || i.id) : `Bidón ${k}`, un: 0, v: 0 }; x.un += Number(i.cant) || 0; x.v += v; porProd.set(k, x); }
-    if (enP) { tot += enP; nPed++; const e = p.estado === "en_camino" || p.estado === "entregado" ? p.estado : "pendiente"; porEst[e] = (porEst[e] || 0) + enP; } }
+  const porProd = new Map(), porEst = {}, peds = []; let tot = 0, nPed = 0;
+  for (const p of vivos) { let enP = 0; const det = []; for (const i of items(p)) { const v = val(i); if (!v) continue; enP += v; det.push(`${fmtN(Number(i.cant) || 0)} × ${papa ? (etiqueta(PROD[i.id]) || i.id) : "Bidón " + bidonTam(i.id) + " L"}`); const k = papa ? i.id : bidonTam(i.id) + " L"; const x = porProd.get(k) || { l: papa ? (etiqueta(PROD[i.id]) || i.id) : `Bidón ${k}`, un: 0, v: 0 }; x.un += Number(i.cant) || 0; x.v += v; porProd.set(k, x); }
+    if (enP) { tot += enP; nPed++; const e = p.estado === "en_camino" || p.estado === "entregado" ? p.estado : "pendiente"; porEst[e] = (porEst[e] || 0) + enP; peds.push({ p, e, v: enP, det }); } }
   const filas = [...porProd.values()].sort((a, b) => b.v - a.v);
+  /* Los pedidos que suman a este total: por estado (pendientes, en camino, entregados) y de mayor a menor cantidad. */
+  const oE = { pendiente: 0, en_camino: 1, entregado: 2 }, eL = { pendiente: "🕒 Pendiente", en_camino: "🛵 En camino", entregado: "✅ Entregado" };
+  peds.sort((a, b) => oE[a.e] - oE[b.e] || b.v - a.v);
+  const pedsHTML = peds.length ? `<h4 class="pdc-h">Pedidos (${peds.length})</h4><ul class="pdc-p">${peds.map(({ p, e, v, det }) => `<li class="pdc-pe ${e}"><span class="pdc-pc"><b>${esc(p.clienteNombre || "Cliente")}</b><small>#${esc(codigo(p.id))}${p.comuna ? ` · 📍 ${esc(p.comuna)}` : ""}${p.repartidorNombre ? ` · 🛵 ${esc(p.repartidorNombre)}` : ""}</small><small>${esc(det.join(" · "))}</small><em>${eL[e]}${esPrio(p) ? " · ⚡ Prioridad" : ""}</em></span><b class="pdc-pv">${fmt(v)}</b></li>`).join("")}</ul>` : "";
   return `<div class="pdia-cant ${papa ? "pap" : "agu"}"><div class="pdc-tot"><span>${papa ? "🥔 Kilos del día" : "💧 Bidones del día"}</span><b>${fmt(tot)}</b><small>${fmtN(nPed)} ${nPed === 1 ? "pedido" : "pedidos"} · sin cancelados</small></div>
     ${tot ? `<div class="pdc-est">${est.map(([k, l]) => `<div><small>${l}</small><b>${fmt(porEst[k] || 0)}</b></div>`).join("")}</div>
-    <ul class="pdc-l">${filas.map(x => `<li><span>${esc(x.l)}${papa ? `<small>${fmtN(x.un)} un.</small>` : ""}</span><b>${fmt(x.v)}</b></li>`).join("")}</ul>` : `<p class="muted-s">No hay ${papa ? "papas" : "bidones"} en los pedidos de este día.</p>`}</div>`;
+    <ul class="pdc-l">${filas.map(x => `<li><span>${esc(x.l)}${papa ? `<small>${fmtN(x.un)} un.</small>` : ""}</span><b>${fmt(x.v)}</b></li>`).join("")}</ul>${pedsHTML}` : `<p class="muted-s">No hay ${papa ? "papas" : "bidones"} en los pedidos de este día.</p>`}</div>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pdia-ver]"); if (!b) return; const v = b.dataset.pdiaVer; PDIA.ver = PDIA.ver === v ? "" : v; renderPdia(); });
 /* Selector de fecha de «Pedidos del día» (por defecto, hoy). */
@@ -26200,6 +26204,8 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .usp-p{border:1px solid var(--border,#e2e8f0);border-left:5px solid var(--c);border-radius:12px;background:var(--surface,#fff)}.usp-p summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
 .usp-p summary::-webkit-details-marker{display:none}.usp-p summary small{grid-column:1/-1;opacity:.75}.usp-f{font-weight:700}.usp-e{font-size:.75rem;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.usp-d{padding:0 12px 10px;font-size:.9rem}.usp-d p{margin:4px 0}.usp-d ul{margin:6px 0 0;padding-left:18px}
 .pdia-co[aria-pressed="true"]{background:#0e7490;border-color:#0e7490;color:#fff}.pdia-co-nota{margin:-4px 0 10px}
+.pdc-h{margin:12px 0 6px;font-size:.92rem}.pdc-p{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pdc-pe{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.85);border-left:4px solid #f59e0b}.pdc-pe.en_camino{border-left-color:#0ea5e9}.pdc-pe.entregado{border-left-color:#16a34a}
+.pdc-pc{display:grid;gap:1px;min-width:0;flex:1}.pdc-pc small{color:#64748b;font-size:.76rem;overflow-wrap:anywhere}.pdc-pc em{font-style:normal;font-size:.74rem;font-weight:700;color:#334155}.pdc-pv{white-space:nowrap;font-size:1.05rem;font-variant-numeric:tabular-nums}
 .pdia-cbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 0 12px}.pdc-b{min-height:50px;font-weight:800;border-radius:14px;border:2px solid transparent;color:#fff}.pdc-b.pap{background:linear-gradient(135deg,#b45309,#d97706)}.pdc-b.agu{background:linear-gradient(135deg,#0369a1,#0ea5e9)}.pdc-b[aria-pressed="true"]{border-color:var(--ink,#0f172a);box-shadow:0 0 0 3px rgba(15,23,42,.12)}
 .pdia-cant{max-width:520px;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:2px solid #f59e0b;background:#fffbeb;color:#1f2937;box-sizing:border-box}.pdia-cant.agu{border-color:#38bdf8;background:#f0f9ff}
 .pdc-tot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.pdc-tot span{font-weight:800}.pdc-tot b{margin-left:auto;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}.pdc-tot small{flex-basis:100%;text-align:right;color:#64748b}
