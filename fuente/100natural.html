@@ -15008,6 +15008,8 @@ function nvPanelVentasHTML() {
 /* Administrador › Sistema › «Últimos botones»: los 20 botones agregados más recientemente a 100% Natural, del más nuevo al más antiguo.
    Al agregar un botón nuevo, se suma arriba de esta lista. l = sección de Administrador que se abre con «Abrir». */
 const ULT_BOTONES = [
+  { f: "2026-12-21", i: "💧", n: "Bidones del día", d: "Administrador › Pedidos del día", l: "pdia", x: "Bidones de agua del día por tamaño y por estado." },
+  { f: "2026-12-21", i: "🥔", n: "Kilos del día", d: "Administrador › Pedidos del día", l: "pdia", x: "Kilos de papas del día por producto y por estado." },
   { f: "2026-12-19", i: "🔏", n: "Sellar entrega / Sello del cliente", d: "Clientes › Mis pedidos y Repartidores › cada pedido en camino", x: "El cliente confirma con su clave secreta que recibió el pedido." },
   { f: "2026-12-19", i: "🧩", n: "Juego de bloques", d: "Repartidores", x: "Juego de bloques que caen, con papas y agua." },
   { f: "2026-12-19", i: "💰", n: "Ranking total del día", d: "Administrador › Estadísticas", l: "rktot", x: "Los 15 días que más vendieron en dinero." },
@@ -17724,7 +17726,21 @@ function regHTML() {
 }
 /* Administrador › Pedidos del día: solo los pedidos con entrega hoy, ordenados por estado y horario, con resumen arriba. */
 function pdiaSvg() { return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8.5 15.5l2 2 4-4"/></svg>`; }
-const PDIA = { f: "todos", d: "" };
+const PDIA = { f: "todos", d: "", ver: "" };
+/* «Kilos del día» (papas) y «Bidones del día» (agua): totales de los pedidos del día (sin cancelados), por producto y por estado. */
+function pdiaCantHTML(vivos, tipo) {
+  const papa = tipo === "kg", est = [["pendiente", "🕒 Pendientes"], ["en_camino", "🛵 En camino"], ["entregado", "✅ Entregados"]];
+  const val = i => papa ? ((PROD[i.id] || {}).fam === "papa" ? kgEntrega(i) : 0) : (bidonTam(i.id) ? Number(i.cant) || 0 : 0);
+  const fmt = v => papa ? `${fmtL(Math.round(v * 10) / 10)} kg` : `${fmtN(v)} ${v === 1 ? "bidón" : "bidones"}`;
+  const porProd = new Map(), porEst = {}; let tot = 0, nPed = 0;
+  for (const p of vivos) { let enP = 0; for (const i of items(p)) { const v = val(i); if (!v) continue; enP += v; const k = papa ? i.id : bidonTam(i.id) + " L"; const x = porProd.get(k) || { l: papa ? (etiqueta(PROD[i.id]) || i.id) : `Bidón ${k}`, un: 0, v: 0 }; x.un += Number(i.cant) || 0; x.v += v; porProd.set(k, x); }
+    if (enP) { tot += enP; nPed++; const e = p.estado === "en_camino" || p.estado === "entregado" ? p.estado : "pendiente"; porEst[e] = (porEst[e] || 0) + enP; } }
+  const filas = [...porProd.values()].sort((a, b) => b.v - a.v);
+  return `<div class="pdia-cant ${papa ? "pap" : "agu"}"><div class="pdc-tot"><span>${papa ? "🥔 Kilos del día" : "💧 Bidones del día"}</span><b>${fmt(tot)}</b><small>${fmtN(nPed)} ${nPed === 1 ? "pedido" : "pedidos"} · sin cancelados</small></div>
+    ${tot ? `<div class="pdc-est">${est.map(([k, l]) => `<div><small>${l}</small><b>${fmt(porEst[k] || 0)}</b></div>`).join("")}</div>
+    <ul class="pdc-l">${filas.map(x => `<li><span>${esc(x.l)}${papa ? `<small>${fmtN(x.un)} un.</small>` : ""}</span><b>${fmt(x.v)}</b></li>`).join("")}</ul>` : `<p class="muted-s">No hay ${papa ? "papas" : "bidones"} en los pedidos de este día.</p>`}</div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pdia-ver]"); if (!b) return; const v = b.dataset.pdiaVer; PDIA.ver = PDIA.ver === v ? "" : v; renderPdia(); });
 /* Selector de fecha de «Pedidos del día» (por defecto, hoy). */
 const pdiaMover = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pdia-dia]"); if (!b) return; const v = b.dataset.pdiaDia; PDIA.d = v === "hoy" ? "" : pdiaMover(PDIA.d || hoy(), Number(v)); if (PDIA.d === hoy()) PDIA.d = ""; renderPdia(); });
@@ -17747,6 +17763,8 @@ function renderPdia() {
       ${esHoy ? "" : `<button type="button" class="btn chico primario" data-pdia-dia="hoy">Hoy</button>`}
     </div>
     <button type="button" class="btn prwa-btn" data-act="prio-wa" data-f="${esc(h)}">⚡ Imagen de prioritarios para el repartidor <span aria-hidden="true">💬</span> <b>${fmtN(ps.filter(esPrio).length)}</b></button>
+    <div class="pdia-cbtn" role="group" aria-label="Totales del día"><button type="button" class="btn pdc-b pap" data-pdia-ver="kg" aria-pressed="${PDIA.ver === "kg"}">🥔 Kilos del día</button><button type="button" class="btn pdc-b agu" data-pdia-ver="bid" aria-pressed="${PDIA.ver === "bid"}">💧 Bidones del día</button></div>
+    ${PDIA.ver ? pdiaCantHTML(vivos, PDIA.ver) : ""}
     <div class="pdia-res"><div><b>${vivos.length}</b><small>pedidos</small></div><div><b>${clp(monto)}</b><small>total del día</small></div><div class="pdia-pap"><b>${clp(mPap)}</b><small>🥔 total papas</small></div><div class="pdia-agu"><b>${clp(mAgu)}</b><small>💧 total agua</small></div><div><b>${grupos[2][2].length}</b><small>entregados</small></div><div class="${sinRep ? "pdia-al" : ""}"><b>${sinRep}</b><small>sin repartidor</small></div></div>
     <div class="busq-cats pdia-f" role="group" aria-label="Filtrar por estado">${chip("todos", "Todos", ps.length)}${grupos.map(g => chip(g[0], g[1], g[2].length)).join("")}</div>
     ${ps.length ? vis.map(([k, l, xs]) => xs.length ? `<h3 class="busq-h">${l} (${xs.length})</h3><div class="lista">${xs.slice().sort(ord).map(p => `<div class="ult-w">${ultPagoAvisoHTML(p)}${pedAdmCardHTML(p, { rep: true, sinFac: true })}${pedCompBtnHTML(p)}</div>`).join("")}</div>` : (PDIA.f === k ? vacio("Nada aquí", (esHoy ? "No hay pedidos de hoy en este estado." : "No hay pedidos de este día en este estado.")) : "")).join("") : vacio(esHoy ? "Hoy no hay pedidos" : "No hay pedidos este día", esHoy ? "Los pedidos con entrega hoy aparecen aquí." : "Elige otra fecha o vuelve a Hoy.")}`;
@@ -26174,6 +26192,11 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .usp-box{max-width:560px;width:100%;max-height:86vh;display:flex;flex-direction:column}.usp-l{overflow:auto;display:grid;gap:8px;padding:2px}.usp-res{margin:4px 0 10px;font-weight:600}
 .usp-p{border:1px solid var(--border,#e2e8f0);border-left:5px solid var(--c);border-radius:12px;background:var(--surface,#fff)}.usp-p summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 12px}
 .usp-p summary::-webkit-details-marker{display:none}.usp-p summary small{grid-column:1/-1;opacity:.75}.usp-f{font-weight:700}.usp-e{font-size:.75rem;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:2px 8px}.usp-d{padding:0 12px 10px;font-size:.9rem}.usp-d p{margin:4px 0}.usp-d ul{margin:6px 0 0;padding-left:18px}
+.pdia-cbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 0 12px}.pdc-b{min-height:50px;font-weight:800;border-radius:14px;border:2px solid transparent;color:#fff}.pdc-b.pap{background:linear-gradient(135deg,#b45309,#d97706)}.pdc-b.agu{background:linear-gradient(135deg,#0369a1,#0ea5e9)}.pdc-b[aria-pressed="true"]{border-color:var(--ink,#0f172a);box-shadow:0 0 0 3px rgba(15,23,42,.12)}
+.pdia-cant{max-width:520px;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:2px solid #f59e0b;background:#fffbeb;color:#1f2937;box-sizing:border-box}.pdia-cant.agu{border-color:#38bdf8;background:#f0f9ff}
+.pdc-tot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.pdc-tot span{font-weight:800}.pdc-tot b{margin-left:auto;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}.pdc-tot small{flex-basis:100%;text-align:right;color:#64748b}
+.pdc-est{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.pdc-est div{background:rgba(255,255,255,.75);border-radius:10px;padding:6px 8px;display:grid}.pdc-est small{font-size:.72rem;color:#64748b}.pdc-est b{font-variant-numeric:tabular-nums}
+.pdc-l{list-style:none;margin:0;padding:0;display:grid;gap:4px}.pdc-l li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed rgba(100,116,139,.35)}.pdc-l small{display:block;color:#64748b;font-size:.75rem}.pdc-l b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .prwa-btn{width:100%;max-width:520px;min-height:52px;margin:0 0 12px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}.prwa-btn b{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 9px}
 .prwa-box{max-width:560px;width:100%;max-height:88vh;overflow:auto}.prwa-l{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.prwa-l label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#e2e8f0);border-left:5px solid #f59e0b;border-radius:12px;cursor:pointer}
 .prwa-l input{width:20px;height:20px;margin-top:2px;flex:none}.prwa-l span{display:grid;gap:2px}.prwa-l small{opacity:.75}.prwa-ver pre{white-space:pre-wrap;font:inherit;font-size:.85rem;background:var(--surface-2,#f1f5f9);border-radius:10px;padding:10px;max-height:240px;overflow:auto}
