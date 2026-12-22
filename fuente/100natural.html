@@ -6351,15 +6351,18 @@ function pedImgEncabezado(x, W, PAD, F, H, etiq) {
   x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.roundRect(W - PAD - ew, 34, ew, 46, 23); x.fill();
   x.fillStyle = "#fff"; x.fillText(et, W - PAD - ew + 22, 65);
 }
-function pedImgCanvas(p) {
+/* ¿El cliente tiene marcada «Cobrar precio neto (sin IVA)» en Precios especiales (o la venta es sin boleta)? Sin mirar si es Particular. */
+const pedNetoFinal = p => pedSinIva(Object.assign({}, p, { clienteTipo: "Local comercial" }));
+function pedImgCanvas(p, sinIvaCli) {
   const W = 1080, PAD = 64, c = document.createElement("canvas"), x = c.getContext("2d"), F = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   const wrap = (t, font, max) => { x.font = font; const out = []; for (const par of String(t).split("\n")) { let l = ""; for (const w of par.split(" ")) { const tt = l ? l + " " + w : w; if (x.measureText(tt).width > max && l) { out.push(l); l = w; } else l = tt; } out.push(l); } return out; };
   const n0 = v => Math.round(Number(v) || 0), neto = v => Math.round((Number(v) || 0) / (1 + IVA)), dec = v => String(Math.round(v * 10) / 10).replace(".", ",");
-  const conFac = !!p.conIva, est = ESTADO[p.estado] || p.estado || "Pendiente";
-  /* Cliente particular (sin factura): solo valores finales, sin valores netos. */
-  const part = !conFac && tipoCli(p) !== "Local comercial";
+  /* Precio neto (sin IVA): el precio cobrado ya es el final, así que no se desglosa neto + IVA. */
+  const netoFin = !!sinIvaCli || pedNetoFinal(p), conFac = !!p.conIva && !netoFin, est = ESTADO[p.estado] || p.estado || "Pendiente";
+  /* Cliente particular (sin factura) o con precio neto: solo valores finales, sin valores netos. */
+  const part = netoFin || (!conFac && tipoCli(p) !== "Local comercial");
   const datos = [["👤", `${p.clienteNombre || "Cliente"}${tipoCli(p) ? " · " + tipoCli(p) : ""}`], p.telefono ? ["📞", p.telefono] : null, ["📅", `${cap(fmtFecha(p.fechaEntrega))}${p.horario ? " · " + p.horario : ""}`], p.direccion ? ["📍", `${p.direccion}${p.depto ? ", " + p.depto : ""}${p.comuna ? ", " + nomComuna(p.comuna) : ""}`] : null,
-    p.repartidorNombre ? ["🛵", `Repartidor: ${p.repartidorNombre}`] : null, ["🧾", `${conFac ? "Con factura (IVA desglosado)" : "Boleta (IVA incluido)"}${p.pago ? " · Pago: " + p.pago : ""}${pagado(p) ? " · ✅ Pagado" : ""}`], p.nota ? ["📝", p.nota] : null].filter(Boolean);
+    p.repartidorNombre ? ["🛵", `Repartidor: ${p.repartidorNombre}`] : null, ["🧾", `${netoFin ? "Precio final" : conFac ? "Con factura (IVA desglosado)" : "Boleta (IVA incluido)"}${p.pago ? " · Pago: " + p.pago : ""}${pagado(p) ? " · ✅ Pagado" : ""}`], p.nota ? ["📝", p.nota] : null].filter(Boolean);
   /* Productos: precio unitario, total de la línea y el precio neto por kilo (papas) o por bidón / unidad (agua). */
   let kgT = 0, ltT = 0, sub = 0;
   const its = items(p).map(i => { const pr = PROD[i.id], q = Number(i.cant) || 0, pu = Number(i.precio) || 0, lin = pu * q, n = itRen(i).nombre || (pr ? etiqueta(pr) : i.id), det = pr ? detalle(pr) : "";
@@ -6411,7 +6414,12 @@ function pedImgCanvas(p) {
 }
 async function pedCompartir(id) {
   const p = (S.pedidos || []).find(x => x.id === id); if (!p) return;
-  let blob = null; try { blob = await new Promise(r => pedImgCanvas(p).toBlob(r, "image/png")); } catch (e) { console.warn("pedido imagen", e); }
+  /* Si la ficha del cliente no está cargada, se consulta si paga precio neto (sin IVA). */
+  let sinIvaCli = false;
+  if (p.clienteId && S.db && !((S.ses.cliente || {}).id === p.clienteId || (AD.clientes || []).some(x => x.id === p.clienteId) || (US.data.clientes || []).some(x => x.id === p.clienteId))) {
+    try { const cs = await Promise.race([S.db.doc("clientes/" + p.clienteId).get(), new Promise(r => setTimeout(r, 2500))]); sinIvaCli = !!(cs && cs.exists && cs.data().sinIva); } catch (_) {}
+  }
+  let blob = null; try { blob = await new Promise(r => pedImgCanvas(p, sinIvaCli).toBlob(r, "image/png")); } catch (e) { console.warn("pedido imagen", e); }
   if (!blob) { compartirHoja("Compartir pedido", `Pedido ${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, { titulo: `Pedido ${codigo(p.id)}`, texto: pedCompTexto(p) }); return; }
   const nombre = `pedido-${codigo(p.id)}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Pedido ${codigo(p.id)}` }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
