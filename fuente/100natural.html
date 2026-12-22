@@ -6418,11 +6418,14 @@ function pedImgCanvas(p, sinIvaCli) {
     return y + 100;
   };
   c.width = W; c.height = 2400; const h = pinta(false); c.height = h; pinta(true);
-  x.fillStyle = "#94a3b8"; x.font = `500 26px ${F}`; x.textAlign = "center"; x.fillText(`Compartido desde 100% Natural · ${new Date().toLocaleDateString("es-CL")}`, W / 2, h - 30); x.textAlign = "left";
+  x.fillStyle = "#94a3b8"; x.font = `500 26px ${F}`; x.textAlign = "center"; x.fillText(`Compartido desde 100% Natural · ${new Date().toLocaleString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}`, W / 2, h - 30); x.textAlign = "left";
   return c;
 }
 async function pedCompartir(id) {
-  const p = (S.pedidos || []).find(x => x.id === id); if (!p) return;
+  let p = (S.pedidos || []).find(x => x.id === id); if (!p) return;
+  if (S.edPed === id && S.edF) { toast("Primero guarda los cambios del pedido y luego compártelo."); return; }
+  /* Siempre la última versión guardada: se lee el pedido de la base al compartir (si no hay conexión, se usa el que está en pantalla). */
+  if (S.db) { try { const d = await Promise.race([S.db.doc("pedidos/" + id).get(), new Promise(r => setTimeout(r, 3000))]); if (d && d.exists) { const v = p; p = Object.assign({}, d.data() || {}, { id }); if (!p.pago) p.pago = v.pago; nomPed(p); } } catch (_) {} }
   /* Si la ficha del cliente no está cargada, se consulta si paga precio neto (sin IVA). */
   let sinIvaCli = false;
   if (p.clienteId && S.db && !((S.ses.cliente || {}).id === p.clienteId || (AD.clientes || []).some(x => x.id === p.clienteId) || (US.data.clientes || []).some(x => x.id === p.clienteId))) {
@@ -6430,7 +6433,8 @@ async function pedCompartir(id) {
   }
   let blob = null; try { blob = await new Promise(r => pedImgCanvas(p, sinIvaCli).toBlob(r, "image/png")); } catch (e) { console.warn("pedido imagen", e); }
   if (!blob) { compartirHoja("Compartir pedido", `Pedido ${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, { titulo: `Pedido ${codigo(p.id)}`, texto: pedCompTexto(p) }); return; }
-  const nombre = `pedido-${codigo(p.id)}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
+  /* Nombre distinto cada vez: con el mismo nombre, el teléfono o WhatsApp pueden mostrar la imagen anterior que tenían guardada. */
+  const nombre = `pedido-${codigo(p.id)}-${Date.now().toString(36)}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Pedido ${codigo(p.id)}` }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   /* Sin «compartir archivos» (computador): se muestra la imagen para descargarla o copiarla. */
   const url = URL.createObjectURL(blob); let h = document.getElementById("ped-img-hoja");
@@ -17877,7 +17881,7 @@ function prwaCanvas() {
 async function prwaEnviarImg(soloDescargar) {
   let blob = null; try { blob = await new Promise(r => prwaCanvas().toBlob(r, "image/png")); } catch (_) {}
   if (!blob) { toast("No se pudo crear la imagen."); return; }
-  const nombre = `prioritarios-${PRWA.f}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
+  const nombre = `prioritarios-${PRWA.f}-${Date.now().toString(36)}.png`, file = typeof File === "function" ? new File([blob], nombre, { type: "image/png" }) : null;
   if (!soloDescargar && file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Pedidos prioritarios" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   if (!soloDescargar) toast("Imagen descargada: adjúntala en WhatsApp para enviarla al repartidor.");
