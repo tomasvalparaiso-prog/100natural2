@@ -19368,16 +19368,19 @@ async function edGuardar(id, btn) {
       if (!f.rep) { Object.assign(repUpd, { repartidorId: "", repartidorNombre: "" }); if (d.estado === "en_camino") Object.assign(repUpd, { estado: "pendiente", tomado: 0 }); }
       else { const nom = (edRepOpts(f).find(([rid]) => rid === f.rep) || [, f.rep])[1]; Object.assign(repUpd, { repartidorId: f.rep, repartidorNombre: nom }); if (d.estado === "pendiente") Object.assign(repUpd, { estado: "en_camino", tomado: Date.now() }); }
     }
+    /* Si un pedido «En camino» se cambia para otro día (de mañana en adelante), deja de estar en camino: vuelve a «Por tomar» para la fecha nueva. */
+    const suelta = d.estado === "en_camino" && f.fecha > hoy() && f.fecha !== d.fechaEntrega && (f.rep || "") === (d.repartidorId || "");
+    if (suelta) Object.assign(repUpd, { estado: "pendiente", repartidorId: "", repartidorNombre: "", tomado: 0, rutaId: "", rutaOrden: 0, entregaAuto: 0, entregaAutoDist: 0 });
     const nuevoEd = { ...repUpd, items: its, fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim() };
     /* Venta sin boleta / factura: se puede marcar o quitar al editar. */
     const sbUpd = f.sinBoleta ? { sinBoleta: true, conIva: false, iva: 0, ivaIncl: false } : d.sinBoleta ? Object.assign({ sinBoleta: false }, ivaAplicaCli({ tipo: d.clienteTipo || "", sinIva }) ? { conIva: true, iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}) : {};
     if (!!f.sinBoleta !== !!d.sinBoleta) nuevoEd.sinBoleta = !!f.sinBoleta;
     const historial = histCon(d, nuevoEd, ((S.ses.admin || {}).nombre || "Administrador") + " (administrador)");
     await conReintento(() => ref.update({ ...repUpd, ...cupUpd, historial, items: its, bidones: bid, total, ...(d.conIva ? { iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim(), editado: Date.now(), editadoPor: (S.ses.admin || {}).nombre || "Administrador", ...sbUpd }));
-    try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, nuevoEd, { id }), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
+    try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, nuevoEd, { id }, suelta ? { repartidorId: d.repartidorId } : {}), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
     const p = S.pedidos.find(x => x.id === id); if (p) Object.assign(p, repUpd, cupUpd, sbUpd, { historial, editado: Date.now(), items: its, bidones: bid, total, fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim() });
     S.edPed = ""; S.edF = null; refrescarEd();
-    toast(`Pedido #${codigo(id)} actualizado.`);
+    toast(suelta ? `Pedido #${codigo(id)} actualizado: ya no está en camino, quedó por tomar para el ${fmtFecha(f.fecha, true)}.` : `Pedido #${codigo(id)} actualizado.`);
   } catch (e) { msg(msgError(e)); }
   finally { if (btn.isConnected) ocupar(btn, false); }
 }
