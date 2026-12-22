@@ -18169,7 +18169,7 @@ function refrescarAdmin() {
   if (S.portal === "admin" && S.ses.admin && AD.local === "reg") return;
   if (S.portal === "admin" && S.ses.admin && AD.local === "inv") { renderInvAd(); return; }
   if (S.portal === "admin" && S.ses.admin && AD.local === "ult") { renderUlt(); return; }
-  if (S.portal === "admin" && S.ses.admin && AD.local === "pdia") { renderPdia(); return; }
+  if (S.portal === "admin" && S.ses.admin && AD.local === "pdia") { pdiaRefrescar(); return; }
   if (S.portal === "admin" && S.ses.admin && (AD.local === "ins" || AD.local === "osm")) return;
   if (S.portal === "admin" && S.ses.admin && (AD.local === "cuentas" || AD.local === "piezas" || AD.local === "posc")) return;
   if (S.portal === "admin" && S.ses.admin && AD.local === "precios") return;
@@ -18775,7 +18775,15 @@ function repLeer(id) {
   for (const n of ["fecha", "pago", "hDesde", "hHasta", "nota"]) { const i = fm.elements[n]; if (i) f[n] = i.value; }
   fm.querySelectorAll(".rep-in").forEach(i => { f.items[i.dataset.p] = Math.max(0, Math.min(999, Math.floor(Number(i.value) || 0))); });
 }
-function repRefrescar() { if ($("#agp-ficha")) { renderAdminPanel(); return; } if (!$("#ult-panel") && $("#bus-res")) { const y = window.scrollY; if (S.repPed && S.repF) repLeer(S.repPed); renderBus(); window.scrollTo(0, y); return; } const el = $("#ult-panel"); if (!el) return; const y = window.scrollY; if (S.repPed && S.repF) repLeer(S.repPed); el.innerHTML = ultHTML(); window.scrollTo(0, y); }
+/* Pedidos del día: vuelve a dibujar las tarjetas después de tocar un botón (forma de pago, pagado, editar, repetir…), sin perder lo escrito ni el lugar.
+   siempre = false: no redibuja mientras se escribe dentro de un pedido. */
+function pdiaRefrescar(siempre) {
+  const el = $("#pdia-panel"); if (!el) return false;
+  const ae = document.activeElement; if (!siempre && ae && el.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return true;
+  const y = window.scrollY; if (S.edPed && S.edF) edLeer(S.edPed); if (S.repPed && S.repF) repLeer(S.repPed);
+  renderPdia(); window.scrollTo(0, y); return true;
+}
+function repRefrescar() { if ($("#agp-ficha")) { renderAdminPanel(); return; } if (pdiaRefrescar(true)) return; if (!$("#ult-panel") && $("#bus-res")) { const y = window.scrollY; if (S.repPed && S.repF) repLeer(S.repPed); renderBus(); window.scrollTo(0, y); return; } const el = $("#ult-panel"); if (!el) return; const y = window.scrollY; if (S.repPed && S.repF) repLeer(S.repPed); el.innerHTML = ultHTML(); window.scrollTo(0, y); }
 async function repGuardar(id, btn) {
   repLeer(id);
   const f = S.repF, err = document.getElementById("rep-err-" + id), msg = t => { if (err) err.textContent = t; else { toast(t); S.repPed = ""; S.repF = null; } };
@@ -19355,7 +19363,7 @@ function refrescarDelPed() {
   if (AD.local === "rep") { renderListas(); return; }
   if (AD.local === "red") { if (S.edPed && S.edF) edLeer(S.edPed); renderRed(); return; }
   if (S.edPed && S.edF) edLeer(S.edPed);
-  if (AD.local === "ped") renderTP(); else if (AD.local === "bus") renderBus(); else if (AD.local === "ult") renderUlt(); else if ($("#admin-panel")) renderAdminPanel();
+  if (AD.local === "ped") renderTP(); else if (AD.local === "bus") renderBus(); else if (AD.local === "ult") renderUlt(); else if (AD.local === "pdia") pdiaRefrescar(true); else if ($("#admin-panel")) renderAdminPanel();
 }
 S.facCache = {}; S.facVer = ""; S.facSub = ""; S.facDel = "";
 /* ---------- Emitir factura en el SII (sistema gratuito): datos del pedido listos para copiar ---------- */
@@ -19705,7 +19713,7 @@ function telWaHTML(tel) {
 function vacio(t, p) { return `<div class="vacio-box"><b>${t}</b><p>${p}</p></div>`; }
 function renderListas() {
   if (S.edPed && S.edF) edLeer(S.edPed);
-  renderTPG(); renderBus(); renderPloc(); renderVloc(); renderEfeAd();
+  renderTPG(); renderBus(); renderPloc(); renderVloc(); renderEfeAd(); pdiaRefrescar();
   try { renderNuevos(); } catch (_) {} try { geoPill(); } catch (_) {}
   const lm = $("#lista-mis");
   if (esCliP() && S.ses.cliente) setTimeout(revisarMsgRep, 0);
