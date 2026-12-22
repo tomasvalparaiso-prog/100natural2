@@ -21856,6 +21856,14 @@ function grpPagHTML() {
 /* Clientes: el sistema detecta si el cliente puede pedir junto a otros (grupo abierto en su edificio, su calle o a ≤ 1 km,
    o vecinos clientes en su mismo edificio sin grupo) y le avisa en su perfil y en Notificaciones, con un botón a Pedidos grupales. */
 const GRPV = { n: 0, en: 0, id: "", geo: "" };
+/* ¿La dirección es de un depto (edificio) o de una casa? Depto, torre, block, oficina o solo un número («1002», «F303») = edificio;
+   vacío, «Casa 3», «Cabaña 2», «Local 1» u otra referencia = casa. También mira el depto escrito dentro de la dirección. */
+const grpEsDepto = c => {
+  const dep = rNorm(c && c.depto).trim(), dir = rNorm(c && c.direccion), re = /\b(depto|dpto|dto|dep|departamento|torre|block|edificio|oficina|of|piso)\b/;
+  if (re.test(dep)) return true;
+  if (dep) return /^[a-z]?\s*-?\s*\d+\s*-?\s*[a-z]?$/.test(dep);
+  return /\b(depto|dpto|dto|departamento)\b/.test(dir);
+};
 async function grpVecinos() {
   const c = S.ses.cliente; if (!c || !grpPuede() || !(window.__pya && window.__pya.cliente)) return;
   if (GRPV.id === c.id && Date.now() - GRPV.en < 10 * 60e3) return;
@@ -21869,11 +21877,13 @@ function grpOport() {
   const abiertos = GRP.lista.filter(g => grpAbierto(g) && !grpSoyMiembro(g));
   if (GRPV.geo !== c.id) { GRPV.geo = c.id; grpGeoPedir([[c.direccion, c.comuna], ...abiertos.filter(g => g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); }
   const orden = { edif: 0, calle: 1, cerca: 2 }, cand = abiertos.map(g => ({ g, r: grpRel(g, c) })).filter(x => x.r.k in orden).sort((a, b) => orden[a.r.k] - orden[b.r.k] || (a.r.km || 0) - (b.r.km || 0));
-  for (const x of cand) { const k = "g:" + x.g.id; if (!no[k]) return { k, g: x.g, r: x.r, t: x.r.k === "edif" ? `Vecinos que viven en tu mismo edificio arman un pedido grupal: «${x.g.nombre || "Grupo"}»` : `Vecinos que viven cerca tuyo arman un pedido grupal: «${x.g.nombre || "Grupo"}»${x.r.km != null ? ` (a ${grpDistTxt(x.r.km)})` : ""}`,
+  for (const x of cand) { const k = "g:" + x.g.id; if (!no[k]) return { k, g: x.g, r: x.r, t: x.r.k === "edif" && grpEsDepto(c) ? `Vecinos que viven en tu mismo edificio arman un pedido grupal: «${x.g.nombre || "Grupo"}»` : `Vecinos que viven cerca tuyo arman un pedido grupal: «${x.g.nombre || "Grupo"}»${x.r.km != null ? ` (a ${grpDistTxt(x.r.km)})` : ""}`,
     s: `Entrega el ${fmtFecha(x.g.fecha, true)}. Únete y paga menos: mientras más vecinos pidan, más descuento para todos.` }; }
   const tieneEdif = GRP.lista.some(g => (g.estado === "abierto" || g.estado === "pendiente") && g.tipo !== "calle" && g.tipo !== "cerca" && grpMismaCom(g.comuna, c.comuna) && grpEdif(g.direccion) === grpEdif(c.direccion));
   const k = "v:" + grpEdif(c.direccion);
-  if (GRPV.n > 0 && !tieneEdif && !no[k]) return { k, t: `${GRPV.n === 1 ? "Un vecino vive" : `${GRPV.n} vecinos viven`} en tu mismo edificio`, s: "Organícense en un pedido grupal: reciben todo el mismo día y, mientras más vecinos pidan, más descuento para todos." };
+  /* Con depto: «viven en tu mismo edificio». Casa: «viven cerca tuyo». El conteo es de la dirección de la cuenta: si el perfil en uso tiene otra, no se muestra. */
+  const enEdif = grpEsDepto(c), nV = grpEdif(c.direccion) === grpEdif((S.ses.cliente || {}).direccion) ? GRPV.n : 0;
+  if (nV > 0 && !tieneEdif && !no[k]) return { k, t: `${nV} ${nV === 1 ? "usuario vive" : "usuarios viven"} ${enEdif ? "en tu mismo edificio" : "cerca tuyo"}`, s: "Organícense en un pedido grupal: reciben todo el mismo día y, mientras más vecinos pidan, más descuento para todos." };
   return null;
 }
 function grpOportHTML() {
@@ -21884,7 +21894,7 @@ function grpOportHTML() {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-act="grp-oport-ir"],[data-act="grp-oport-no"]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   if (b.dataset.act === "grp-oport-no") { let no = {}; try { no = JSON.parse(localStorage.getItem(GRPO_LS) || "{}") || {}; } catch (_) {} no[b.dataset.k] = Date.now(); try { localStorage.setItem(GRPO_LS, JSON.stringify(no)); } catch (_) {} try { renderPerfilCli(); } catch (_) {} return; }
-  const id = b.dataset.id; try { adtCerrar(); } catch (_) {} abrirGrupos(id || undefined); if (!id) setTimeout(() => { GRP.prop = true; GRP.ptipo = "edificio"; grpPintar(); setTimeout(() => { const f = document.querySelector(".grp-prop"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }, 150);
+  const id = b.dataset.id; try { adtCerrar(); } catch (_) {} abrirGrupos(id || undefined); if (!id) setTimeout(() => { GRP.prop = true; GRP.ptipo = grpEsDepto(cliEf()) ? "edificio" : "cerca"; grpPintar(); setTimeout(() => { const f = document.querySelector(".grp-prop"); if (f) f.scrollIntoView({ block: "start", behavior: "smooth" }); }, 50); }, 150);
 }, true);
 setInterval(() => { if (S.portal === "cliente" && S.ses.cliente && S.db) { const el0 = document.getElementById("perf-grp-oport"); if (!grpPuede()) { if (el0 && el0.innerHTML) el0.innerHTML = ""; return; } subGrupos(); grpVecinos(); const el = el0; if (el) { const h = grpOportHTML(); if (el.innerHTML !== h) el.innerHTML = h; } } }, 5000);
 function abrirGrupos(ver) { if (!S.ses.cliente || !grpPuede()) return; subGrupos(); grpConteo(true); { const c = S.ses.cliente; grpGeoPedir([[c.direccion, c.comuna], ...GRP.lista.filter(g => grpAbierto(g) && g.tipo !== "calle" && g.lat == null).map(g => [g.direccion, g.comuna])]); } if (ver) GRP.ver = ver; paginaFid("grp-modal", grpPagHTML()); if (ver) setTimeout(() => { const e = document.getElementById("grp-" + ver); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); }, 200); }
