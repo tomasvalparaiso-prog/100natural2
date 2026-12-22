@@ -21855,7 +21855,7 @@ function grpPagHTML() {
 }
 /* Clientes: el sistema detecta si el cliente puede pedir junto a otros (grupo abierto en su edificio, su calle o a ≤ 1 km,
    o vecinos clientes en su mismo edificio sin grupo) y le avisa en su perfil y en Notificaciones, con un botón a Pedidos grupales. */
-const GRPV = { n: 0, en: 0, id: "", geo: "" };
+const GRPV = { n: 0, cerca: 0, en: 0, id: "", geo: "" };
 /* ¿La dirección es de un depto (edificio) o de una casa? Depto, torre, block, oficina o solo un número («1002», «F303») = edificio;
    vacío, «Casa 3», «Cabaña 2», «Local 1» u otra referencia = casa. También mira el depto escrito dentro de la dirección. */
 const grpEsDepto = c => {
@@ -21866,9 +21866,11 @@ const grpEsDepto = c => {
 };
 async function grpVecinos() {
   const c = S.ses.cliente; if (!c || !grpPuede() || !(window.__pya && window.__pya.cliente)) return;
-  if (GRPV.id === c.id && Date.now() - GRPV.en < 10 * 60e3) return;
-  GRPV.id = c.id; GRPV.en = Date.now();
-  try { const x = await window.__pya.cliente.rpc("grupos_vecinos", { p_cliente: c.id }); if (!x.error && x.data) GRPV.n = Number(x.data.edif) || 0; } catch (_) {}
+  const pf = perfilAct(), key = c.id + "|" + (pf ? pf.id : "") + "|" + ((cliEf() || c).direccion || "");
+  if (GRPV.id === key && Date.now() - GRPV.en < 10 * 60e3) return;
+  if (GRPV.id !== key) GRPV.n = GRPV.cerca = 0;
+  GRPV.id = key; GRPV.en = Date.now();
+  try { const x = await window.__pya.cliente.rpc("grupos_vecinos", { p_cliente: c.id, p_perfil: pf ? pf.id : null }); if (!x.error && x.data && GRPV.id === key) { GRPV.n = Number(x.data.edif) || 0; GRPV.cerca = Number(x.data.cerca) || 0; } } catch (_) {}
 }
 const GRPO_LS = "pya.grpOportNo";
 function grpOport() {
@@ -21881,8 +21883,8 @@ function grpOport() {
     s: `Entrega el ${fmtFecha(x.g.fecha, true)}. Únete y paga menos: mientras más vecinos pidan, más descuento para todos.` }; }
   const tieneEdif = GRP.lista.some(g => (g.estado === "abierto" || g.estado === "pendiente") && g.tipo !== "calle" && g.tipo !== "cerca" && grpMismaCom(g.comuna, c.comuna) && grpEdif(g.direccion) === grpEdif(c.direccion));
   const k = "v:" + grpEdif(c.direccion);
-  /* Con depto: «viven en tu mismo edificio». Casa: «viven cerca tuyo». El conteo es de la dirección de la cuenta: si el perfil en uso tiene otra, no se muestra. */
-  const enEdif = grpEsDepto(c), nV = grpEdif(c.direccion) === grpEdif((S.ses.cliente || {}).direccion) ? GRPV.n : 0;
+  /* Con depto: «viven en tu mismo edificio». Casa: «viven cerca tuyo» (misma calle, a unas 3 cuadras). El conteo es de la dirección del perfil en uso. */
+  const enEdif = grpEsDepto(c), nV = enEdif ? GRPV.n : GRPV.cerca;
   if (nV > 0 && !tieneEdif && !no[k]) return { k, t: `${nV} ${nV === 1 ? "usuario vive" : "usuarios viven"} ${enEdif ? "en tu mismo edificio" : "cerca tuyo"}`, s: "Organícense en un pedido grupal: reciben todo el mismo día y, mientras más vecinos pidan, más descuento para todos." };
   return null;
 }
