@@ -1201,7 +1201,7 @@ body[data-portal="admin"] .pagx-dots.pagx-dots.pagx-dots.cli-dots{position:stick
 .comp-btn em{font-style:normal;font-weight:400;color:var(--muted)}
 .comp-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .comp-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
-.ult-comp .ped-comp{width:100%;margin:0;min-height:46px;grid-column:1/-1}.ult-w{display:grid;gap:0}.ult-w>.ult-pago-av{border-radius:16px 16px 0 0;margin-bottom:-2px;position:relative;z-index:1}
+.btn.comp-cli.comp-cli.comp-cli{background:#15803d;color:#fff;font-weight:800;border-color:#15803d}.comp-cli:disabled{opacity:.6}.ult-comp .comp-cli{width:100%;margin:0;min-height:46px;grid-column:1/-1}.ult-comp .ped-comp{width:100%;margin:0;min-height:46px;grid-column:1/-1}.ult-w{display:grid;gap:0}.ult-w>.ult-pago-av{border-radius:16px 16px 0 0;margin-bottom:-2px;position:relative;z-index:1}
 .ult-pago-av{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f}.ult-pago-av.ok{background:#dcfce7;border-color:#22c55e;color:#14532d}.ult-pago-av.comp-mal{background:#fee2e2;border-color:#ef4444;color:#7f1d1d}.ult-pago-av .upa-v{display:block;font-style:normal;font-weight:700;font-size:.85rem;margin-top:3px}
 .ult-pago-av .upa-i{font-size:1.3rem;line-height:1.2}.ult-pago-av b{display:block}.ult-pago-av small{display:block;opacity:.9;margin-top:2px}.ult-pago-av .comp-ver{color:inherit}.ult-pago-av .comp-img{max-width:220px;margin-top:6px;border-radius:10px}
 .ures-pago{margin:0 0 4px;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#78350f;font-size:.78rem;font-weight:700;width:max-content;max-width:100%}.ures-pago.ok{background:#dcfce7;color:#14532d}
@@ -6330,6 +6330,37 @@ function pedCompTexto(p) {
     `📅 ${cap(fmtFecha(p.fechaEntrega))}${p.horario ? ` · ${p.horario}` : ""}`, p.direccion ? `📍 ${p.direccion}${p.depto ? `, ${p.depto}` : ""}${p.comuna ? `, ${p.comuna}` : ""}` : "",
     "", its, "", tot ? `💲 Total: ${clp(tot)}${p.pago ? ` · ${p.pago}` : ""}` : "", `Estado: ${ESTADO[p.estado] || p.estado || "Pendiente"}`].join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+/* «Enviar comprobante al cliente»: abre WhatsApp en el chat del teléfono que tiene el cliente en su perfil, con el comprobante ya escrito (solo falta apretar enviar). */
+const compCliBtnHTML = (p, cl) => p && p.clienteId ? `<button type="button" class="btn ${cl || "chico"} comp-cli" data-act="comp-cli" data-id="${esc(p.id)}">💬 Enviar comprobante al cliente</button>` : "";
+function compCliTexto(p, cli) {
+  const neto = !!(cli && cli.sinIva) || pedNetoFinal(p), local = !neto && (!!p.conIva || tipoCli(p) === "Local comercial"), tot = totalPed(p, 0), iva = local ? ivaIncDe(tot) : 0;
+  const its = items(p).map(i => { const pr = PROD[i.id], it = itRen(i), lin = (Number(i.precio) || 0) * (Number(i.cant) || 0); return `• ${fmtN(i.cant)} × ${it.nombre || (pr ? etiqueta(pr) : i.id)}${it.detalle ? ` (${it.detalle})` : ""}${lin ? `: ${clp(lin)}` : ""}`; });
+  const cb = cargoBid(p), quita = [["Descuento cupón", p.descuento], ["Descuento primera compra", p.descuentoPrimera], ["Descuento puntos", p.descuentoPuntos], ["Crédito usado", p.creditoUsado]].filter(x => Number(x[1]) > 0).map(x => `${x[0]}: -${clp(x[1])}`);
+  const suma = [["Despacho", p.despacho], ["Recargo por distancia", p.recargoDist], ["Propina", p.propina]].filter(x => Number(x[1]) > 0).map(x => `${x[0]}: ${clp(x[1])}`);
+  return ["🧾 *Comprobante de pedido*", "*100% Natural*", "", `Hola ${String(p.clienteNombre || "").trim()}, recibimos tu pedido.`, "",
+    `*Pedido #${codigo(p.id)}*${p.numCliente ? ` (N° ${p.numCliente})` : ""}`, `📅 Entrega: ${cap(fmtFecha(p.fechaEntrega))}${p.horario ? `, ${p.horario}` : ""}`,
+    p.direccion ? `📍 ${p.direccion}${p.depto ? `, ${p.depto}` : ""}${p.comuna ? `, ${p.comuna}` : ""}` : "", "", "*Productos*", ...its,
+    cb > 0 ? `• Bidones vendidos: ${clp(cb)}` : cb < 0 ? `• Bidones devueltos: -${clp(-cb)}` : "", ...suma, ...quita, "",
+    iva ? `Neto: ${clp(tot - iva)}\nIVA (19%): ${clp(iva)}` : "", `*Total: ${clp(tot)}*`, p.pago ? `Forma de pago: ${p.pago}` : "", p.nota ? `\n📝 ${p.nota}` : "", "", "¡Gracias por tu compra!"
+  ].join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function compCliEnviar(id, b) {
+  let p = (S.pedidos || []).find(x => x.id === id); if (!p || !p.clienteId || b.disabled) return;
+  if (S.edPed === id && S.edF) { toast("Primero guarda los cambios del pedido y luego envía el comprobante."); return; }
+  const leer = r => S.db ? Promise.race([S.db.doc(r).get(), new Promise(k => setTimeout(k, 3000))]).then(d => d && d.exists ? d.data() || null : null).catch(() => null) : Promise.resolve(null);
+  b.disabled = true;
+  try {
+    const [pd, cd] = await Promise.all([leer("pedidos/" + id), leer("clientes/" + p.clienteId)]);
+    if (pd) { const v = p; p = Object.assign({}, pd, { id }); if (!p.pago) p.pago = v.pago; nomPed(p); }
+    const cli = cd || (AD.clientes || []).find(x => x.id === p.clienteId) || (US.data.clientes || []).find(x => x.id === p.clienteId);
+    if (!cli) { toast("No se pudo leer el perfil del cliente. Revisa la conexión e intenta de nuevo.", { error: true }); return; }
+    const n = waNum(cli.telefono || "");
+    if (!n || (n.startsWith("56") && !/^569\d{8}$/.test(n))) { toast(`${cli.nombre || "El cliente"} no tiene un celular válido en su perfil${cli.telefono ? ` (${cli.telefono})` : ""}. Corrígelo en Lista clientes.`, { error: true }); return; }
+    const url = `https://wa.me/${n}?text=${encodeURIComponent(compCliTexto(p, cli))}`, w = window.open(url, "_blank");
+    if (w) { try { w.opener = null; } catch (_) {} } else location.href = url;
+  } finally { if (b.isConnected) b.disabled = false; }
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="comp-cli"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); compCliEnviar(b.dataset.id, b); }, true);
 /* El pedido se comparte como imagen (tarjeta tipo boleta), no como texto. */
 /* Encabezado de la imagen «Compartir pedido»: degradado verde-azul con formas suaves, insignia con hoja y gota,
    «100% Natural» con «Natural» en verde claro, subtítulo y una etiqueta «Detalle del pedido». */
@@ -14835,7 +14866,7 @@ function adwFinHTML() {
   return `<section class="card wz-fin" aria-live="polite"><div class="wz-fin-ic" aria-hidden="true">✅</div>
     <h2>¡Pedido${f.num ? ` N° ${esc(String(f.num))}` : ""} creado!</h2>
     <p>${f.nombre ? `Pedido de ${esc(nomLocal())} para ${esc(f.nombre)}. ` : ""}${f.aviso ? esc(f.aviso) : ""}</p>
-    <div class="wz-fin-acc"><button type="button" class="btn primario grande" data-act="adw-otro">＋ Crear otro pedido</button>${f.id ? `<button type="button" class="btn suave grande" data-act="ped-comp" data-id="${esc(f.id)}">📤 Compartir pedido</button>` : ""}<button type="button" class="btn suave grande" data-act="ad-local" data-l="inicio">Ir a inicio</button><button type="button" class="btn suave" data-act="adw-total">Ver en Total pedidos</button></div></section>`;
+    <div class="wz-fin-acc"><button type="button" class="btn primario grande" data-act="adw-otro">＋ Crear otro pedido</button>${f.id ? `<button type="button" class="btn suave grande" data-act="ped-comp" data-id="${esc(f.id)}">📤 Compartir pedido</button><button type="button" class="btn grande comp-cli" data-act="comp-cli" data-id="${esc(f.id)}">💬 Enviar comprobante al cliente</button>` : ""}<button type="button" class="btn suave grande" data-act="ad-local" data-l="inicio">Ir a inicio</button><button type="button" class="btn suave" data-act="adw-total">Ver en Total pedidos</button></div></section>`;
 }
 /* ---------- Administrador › Borrador de pedidos: pedidos con productos elegidos que no se alcanzaron a crear ---------- */
 /* Mientras se arma un pedido en Crear pedido, se guarda solo (cada vez que cambia) en «borradores»; al crear el pedido se borra. */
@@ -15091,6 +15122,7 @@ function nvPanelVentasHTML() {
 /* Administrador › Sistema › «Últimos botones»: los 20 botones agregados más recientemente a 100% Natural, del más nuevo al más antiguo.
    Al agregar un botón nuevo, se suma arriba de esta lista. l = sección de Administrador que se abre con «Abrir». */
 const ULT_BOTONES = [
+  { f: "2026-12-23", i: "💬", n: "Enviar comprobante al cliente", d: "Administrador › cada pedido y al crear un pedido", l: "ult", x: "Abre WhatsApp en el chat del teléfono del cliente con el comprobante escrito." },
   { f: "2026-12-22", i: "⚡", n: "Pedidos prioritarios", d: "Administrador › Pedidos", l: "prior", x: "Todos los pedidos con prioridad que aún no se entregan, por fecha y horario." },
   { f: "2026-12-22", i: "📤", n: "Compartir pedido (en Buscar pedido y al crear)", d: "Administrador › Buscar pedido y Crear pedido", l: "bus", x: "Comparte la imagen del pedido desde los resultados o apenas se crea." },
   { f: "2026-12-21", i: "💧", n: "Bidones del día", d: "Administrador › Pedidos del día", l: "pdia", x: "Bidones de agua del día por tamaño y por estado." },
@@ -18812,7 +18844,7 @@ function pedAdmCardHTML(p, o) {
       ${o && o.sinFac ? "" : facturaHTML(p)}${o && o.sinFac ? `<div class="ult-acc">` : ""}${delPedHTML(p)}
       ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-prio">${prioBtnHTML(p)}</div>` : ""}
       ${o.rep && S.ses.admin ? (S.repPed === p.id && S.repF ? repPedHTML(p) : S.repHoy === p.id ? repHoyHTML(p) : `<div class="acciones rep-ped-acc"><button type="button" class="btn chico rep-ped-btn" data-act="rep-hoy" data-id="${esc(p.id)}">🔁 Repetir pedido hoy</button></div>`) : ""}
-      ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-pago">${pagado(p) ? `<span class="ult-pagado">✅ Pagado${p.pagoAdminPor ? ` · ${p.pagoAuto ? "🤖 " : "👤 "}${esc(p.pagoAdminPor)}` : ""}${p.pagoAdminEn ? ` · ${esc(fmtFecha(ymd(new Date(p.pagoAdminEn))))} ${esc(new Date(p.pagoAdminEn).toTimeString().slice(0, 5))}` : ""}</span>${p.pagoMarcadoAdm ? `<button type="button" class="link" data-act="ult-despagar" data-id="${esc(p.id)}">Deshacer</button>` : ""}` : `<button type="button" class="btn chico ult-pagar" data-act="ult-pagar" data-id="${esc(p.id)}">💰 Marcar como pagado</button>`}</div>` : ""}${o.comp ? `<div class="acciones ult-pago ult-comp">${pedCompBtnHTML(p)}</div>` : ""}${o && o.sinFac ? `</div>` : ""}
+      ${o.rep && S.ses.admin && p.estado !== "cancelado" ? `<div class="acciones ult-pago">${pagado(p) ? `<span class="ult-pagado">✅ Pagado${p.pagoAdminPor ? ` · ${p.pagoAuto ? "🤖 " : "👤 "}${esc(p.pagoAdminPor)}` : ""}${p.pagoAdminEn ? ` · ${esc(fmtFecha(ymd(new Date(p.pagoAdminEn))))} ${esc(new Date(p.pagoAdminEn).toTimeString().slice(0, 5))}` : ""}</span>${p.pagoMarcadoAdm ? `<button type="button" class="link" data-act="ult-despagar" data-id="${esc(p.id)}">Deshacer</button>` : ""}` : `<button type="button" class="btn chico ult-pagar" data-act="ult-pagar" data-id="${esc(p.id)}">💰 Marcar como pagado</button>`}</div>` : ""}${o.comp ? `<div class="acciones ult-pago ult-comp">${pedCompBtnHTML(p)}${p.estado === "cancelado" ? "" : compCliBtnHTML(p)}</div>` : ""}${o && o.sinFac ? `</div>` : ""}
     </article>`;
   }
 /* ---------- Administrador · Repetir pedido (mismo cliente y productos, con fecha nueva y cantidades editables) ---------- */
