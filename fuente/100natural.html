@@ -937,6 +937,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pago-partes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;font-size:.84rem;line-height:1.3}
 .pago-partes .pp-t{width:100%;font-weight:800;color:#475569;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
 .pago-partes .pp-f{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;background:#fff;border:1px solid #e2e8f0;color:#334155}
+.pago-partes .pp-f{flex-wrap:wrap;width:100%;border-radius:10px;box-sizing:border-box}.pago-partes .pp-f b{white-space:nowrap}.pago-partes .pp-f em{margin-left:auto}.pago-partes .pp-f small{order:9;width:100%;padding-left:22px}.pago-partes .pp-f.falta{border-style:dashed;background:transparent;color:#64748b}.pago-partes .pp-dif{width:100%;margin:2px 0 0;padding:6px 9px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-weight:700}
 .pago-partes .pp-f.final{border-color:#16a34a;background:#f0fdf4;color:#14532d}
 .pago-partes .pp-f em{font-style:normal;font-weight:800;color:#16a34a;font-size:.75rem}
 .pago-partes .pp-f small,.pago-partes .pp-n{color:#64748b;font-size:.75rem}
@@ -7104,7 +7105,7 @@ async function enviarPedido(btn) {
       const its = lista.map(x => ({ id: x.p.id, nombre: etiqueta(x.p), detalle: detalle(x.p), precio: precioCli(x.p.id, prCli, sinIvaCli, cli.tipo || ""), cant: x.q }));
       const historial = histCon(d, { solicitante: quien, telefono: tel, direccion: dir, depto, comuna, fechaEntrega: fecha, horario, pago, nota, items: its }, (cli.nombre || "Cliente") + " (cliente)");
       await conReintento(() => ref.update({
-        historial, solicitante: quien, telefono: tel, direccion: dir, depto, comuna, fechaEntrega: fecha, horario, pago, nota,
+        historial, solicitante: quien, telefono: tel, direccion: dir, depto, comuna, fechaEntrega: fecha, horario, pago, pagoClienteTipo: pago, ...(d.origen === "admin" && !d.pagoAdmIni && d.pago ? { pagoAdmIni: d.pago } : {}), nota,
         items: its, bidones: bidonesDoc(), total: Math.max(0, itSub(its) + ivaPed(d, itSub(its)) + cargoCarrito() - (Number(d.descuento) || 0) - descGuardados(d, itSub(its)).total - (Number(d.descuentoPuntos) || 0) + (Number(d.recargoDist) || 0)) + (Number(d.despacho) || 0), ...(d.primeraCompra || Number(d.descuentoPrimera) ? { descuentoPrimera: descGuardados(d, itSub(its)).primera } : {}), ...(d.conIva ? { iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), editado: Date.now()
       }));
       try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, { id: S.editPedido.id, items: its, fechaEntrega: fecha, horario, direccion: dir }), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
@@ -8395,16 +8396,21 @@ function llegaCliAlerta(lista) {
 }
 const propLineaHTML = p => Number(p && p.propina) > 0 ? `<div class="prop-lin"><span aria-hidden="true">💛</span><span>Propina: <b>${clp(p.propina)}</b> <small>(incluida en el total)</small></span></div>` : "";
 /* Forma de pago que marcó cada parte: cliente (al hacer el pedido), repartidor (al confirmar) y administrador (última palabra). */
-const pagoTipoCli = p => p.pagoClienteTipo || (p.origen === "cliente" ? (p.pagoCambioEn ? p.pagoAntes : p.pago) || "" : "");
+const pagoTipoCli = p => p.pagoClienteTipo || (p.origen === "cliente" ? (p.pagoCambioEn ? p.pagoAntes : p.pago) || "" : "") || (p.comprobante && p.pagoCliente && !p.pagoCliAdm ? "Transferencia" : "");
 const pagoTipoRep = p => p.pagoRepTipo || (!p.pagoAdmTipo && p.pagoCambioEn && p.pagoCambioRep && p.pagoCambioRep !== "Administrador" ? p.pago || "" : "");
 const pagoTipoAdm = p => p.pagoAdmTipo || (!p.pagoAdmTipo && p.pagoCambioEn && p.pagoCambioRep === "Administrador" ? p.pago || "" : "");
+/* Administrador: lo que eligió al crear o editar el pedido (antes de confirmarlo con el botón de forma de pago). */
+const pagoTipoAdmIni = p => p.pagoAdmIni || (p.origen === "admin" ? p.pagoAntes || p.pago || "" : "");
+/* Registro de la forma de pago ingresada por cada parte (cliente, repartidor y administrador), con quién y cuándo. El personal ve las tres, aunque falte alguna. */
 function repPagoTipoHTML(p) {
   if (!p) return "";
-  const c = pagoTipoCli(p), r = pagoTipoRep(p), a = pagoTipoAdm(p);
-  if (!r && !a && !p.pagoRep && !(c && p.pago && c !== p.pago)) return c && S.portal !== "cliente" ? `<div class="pago-partes"><span class="pp-t">Forma de pago</span><span class="pp-f final"><i aria-hidden="true">👤</i>Cliente: <b>${pagoIco(c)} ${esc(c)}</b></span><small class="pp-n">Falta que el repartidor confirme</small></div>` : "";
-  const fin = a ? "a" : r ? "r" : "c";
-  const fila = (k, ic, quien, t, extra) => t ? `<span class="pp-f${fin === k ? " final" : ""}"><i aria-hidden="true">${ic}</i>${quien}: <b>${pagoIco(t)} ${esc(t)}</b>${extra || ""}${fin === k ? ` <em>✓ final</em>` : ""}</span>` : "";
-  return `<div class="pago-partes"><span class="pp-t">Forma de pago</span>${fila("c", "👤", "Cliente", c)}${fila("r", "🛵", "Repartidor", r || (p.pagoRep && !p.pagoCambioEn ? "Efectivo" : ""))}${fila("a", "🛠️", "Administrador", a)}</div>`;
+  const cli = S.portal === "cliente", c = pagoTipoCli(p), r = pagoTipoRep(p) || (p.pagoRep && !p.pagoCambioEn ? "Efectivo" : ""), aF = pagoTipoAdm(p), a = aF || pagoTipoAdmIni(p);
+  if (cli && !r && !aF && !(c && p.pago && c !== p.pago)) return "";
+  const cu = (q, en) => { const t = [q ? nomOk(q) : "", en ? `${fmtDia(en)} ${fmtHora(en)}` : ""].filter(Boolean).join(" · "); return t && !cli ? ` <small>${esc(t)}</small>` : ""; };
+  const fin = aF ? "a" : r ? "r" : "";
+  const fila = (k, ic, quien, t, extra) => t ? `<span class="pp-f${fin === k ? " final" : ""}"><i aria-hidden="true">${ic}</i>${quien}: <b>${pagoIco(t)} ${esc(t)}</b>${extra || ""}${fin === k ? ` <em>✓ final</em>` : ""}</span>` : cli ? "" : `<span class="pp-f falta"><i aria-hidden="true">${ic}</i>${quien}: sin registrar</span>`;
+  const rq = p.pagoRepTipoPor || (p.pagoCambioRep !== "Administrador" && p.pagoCambioRep) || p.pagoRepPor || (r ? p.repartidorNombre : "");
+  return `<div class="pago-partes"><span class="pp-t">Forma de pago ingresada por</span>${fila("c", "👤", "Cliente", c, c ? cu("", p.pagoClienteTipo || p.origen === "cliente" ? p.creado : p.pagoClienteEn) : "")}${fila("r", "🛵", "Repartidor", r, r ? cu(rq, p.pagoRepTipoEn || p.pagoCambioEn || p.pagoRepEn) : "")}${cli && !aF ? "" : fila("a", "🛠️", "Administrador", a, aF ? cu(p.pagoAdmTipoPor || "", p.pagoAdmTipoEn || p.pagoCambioEn) : p.pagoAdmIni ? cu(p.pagoAdmIniPor, p.pagoAdmIniEn) : a && !cli ? ` <small>al crear el pedido</small>` : "")}${!cli && aF && r && aF !== r ? `<p class="pp-dif">⚠️ No coinciden: el repartidor registró ${esc(r)} y el administrador ${esc(aF)}. Vale la del administrador.</p>` : ""}</div>`;
 }
 const pagoIco = t => /efectivo/i.test(t) ? "💵" : /transfer/i.test(t) ? "🏦" : "💳";
 function repPagoTipoHTMLViejo(p) {
@@ -10234,7 +10240,7 @@ function ticoHTML(lista, me, modo) {
 async function ticoEntregar(id, v, btn) {
   const p = (S.pedidos || []).find(x => x.id === id); if (!S.db || !p) return;
   if (v && repPagoEditable(p)) {
-    const quien = (repUsuario() || {}).nombre || "Repartidor", ahora = Date.now(), up = { pago: v, pagoCambioRep: quien, pagoCambioEn: ahora, pagoAntes: p.pago || "", pagoRepTipo: v, pagoRepTipoEn: ahora };
+    const quien = (repUsuario() || {}).nombre || "Repartidor", ahora = Date.now(), up = pagoRepUpd(p, v, quien, ahora);
     ocupar(btn, true, "…");
     try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); }
     catch (e) { toast(msgError(e), { error: true }); if (btn.isConnected) ocupar(btn, false); return; }
@@ -11220,7 +11226,7 @@ function comandaHTML(p, me, conFecha) {
     ${pedKgHTML(p)}
     ${bidonesPedidoHTML(p, true)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
-    <p class="pago-rep ${p.pago === "Efectivo" ? "ef" : p.pago ? "tr" : "ni"}"><span>Pago</span><b>${p.pago === "Efectivo" ? "Efectivo · cobrar al entregar" : p.pago ? esc(p.pago) : "No indicado"}</b></p>${repPagoSelHTML(p)}
+    <p class="pago-rep ${p.pago === "Efectivo" ? "ef" : p.pago ? "tr" : "ni"}"><span>Pago</span><b>${p.pago === "Efectivo" ? "Efectivo · cobrar al entregar" : p.pago ? esc(p.pago) : "No indicado"}</b></p>${repPagoTipoHTML(p)}${repPagoSelHTML(p)}
     ${S.portal !== "repartidor" && esEfectivo(p) && (p.estado === "en_camino" || p.estado === "entregado") ? `<div class="cobro-rep">
       <span class="ver ${p.pagoCliente ? "ok" : ""}">${p.pagoCliente ? "✓" : "○"} Cliente</span><span class="ver ${segOk(p) ? "ok" : ""}">${segOk(p) ? "✓" : "○"} Repartidor${p.pagoRepPor ? " · " + esc(p.pagoRepPor) : ""}</span>
       ${segOk(p) ? `<span class="estado-txt">${pagado(p) ? "Pago en efectivo confirmado" : "Cobro confirmado · falta que confirme el cliente"}</span>`
@@ -11294,20 +11300,22 @@ async function enviarMsgRep(id, texto, btn) {
    Se confirma con un segundo toque y después queda fija (el administrador sí puede seguir cambiándola). */
 const RPC = { id: "", v: "", cambiar: "" };
 const repPagoAdm = () => S.portal === "admin" && !!S.ses.admin;
-const repPagoEditable = p => p.estado !== "cancelado" && (repPagoAdm() || (S.portal === "repartidor" && !p.pagoRepTipo && !p.pagoAdmTipo && !p.pagoCambioEn && !p.pagoRep));
+const repPagoEditable = p => p.estado !== "cancelado" && (repPagoAdm() || (S.portal === "repartidor" && !pagoTipoRep(p) && !p.pagoRep));
+/* Lo que se guarda cuando el repartidor registra cómo le pagaron. Si el administrador ya confirmó la forma de pago, la suya sigue siendo la que vale, pero queda registrada la del repartidor. */
+const pagoRepUpd = (p, v, quien, ahora) => pagoTipoAdm(p) ? { pagoRepTipo: v, pagoRepTipoEn: ahora, pagoRepTipoPor: quien } : { pago: v, pagoCambioRep: quien, pagoCambioEn: ahora, pagoAntes: p.pago || "", pagoRepTipo: v, pagoRepTipoEn: ahora, pagoRepTipoPor: quien };
 const repPagoSelHTML = p => {
-  if (!repPagoEditable(p) && S.portal === "repartidor" && (p.pagoRepTipo || p.pagoAdmTipo || p.pagoCambioEn)) return `<p class="rp-fijo">🔒 <b>${esc(p.pago || "")}</b>${p.pagoAdmTipo ? " · definido por el administrador" : ""}</p>`;
+  if (!repPagoEditable(p) && S.portal === "repartidor" && pagoTipoRep(p)) return `<p class="rp-fijo">🔒 Registrado: <b>${esc(pagoTipoRep(p))}</b>${pagoTipoAdm(p) && pagoTipoAdm(p) !== pagoTipoRep(p) ? ` · el administrador definió ${esc(pagoTipoAdm(p))}` : ""}</p>`;
   if (!repPagoEditable(p) && p.pagoCambioEn) return `<p class="rp-fijo">🔒 Forma de pago confirmada: <b>${esc(p.pago || "")}</b>${p.pagoAntes && p.pagoAntes !== p.pago ? ` (antes ${esc(p.pagoAntes)})` : ""}${p.pagoCambioRep ? ` · por ${esc(p.pagoCambioRep)}` : ""}</p>`;
   if (!repPagoEditable(p)) return "";
   if (RPC.id === p.id) return `<div class="rp-conf"><p>${repPagoAdm() ? `¿Confirmar el pago en <b>${esc(RPC.v)}</b>?` : `<b>${esc(RPC.v)}</b>?`}</p><div class="rp-sel"><button type="button" data-act="rep-pago-no" data-id="${esc(p.id)}">Cancelar</button><button type="button" class="rp-si" data-act="rep-pago-si" data-id="${esc(p.id)}">Sí, confirmar</button></div></div>`;
   const cliT = S.portal === "repartidor" ? pagoTipoCli(p) : "", admT = repPagoAdm() ? pagoTipoAdm(p) : "";
   /* Administrador: una vez elegida la forma de pago no se muestran más los botones (queda un enlace discreto para cambiarla). */
   if (admT && RPC.cambiar !== p.id) return `<button type="button" class="rp-cambiar" data-act="rep-pago-cambiar" data-id="${esc(p.id)}">Cambiar forma de pago</button>`;
-  return `${repPagoAdm() ? `<p class="rp-nota">${admT ? "Cambiar forma de pago (administrador):" : "Confirmar forma de pago (administrador, última palabra):"}</p>` : cliT ? `<p class="rp-nota">El cliente marcó <b>${esc(cliT)}</b>. Confirma cómo te pagó:</p>` : ""}<div class="rp-sel" role="group" aria-label="Marcar forma de pago">${[["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" data-act="rep-pago" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="${admT === v}"${admT === v ? ' class="on"' : ""}>${e} ${v}</button>`).join("")}</div>`;
+  return `${repPagoAdm() ? `<p class="rp-nota">${admT ? "Cambiar forma de pago (administrador):" : "Confirmar forma de pago (administrador, última palabra):"}</p>` : S.portal === "repartidor" && pagoTipoAdm(p) ? `<p class="rp-nota">El administrador definió <b>${esc(pagoTipoAdm(p))}</b>. Registra cómo te pagó:</p>` : cliT ? `<p class="rp-nota">El cliente marcó <b>${esc(cliT)}</b>. Confirma cómo te pagó:</p>` : ""}<div class="rp-sel" role="group" aria-label="Marcar forma de pago">${[["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" data-act="rep-pago" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="${admT === v}"${admT === v ? ' class="on"' : ""}>${e} ${v}</button>`).join("")}</div>`;
 };
 /* Para marcar un pedido como entregado debe estar marcada la forma de pago (efectivo o transferencia),
    salvo que el pago ya esté confirmado o el cliente tenga una forma de pago fija. */
-const pagoListo = p => !!(p && (p.pagoRepTipo || p.pagoAdmTipo || p.pagoCambioEn || p.pagoRep || (p.pagoAdmin && !p.pagoAuto) || pagoFijoDe(p.clienteId)));
+const pagoListo = p => !!(p && (S.portal === "repartidor" && pagoTipoAdm(p) && !pagoTipoRep(p) && !p.pagoRep && !(p.pagoAdmin && !p.pagoAuto) && !pagoFijoDe(p.clienteId) ? false : p.pagoRepTipo || p.pagoAdmTipo || p.pagoCambioEn || p.pagoRep || (p.pagoAdmin && !p.pagoAuto) || pagoFijoDe(p.clienteId)));
 /* Repinta las listas y, en Administrador, la vista abierta (Últimos pedidos, Buscar, ficha). */
 function rpcRender() { renderListas(); if (S.portal === "admin") { try { repRefrescar(); } catch (_) {} } }
 async function cambiarPagoRep(id, v, btn) {
@@ -11315,12 +11323,12 @@ async function cambiarPagoRep(id, v, btn) {
   if (!repPagoEditable(p)) { RPC.id = ""; toast("La forma de pago de este pedido ya está confirmada."); rpcRender(); return; }
   const quien = S.portal === "repartidor" ? ((repUsuario() || {}).nombre || "Repartidor") : "Administrador";
   const ahora = Date.now(), up = S.portal === "repartidor"
-    ? { pago: v, pagoCambioRep: quien, pagoCambioEn: ahora, pagoAntes: p.pago || "", pagoRepTipo: v, pagoRepTipoEn: ahora }
+    ? pagoRepUpd(p, v, quien, ahora)
     : Object.assign({ pago: v, pagoAdmTipo: v, pagoAdmTipoEn: ahora, pagoAdmTipoPor: (S.ses.admin && S.ses.admin.nombre) || "Administrador" },
         !p.pagoClienteTipo && p.origen === "cliente" ? { pagoClienteTipo: pagoTipoCli(p) } : {},
         !p.pagoRepTipo && pagoTipoRep(p) ? { pagoRepTipo: pagoTipoRep(p) } : {}, !p.pagoAntes ? { pagoAntes: p.pago || "" } : {});
   ocupar(btn, true, "Guardando…");
-  try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); RPC.id = ""; RPC.cambiar = ""; toast(`Forma de pago confirmada: ${v}.`); rpcRender(); }
+  try { await conReintento(() => S.db.doc("pedidos/" + id).update(up)); Object.assign(p, up); RPC.id = ""; RPC.cambiar = ""; toast(S.portal === "repartidor" && pagoTipoAdm(p) ? `Quedó registrado que te pagaron con ${v}.` : `Forma de pago confirmada: ${v}.`); rpcRender(); }
   catch (e) { toast(msgError(e)); if (btn.isConnected) ocupar(btn, false); }
 }
 async function confirmarCobroRep(id, btn) {
@@ -19429,6 +19437,13 @@ async function edGuardar(id, btn) {
     /* Venta sin boleta / factura: se puede marcar o quitar al editar. */
     const sbUpd = f.sinBoleta ? { sinBoleta: true, conIva: false, iva: 0, ivaIncl: false } : d.sinBoleta ? Object.assign({ sinBoleta: false }, ivaAplicaCli({ tipo: d.clienteTipo || "", sinIva }) ? { conIva: true, iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}) : {};
     if (!!f.sinBoleta !== !!d.sinBoleta) nuevoEd.sinBoleta = !!f.sinBoleta;
+    /* Si el administrador cambia la forma de pago al editar, queda registrada la suya sin perder la que ingresaron el cliente y el repartidor. */
+    if (f.pago && f.pago !== d.pago) {
+      const en = Date.now(), por = (S.ses.admin || {}).nombre || "Administrador";
+      if (!d.pagoClienteTipo && pagoTipoCli(d)) repUpd.pagoClienteTipo = pagoTipoCli(d);
+      if (!d.pagoRepTipo && pagoTipoRep(d)) repUpd.pagoRepTipo = pagoTipoRep(d);
+      Object.assign(repUpd, pagoTipoRep(d) || pagoTipoAdm(d) ? { pagoAdmTipo: f.pago, pagoAdmTipoEn: en, pagoAdmTipoPor: por } : { pagoAdmIni: f.pago, pagoAdmIniEn: en, pagoAdmIniPor: por });
+    }
     const historial = histCon(d, nuevoEd, ((S.ses.admin || {}).nombre || "Administrador") + " (administrador)");
     await conReintento(() => ref.update({ ...repUpd, ...cupUpd, historial, items: its, bidones: bid, total, ...(d.conIva ? { iva: ivaIncDe(itSub(its)), ivaIncl: true } : {}), fechaEntrega: f.fecha, horario: `${f.hDesde}–${f.hHasta}`, pago: f.pago, direccion: f.direccion.trim(), depto: f.depto.trim(), comuna: f.comuna.trim(), telefono: f.telefono.trim(), nota: f.nota.trim(), editado: Date.now(), editadoPor: (S.ses.admin || {}).nombre || "Administrador", ...sbUpd }));
     try { window.avisarCambioRep && window.avisarCambioRep(Object.assign({}, d, nuevoEd, { id }, suelta ? { repartidorId: d.repartidorId } : {}), historial, Array.isArray(d.historial) ? d.historial.length : 0); } catch (_) {}
