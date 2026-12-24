@@ -9657,6 +9657,81 @@ async function guardarUsuario(id, btn) {
     US.edit = ""; toast((nuevaClave ? `Datos y clave de ${datos.nombre} actualizados.` : `Datos de ${datos.nombre} actualizados.`) + (cambiaUsu ? ` Ahora entra con el usuario «${nuevoUsu}».` : "")); renderUsuarios();
   } catch (e) { err.textContent = msgError(e); if (btn.isConnected) ocupar(btn, false); }
 }
+/* ---------- Lista clientes › Usuarios repetidos: mismo nombre o misma dirección con dos usuarios distintos ----------
+   Se juntan los pedidos y registros en el usuario que tiene el pedido más reciente y se elimina el otro (lo hace la base de datos, todo o nada).
+   «No son la misma persona» guarda el par en «clientes_ok» para no volver a mostrarlo. */
+const JC = { abierto: false, ok: {}, subs: false, conf: null, ocupado: false, verOk: false };
+function subJc() { if (JC.subs || !S.db) return; JC.subs = true; S.db.collection("clientes_ok").limit(1000).onSnapshot(sn => { const o = {}; sn.docs.forEach(d => { o[d.id] = 1; }); JC.ok = o; if (AD.local === "capt") renderUsuarios(true); }, e => console.warn("clientes_ok", e)); }
+const jcPar = (a, b) => [a, b].sort().join("__");
+const jcNom = u => busqNorm(u.nombre).replace(/[^a-z0-9ñ]+/g, " ").trim();
+/* Dirección comparable: sin tildes, signos ni palabras como «depto» o «avenida». Sin número no sirve para comparar. */
+const jcDir = d => { const c = t => busqNorm(t).replace(/\b(departamento|depto|dpto|dto|dep|casa|calle|avenida|avda|av|numero|nro|n)\b\.?/g, " ").replace(/[^a-z0-9ñ]+/g, ""); const a = c(d.direccion); return /\d/.test(a) && a.length > 4 ? [a, c(d.depto), c(d.comuna)].join("|") : ""; };
+const jcDirs = u => [...new Set(dirsCli(u).map(jcDir).filter(Boolean))];
+const jcTel = u => { const t = String(u.telefono || "").replace(/\D/g, "").slice(-8); return t.length === 8 && !/^(\d)\1+$/.test(t) ? t : ""; };
+function jcUlt() { const m = {}; for (const p of S.pedidos || []) { const x = m[p.clienteId] || (m[p.clienteId] = { n: 0, en: 0, f: "" }); x.n++; if ((Number(p.creado) || 0) > x.en) { x.en = Number(p.creado) || 0; x.f = p.fechaEntrega || ""; } } return m; }
+function jcGrupos() {
+  const cs = US.data.clientes || [], por = new Map(), ult = jcUlt(), add = (k, u) => { const l = por.get(k) || []; if (!l.includes(u)) l.push(u); por.set(k, l); };
+  for (const u of cs) { const n = jcNom(u); if (n.length > 2) add("n:" + n, u); for (const d of jcDirs(u)) add("d:" + d, u); }
+  const pares = new Map(), en = u => (ult[u.id] || {}).en || 0;
+  for (const l of por.values()) if (l.length > 1) {
+    /* Queda el del pedido más reciente; si ninguno tiene pedidos, la cuenta más nueva. */
+    const o = l.slice().sort((a, b) => en(b) - en(a) || (b.creado || 0) - (a.creado || 0) || a.id.localeCompare(b.id));
+    for (let i = 1; i < o.length; i++) { const q = o.find((x, j) => j < i && !JC.ok[jcPar(x.id, o[i].id)]); if (!q) continue; const k = jcPar(q.id, o[i].id); if (pares.has(k)) continue;
+      const nom = jcNom(q) === jcNom(o[i]), dir = jcDirs(q).some(d => jcDirs(o[i]).includes(d)), tel = !!jcTel(q) && jcTel(q) === jcTel(o[i]);
+      pares.set(k, { k, q, v: o[i], nom, dir, tel, pts: (nom ? 1 : 0) + (dir ? 1 : 0) + (tel ? 1 : 0), uq: ult[q.id], uv: ult[o[i].id] }); }
+  }
+  return [...pares.values()].sort((a, b) => b.pts - a.pts || String(a.q.nombre).localeCompare(String(b.q.nombre), "es"));
+}
+const jcChipHTML = u => { if (!(S.portal === "admin" && AD.local === "capt")) return ""; const g = (JC.lista || []).find(x => x.q.id === u.id || x.v.id === u.id); if (!g) return ""; const o = g.q.id === u.id ? g.v : g.q; return `<button type="button" class="jc-chip" data-jc="ver" data-k="${esc(g.k)}">👯 Posible repetido: @${esc(o.usuario || o.id)}</button>`; };
+function jcPanelHTML() {
+  subJc(); if (!US.cargado.clientes) return "";
+  const l = JC.lista = jcGrupos(), nOk = Object.keys(JC.ok).length; if (!l.length && !nOk) return "";
+  const uno = (u, x, queda) => `<div class="jc-u ${queda ? "queda" : "va"}"><span class="jc-r">${queda ? "✅ Queda" : "🗑 Se elimina"}</span><b>${esc(u.nombre)}</b><small>@${esc(u.usuario || u.id)} · ${esc(u.tipo || "Sin tipo")}</small>${dirsCli(u).map(d => `<small>📍 ${esc([dirTxt(d), d.comuna].filter(Boolean).join(", "))}</small>`).join("")}${u.telefono ? `<small>📞 ${esc(u.telefono)}</small>` : ""}<small>📦 ${x ? `${fmtN(x.n)} ${x.n === 1 ? "pedido" : "pedidos"} · último ${esc(fmtFecha(x.f))}` : "Sin pedidos"}</small></div>`;
+  const par = g => { const c = JC.conf && JC.conf.k === g.k ? JC.conf : null, igual = [g.nom && "nombre", g.dir && "dirección", g.tel && "teléfono"].filter(Boolean);
+    return `<article class="jc-g" data-jck="${esc(g.k)}"><p class="jc-m ${g.pts > 1 ? "si" : "ojo"}">${g.pts > 1 ? "Mismo " + (igual.length > 1 ? igual.slice(0, -1).join(", ") + " y " + igual[igual.length - 1] : igual[0]) : `⚠️ Solo coincide ${g.nom ? "el nombre" : "la dirección"}: confirma que sea la misma persona`}</p><div class="jc-2">${uno(g.q, g.uq, true)}${uno(g.v, g.uv, false)}</div>
+      ${c ? `<div class="jc-c"><p><b>¿Juntar a @${esc(g.v.usuario || g.v.id)} con @${esc(g.q.usuario || g.q.id)}?</b> Los pedidos, puntos, crédito, mensajes, bidones prestados y direcciones pasan a <b>@${esc(g.q.usuario || g.q.id)}</b>, y <b>@${esc(g.v.usuario || g.v.id)}</b> se elimina: ese cliente deberá entrar con el otro usuario y su clave. No se puede deshacer desde la app.</p><div class="acciones"><button type="button" class="btn chico suave" data-jc="no">Cancelar</button><button type="button" class="btn chico uc-si" data-jc="si" data-k="${esc(g.k)}"${JC.ocupado ? " disabled" : ""}>${JC.ocupado ? "Juntando…" : "Sí, juntar y eliminar"}</button></div></div>`
+        : `<div class="acciones"><button type="button" class="btn chico primario" data-jc="juntar" data-k="${esc(g.k)}">👯 Juntar en un solo usuario</button><button type="button" class="btn chico suave" data-jc="distintos" data-k="${esc(g.k)}">No son la misma persona</button></div>`}</article>`; };
+  return `<section class="jc-box"><button type="button" class="jc-h" data-jc="abrir" aria-expanded="${JC.abierto}"><span aria-hidden="true">👯</span><span><b>Usuarios repetidos</b><small>Mismo nombre o misma dirección con dos usuarios</small></span><em>${fmtN(l.length)}</em></button>${JC.abierto ? `<div class="jc-l">${l.length ? l.map(par).join("") : `<p class="muted-s">No hay usuarios repetidos por revisar.</p>`}${nOk ? `<button type="button" class="link" data-jc="reset">Volver a mostrar los ${fmtN(nOk)} marcados como personas distintas</button>` : ""}</div>` : ""}</section>`;
+}
+/* Datos del usuario que queda: se agregan las direcciones y perfiles del otro y lo que le faltaba (teléfono, correo, precios…). */
+function jcCambios(q, v) {
+  const c = {}, vac = x => x === undefined || x === null || x === "" || (typeof x === "object" && !Object.keys(x).length), arr = x => Array.isArray(x) ? x : [], tiene = dirsCli(q).map(d => jcDir(d) || dirNorm(d));
+  const mas = dirsCli(v).filter(d => { const k = jcDir(d) || dirNorm(d); if (tiene.includes(k)) return false; tiene.push(k); return true; }).map((d, i) => { const x = Object.assign({}, d, { id: "d" + Date.now().toString(36) + i, nombre: d.principal && !v.dirNombre ? "Otra dirección" : d.nombre || "Otra dirección" }); delete x.principal; if (!x.tipo) delete x.tipo; return x; });
+  if (mas.length) c.direcciones = [...arr(q.direcciones), ...mas];
+  const pf = arr(v.perfiles).filter(p => p && p.id && !arr(q.perfiles).some(x => x.id === p.id)); if (pf.length) c.perfiles = [...arr(q.perfiles), ...pf];
+  for (const k of ["favoritos", "dirConf"]) if (arr(v[k]).length) { const m = [...arr(q[k])], vi = new Set(m.map(x => JSON.stringify(x))); for (const x of arr(v[k])) if (!vi.has(JSON.stringify(x))) m.push(x); if (m.length > arr(q[k]).length) c[k] = m; }
+  if (!jcTel(q) && jcTel(v)) c.telefono = v.telefono;
+  for (const k of ["email", "pagoFijo", "horarioLocal", "codigoRef"]) if (vac(q[k]) && !vac(v[k])) c[k] = v[k];
+  if (vac(q.googleId) && !vac(v.googleId)) { c.googleId = v.googleId; if (v.conGoogle) c.conGoogle = true; }
+  if (vac(q.precios) && vac(q.preciosNeto) && vac(q.preciosNetoKg) && q.tipo === v.tipo) for (const k of ["precios", "preciosNeto", "preciosNetoKg", "sinIva", "preciosEn", "preciosPor"]) if (!vac(v[k])) c[k] = v[k];
+  return c;
+}
+async function jcJuntar(k) {
+  const g = (JC.lista || []).find(x => x.k === k); if (!g || JC.ocupado) return;
+  if (!(window.__pya && window.__pya.cliente)) { toast("Juntar usuarios funciona en la app (100natural), no en esta vista."); return; }
+  JC.ocupado = true; renderUsuarios(true);
+  try {
+    const [q, v] = await Promise.all([g.q, g.v].map(u => conReintento(() => S.db.doc("clientes/" + u.id).get())));
+    if (!q.exists || !v.exists) throw new Error("Uno de los usuarios ya no existe.");
+    const x = await window.__pya.cliente.rpc("juntar_clientes", { p_queda: g.q.id, p_se_va: g.v.id, p_cambios: jcCambios(q.data() || {}, v.data() || {}) }); if (x.error) throw x.error;
+    const n = Number((x.data || {}).pedidos) || 0;
+    for (const p of S.pedidos || []) if (p.clienteId === g.v.id) { p.clienteId = g.q.id; p.clienteNombre = g.q.nombre; }
+    US.data.clientes = (US.data.clientes || []).filter(u => u.id !== g.v.id);
+    JC.conf = null; toast(`✅ Listo: ${n === 1 ? "1 pedido pasó" : fmtN(n) + " pedidos pasaron"} a @${g.q.usuario || g.q.id} y se eliminó @${g.v.usuario || g.v.id}.`);
+  } catch (e) { toast(e && /P0001/.test(e.code || "") ? e.message : e && e.code === "PGRST202" ? "Falta activar «Juntar usuarios» en la base de datos. No se cambió nada." : msgError(e), { error: true }); }
+  finally { JC.ocupado = false; renderUsuarios(true); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-jc]"); if (!b || S.portal !== "admin" || !S.ses.admin) return;
+  const a = b.dataset.jc, k = b.dataset.k;
+  if (a === "abrir") { JC.abierto = !JC.abierto; JC.conf = null; renderUsuarios(true); }
+  else if (a === "ver") { JC.abierto = true; renderUsuarios(true); setTimeout(() => { const el = [...document.querySelectorAll("[data-jck]")].find(x => x.dataset.jck === k); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); }
+  else if (a === "juntar") { JC.conf = { k }; renderUsuarios(true); }
+  else if (a === "no") { JC.conf = null; renderUsuarios(true); }
+  else if (a === "si") jcJuntar(k);
+  else if (a === "distintos") { b.disabled = true; try { await conReintento(() => S.db.doc("clientes_ok/" + k).set({ en: Date.now(), por: S.ses.admin.nombre || "Administrador" })); JC.ok[k] = 1; toast("Marcados como personas distintas."); } catch (er) { toast(msgError(er)); } renderUsuarios(true); }
+  else if (a === "reset") { b.disabled = true; try { for (const x of Object.keys(JC.ok)) { await conReintento(() => S.db.doc("clientes_ok/" + x).delete()); delete JC.ok[x]; } } catch (er) { toast(msgError(er)); } renderUsuarios(true); }
+});
 async function eliminarUsuario(id, btn) {
   if (!S.db) return;
   const u = (US.data[US.tab] || []).find(x => x.id === id) || { nombre: id };
@@ -9694,7 +9769,7 @@ function usuariosHTML() {
   /* Buscador: nombre, usuario, teléfono, email, dirección o comuna (sin importar tildes ni mayúsculas). */
   const nq = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const pals = nq(US.q).split(/\s+/).filter(Boolean);
-  if (pals.length) for (const sc of secciones) sc[2] = sc[2].filter(u => { const tx = nq([u.nombre, u.id, u.usuario, u.telefono, String(u.telefono || "").replace(/\D/g, ""), u.email, u.direccion, u.comuna, u.tipo, u.cargo].join(" ")); return pals.every(w => tx.includes(w)); });
+  if (pals.length) for (const sc of secciones) sc[2] = sc[2].filter(u => { const tx = nq([u.nombre, u.id, u.usuario, u.telefono, String(u.telefono || "").replace(/\D/g, ""), u.email, u.direccion, u.comuna, u.tipo, u.cargo, ...(t0 => t0 ? [...(u.direcciones || []), ...(u.perfiles || [])].flatMap(d => [d.nombre, d.direccion, d.depto, d.comuna]) : [])(sc[0] === "clientes")].join(" ")); return pals.every(w => tx.includes(w)); });
   /* Organizar por Papas o Agua: clientes que han pedido ese tipo de producto (pedidos no cancelados). */
   const famCli = new Map();
   for (const p of S.pedidos || []) { if (p.estado === "cancelado" || !p.clienteId) continue; const g = famCli.get(p.clienteId) || { papa: false, agua: false }; for (const i of items(p)) { if (!PROD[i.id]) continue; if (famDe(i) === "papa") g.papa = true; else g.agua = true; } famCli.set(p.clienteId, g); }
@@ -9717,18 +9792,21 @@ function usuariosHTML() {
           : `<span class="uc-btns">${t === "clientes" ? `<button type="button" class="btn chico suave uc-b" data-act="usu-peds" data-id="${esc(u.id)}" data-n="${esc(u.nombre || u.id)}">📦 Pedidos</button>` : ""}<button type="button" class="btn chico suave uc-b" data-act="usu-edit" data-c="${t}" data-id="${esc(u.id)}">✏️ Editar</button><button type="button" class="btn chico suave uc-b" data-act="usu-clave" data-c="${t}" data-id="${esc(u.id)}">🔑 Clave</button>${t === "usuarios_admin" && S.ses.admin && S.ses.admin.id === u.id ? "" : `<button type="button" class="btn chico suave uc-b uc-del" data-act="usu-del" data-c="${t}" data-id="${esc(u.id)}">🗑 Eliminar</button>`}</span>`;
   /* Perfiles del cliente (si tiene varios): se muestran todos en su fila, con dirección y teléfono. */
   const ucPerfilesHTML = u => { const ps = (Array.isArray(u.perfiles) ? u.perfiles : []).filter(x => x && x.nombre); if (!ps.length) return "";
-    return `<span class="uc-prfs" aria-label="Perfiles de ${esc(u.nombre)}"><span class="uc-prfs-t">👥 ${fmtN(ps.length + 1)} perfiles</span><span class="uc-prf uc-prf-p" title="Perfil principal de la cuenta">⭐ ${esc(u.nombre)}</span>${ps.map(x => `<span class="uc-prf" title="${esc([x.tipo || "Particular", x.direccion ? dirTxt(x) + (x.comuna ? ", " + x.comuna : "") : "", x.telefono || ""].filter(Boolean).join(" · "))}"><b>${x.tipo === "Local comercial" ? "🏪" : "👤"} ${esc(x.nombre)}</b>${x.direccion || x.comuna ? `<small>📍 ${esc([x.direccion ? dirTxt(x) : "", x.comuna || ""].filter(Boolean).join(", "))}</small>` : ""}${x.telefono ? `<small>📞 ${esc(x.telefono)}</small>` : ""}</span>`).join("")}</span>`; };
+    return `<span class="uc-prfs" aria-label="Perfiles de ${esc(u.nombre)}"><span class="uc-prfs-t">👥 ${fmtN(ps.length + 1)} perfiles</span><span class="uc-prf uc-prf-p" title="Perfil principal de la cuenta">⭐ ${esc(u.nombre)}</span>${ps.map(x => `<span class="uc-prf" title="${esc([x.tipo || "Particular", x.direccion ? dirTxt(x) + (x.comuna ? ", " + x.comuna : "") : "", x.telefono || ""].filter(Boolean).join(" · "))}"><b>${x.tipo === "Local comercial" ? "🏪" : "👤"} ${esc(x.nombre)}</b>${dirsCli(x).length ? dirsCli(x).map(d => `<small>📍 ${esc([dirTxt(d), d.comuna].filter(Boolean).join(", "))}</small>`).join("") : x.comuna ? `<small>📍 ${esc(x.comuna)}</small>` : ""}${x.telefono ? `<small>📞 ${esc(x.telefono)}</small>` : ""}</span>`).join("")}</span>`; };
+  /* Todas las direcciones guardadas del cliente: la principal y las demás de «Mis direcciones de entrega». */
+  const ucDirsHTML = u => { const ds = dirsCli(u); if (ds.length < 2) return `${esc(dirTxt(u))}${u.comuna ? ", " + esc(u.comuna) : ""}`;
+    return `<span class="uc-dirs"><span class="uc-dirs-t">📍 ${fmtN(ds.length)} direcciones</span>${ds.map(d => `<span class="uc-d1"><b>${d.principal ? "⭐ " : ""}${esc(d.nombre || "Otra dirección")}</b>${esc([dirTxt(d), d.comuna].filter(Boolean).join(", "))}</span>`).join("")}</span>`; };
   /* Fila de usuario con aspecto de tarjeta: avatar con iniciales, nombre, @usuario, tipo con ícono, teléfono, registro y acciones. */
   const USU_COL = { clientes: "#0e7490", usuarios_agua: "#1f8ac0", usuarios_papas: "#c58a1c", proveedores: "#7c3aed", repartidores: "#0f8a6a", usuarios_pos: "#dc2626", usuarios_utfsm: "#1d4ed8", usuarios_pizzas: "#ea580c", usuarios_prueba: "#db2777", usuarios_admin: "#2563eb", pagadores: "#15803d" };
   const inic = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
   const regCel = u => u.creado ? `<span class="uc-f">${esc(new Date(u.creado).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }))}</span><small class="muted-s">${fmtHora(u.creado)}</small>` : `<span class="muted-s">Sin fecha</span>`;
   const chipRol = (t, l) => `<span class="uc-rol"><span class="uc-ri" aria-hidden="true">${usuIco(t === "clientes" ? "clientes" : t)}</span>${esc(l)}</span>`;
   const usuFila = (t, l, u, o) => US.tab === t && US.edit === u.id ? usuFormHTML(t, u, o.cols) : `<tr class="uc-tr" style="--rc:${USU_COL[t] || "#5b6b70"}">
-      <td class="uc-who"><span class="uc-av" aria-hidden="true">${esc(inic(u.nombre))}</span><span class="uc-n"><b>${esc(u.nombre)}</b><small>@${esc(u.usuario || u.id)}${t === "clientes" && u.tipo === "Local comercial" && u.horarioLocal ? ` · 🕒 ${esc(u.horarioLocal)}` : ""}${t === "pagadores" && u.cargo ? " · " + esc(u.cargo) : ""}${t === "pagadores" && u.clienteNombre && !o.colCli ? " · de " + esc(u.clienteNombre) : ""}</small>${t === "clientes" ? ucPerfilesHTML(u) : ""}</span></td>
+      <td class="uc-who"><span class="uc-av" aria-hidden="true">${esc(inic(u.nombre))}</span><span class="uc-n"><b>${esc(u.nombre)}</b><small>@${esc(u.usuario || u.id)}${t === "clientes" && u.tipo === "Local comercial" && u.horarioLocal ? ` · 🕒 ${esc(u.horarioLocal)}` : ""}${t === "pagadores" && u.cargo ? " · " + esc(u.cargo) : ""}${t === "pagadores" && u.clienteNombre && !o.colCli ? " · de " + esc(u.clienteNombre) : ""}</small>${t === "clientes" ? ucPerfilesHTML(u) + jcChipHTML(u) : ""}</span></td>
       <td class="uc-tipo" data-l="Tipo">${t === "clientes" ? tipoCel(t, "", u) : chipRol(t, l)}</td>
       ${o.colCli ? `<td class="uc-cli" data-l="Cliente">${esc(u.clienteNombre || "–")}</td>` : ""}
       <td class="uc-tel" data-l="Teléfono">${t === "pagadores" && !u.telefono ? telPagadorHTML(u) : u.telefono ? telWaHTML(u.telefono) : `<span class="muted-s">Sin teléfono</span>`}</td>
-      ${o.colDir ? `<td class="uc-dir" data-l="Dirección">${esc(dirTxt(u))}${u.comuna ? ", " + esc(u.comuna) : ""}${dirVerif(u) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}</td>` : ""}
+      ${o.colDir ? `<td class="uc-dir" data-l="Dirección">${ucDirsHTML(u)}${dirVerif(u) ? ` <span class="dir-ok-chip" title="Ubicación verificada en el mapa">✅ Verificada</span>` : ""}</td>` : ""}
       <td class="uc-reg" data-l="Registro">${regCel(u)}</td>
       <td class="usu-acc uc-acc">${acciones(t, u)}</td></tr>`;
   const tablaUsu = (filas, o, head) => `<div class="tbl-wrap uc-wrap"><table class="tbl tbl-usu uc-tbl"><thead><tr><th>Usuario</th><th>Tipo</th>${o.colCli ? "<th>Cliente</th>" : ""}<th>Teléfono</th>${o.colDir ? "<th>Dirección</th>" : ""}<th>Registro</th><th class="r">Acciones</th></tr></thead><tbody>${filas.map(({ t, l, u }) => usuFila(t, l, u, o)).join("")}</tbody></table></div>`;
@@ -9743,6 +9821,7 @@ function usuariosHTML() {
   const buscador = `<label class="campo usu-busca"><span>Buscar usuario</span><input type="search" id="usu-q" value="${esc(US.q || "")}" placeholder="Nombre, usuario, teléfono, email o dirección" autocomplete="off" autocapitalize="none" spellcheck="false"></label>${pals.length ? `<p class="rango-lbl usu-enc">${nEnc} ${nEnc === 1 ? "usuario encontrado" : "usuarios encontrados"} en todas las listas${pag[0] !== "todos" ? ` · <button type="button" class="link" data-act="usu-pag" data-p="todos">ver en Todos</button>` : ""}</p>` : ""}`;
   return `${buscador}<div class="rep-botones usu-pags" role="group" aria-label="Página" ${enLC ? "hidden" : ""}>${PAGSV.map(([k, l, cs]) => `<button type="button" data-act="usu-pag" data-p="${k}" aria-pressed="${pag[0] === k}"><span class="usu-pi" aria-hidden="true">${usuIco(k)}</span><span>${l}</span><b>${cs.every(c => US.cargado[c]) ? cs.reduce((a, c) => a + (US.data[c] || []).length, 0) : "…"}</b></button>`).join("")}</div>
     ${pag[0] === "clientes" ? `<div class="usu-fam" role="group" aria-label="Organizar por producto">${[["", "Todos", "👥"], ["papa", "Papas", "🥔"], ["agua", "Agua", "💧"]].map(([k, l, e]) => `<button type="button" class="usu-fam-b ${k ? "f-" + k : ""}" data-act="usu-fam" data-v="${k}" aria-pressed="${US.fam === k}"><span class="usu-fe" aria-hidden="true">${e}</span>${l}${k ? ` <b>${fmtN(famN[k])}</b>` : ""}</button>`).join("")}</div>${US.fam ? `<p class="muted-s usu-fam-t">Clientes que han pedido ${US.fam === "papa" ? "papas" : "agua"}.</p>` : ""}` : ""}
+    ${pag[0] === "clientes" ? jcPanelHTML() : ""}
     ${pag[0] === "clientes" ? `<div class="usu-tipo usu-tipo-ico" role="group" aria-label="Tipo de cliente">${[["", "Todos", cli.length, "todos"], ["Local comercial", "Local comercial", nLoc, "usuarios_pos"], ["Particular", "Particular", nPar, "casa"], ["__pos", "Punto de venta", (subPC(), PCL.cargado ? PCL.docs.length : "…"), "boleta"]].map(([v, l, n, ic]) => `<button type="button" data-act="usu-tipo" data-v="${esc(v)}" aria-pressed="${US.tipo === v}"><span class="usu-pi" aria-hidden="true">${usuIco(ic)}</span><span>${l} · ${n}</span></button>`).join("")}</div>` : ""}
     ${pag[0] === "clientes" && US.tipo === "__pos" ? `${usuPosLocHTML()}<div id="pc-panel">${posClientesHTML()}</div>` : pag[0] === "todos" ? todosUsuHTML(secciones) : visibles.map(([t, l, lista]) => `<section class="usu-sec">${pag[0] === "clientes" || pag[0] === "todos" ? `<h3 class="sec">${esc(pag[0] === "todos" && t === "clientes" ? "Clientes · " + l : l)} <small>${US.cargado[t] ? `${lista.length} ${lista.length === 1 ? "usuario" : "usuarios"}` : "cargando…"}</small></h3>` : ""}
       ${!US.cargado[t] ? "" : lista.length ? tabla(t, lista) : `<p class="muted usu-vacio">Aún no hay cuentas.</p>`}</section>`).join("")}
@@ -15103,6 +15182,7 @@ function nvPanelVentasHTML() {
 /* Administrador › Sistema › «Últimos botones»: los 20 botones agregados más recientemente a 100% Natural, del más nuevo al más antiguo.
    Al agregar un botón nuevo, se suma arriba de esta lista. l = sección de Administrador que se abre con «Abrir». */
 const ULT_BOTONES = [
+  { f: "2026-12-24", i: "👯", n: "Usuarios repetidos", d: "Administrador › Lista clientes", l: "capt", x: "Junta en un solo usuario los pedidos de un cliente que tiene dos cuentas." },
   { f: "2026-12-22", i: "⚡", n: "Pedidos prioritarios", d: "Administrador › Pedidos", l: "prior", x: "Todos los pedidos con prioridad que aún no se entregan, por fecha y horario." },
   { f: "2026-12-22", i: "📤", n: "Compartir pedido (en Buscar pedido y al crear)", d: "Administrador › Buscar pedido y Crear pedido", l: "bus", x: "Comparte la imagen del pedido desde los resultados o apenas se crea." },
   { f: "2026-12-21", i: "💧", n: "Bidones del día", d: "Administrador › Pedidos del día", l: "pdia", x: "Bidones de agua del día por tamaño y por estado." },
@@ -26392,6 +26472,10 @@ body.con-adt #msj-btn,body.con-adt #rad-btn{display:none!important}
 .prwa-l input{width:20px;height:20px;margin-top:2px;flex:none}.prwa-l span{display:grid;gap:2px}.prwa-l small{opacity:.75}.prwa-ver pre{white-space:pre-wrap;font:inherit;font-size:.85rem;background:var(--surface-2,#f1f5f9);border-radius:10px;padding:10px;max-height:240px;overflow:auto}
 .prwa-acc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.prwa-env{flex:1 1 220px;min-height:50px;font-weight:800}.prwa-nota{margin:2px 0 10px}.prwa-img{display:block;width:100%;border-radius:14px;border:1px solid var(--line,#e2e8f0)}
 .prwa-t{font-weight:700;margin:12px 0 6px}.prwa-reps{display:flex;flex-wrap:wrap;gap:8px}.prwa-wa{background:#25d366;color:#fff;border-color:#25d366}
+.uc-dirs{display:flex;flex-direction:column;gap:5px;min-width:0}.uc-dirs-t{font-size:.75rem;font-weight:800;color:var(--rc,#0e7490)}.uc-d1{display:block;padding:5px 9px;border-radius:10px;background:var(--surface-2,#f1f5f9);border:1px solid var(--line,#e2e8f0);font-size:.84rem;line-height:1.3;text-align:left;overflow-wrap:anywhere}.uc-d1 b{display:block;font-size:.76rem}
+.jc-chip{display:inline-block;margin-top:5px;padding:4px 9px;border-radius:99px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;font:inherit;font-size:.76rem;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.jc-box{margin:10px 0;border:1px solid #fcd34d;border-radius:14px;background:#fffbeb;color:#1f2937;overflow:hidden}.jc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;background:transparent;color:#78350f;font:inherit;text-align:left;cursor:pointer}.jc-h>span:nth-child(2){flex:1;min-width:0}.jc-h small{display:block;font-size:.78rem;color:#92400e}.jc-h em{font-style:normal;font-weight:800;padding:2px 11px;border-radius:99px;background:#b45309;color:#fff}
+.jc-l{display:grid;gap:10px;padding:0 10px 12px}.jc-g{padding:10px;border-radius:12px;background:#fff;border:1px solid #e5e7eb;color:#1f2937}.jc-m{margin:0 0 8px;font-weight:700;font-size:.86rem}.jc-m.si{color:#166534}.jc-m.ojo{color:#b45309}.jc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jc-u{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid #e5e7eb;overflow-wrap:anywhere}.jc-u.queda{border-color:#16a34a;background:#f0fdf4}.jc-u.va{border-color:#fca5a5;background:#fef2f2}.jc-u small{font-size:.78rem;color:#475569;line-height:1.3}.jc-r{font-size:.74rem;font-weight:800}.queda .jc-r{color:#166534}.va .jc-r{color:#b91c1c}.jc-g .acciones{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.jc-g .acciones .btn{flex:1 1 140px;min-height:44px}.jc-g .acciones .uc-si{background:#b91c1c;border-color:#b91c1c;color:#fff}.jc-c p{margin:10px 0 0;font-size:.86rem;line-height:1.4}
 .uc-n:has(.uc-prfs){flex:1 1 auto;min-width:0}.uc-prfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px;width:100%}.uc-prfs-t{grid-column:1/-1;font-size:.75rem;font-weight:800;color:var(--rc,#0e7490);text-transform:uppercase;letter-spacing:.03em}
 .uc-prf{display:flex;flex-direction:column;gap:1px;padding:6px 10px;min-width:0;border-radius:12px;background:var(--surface-2,#f1f5f9);border:1px solid var(--line,#e2e8f0);font-size:.82rem;line-height:1.25;max-width:100%}.uc-prf small{font-size:.74rem;opacity:.75;white-space:normal}.uc-prf-p{font-weight:700;justify-content:center}
 .aent{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;border-radius:12px;border:1px dashed #94a3b8;background:var(--surface-2,#f1f5f9);color:#475569;font-weight:700;font-size:.82rem;text-align:left;line-height:1.2}
