@@ -1075,7 +1075,7 @@ body.con-usu header.top{background:transparent!important;border-bottom:0!importa
 .rq-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}.rq-card{border:1px solid var(--line);border-left:5px solid #d97706;border-radius:14px;padding:12px;background:var(--surface,#fff);display:grid;gap:8px}.rq-card.e-ok{border-left-color:#16a34a}.rq-card.e-falta{border-left-color:#dc2626}
 .rq-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.rq-chip{border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;background:#fef3c7;color:#92400e;white-space:nowrap}.rq-chip.e-ok{background:#dcfce7;color:#166534}.rq-chip.e-falta{background:#fee2e2;color:#991b1b}
 .rq-card p{margin:0}.rq-tbl td.c{text-align:center;width:2em}.rq-card .acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rq-card .acciones .btn{min-height:46px}.rq-resp{font-size:.9rem;font-weight:700}
-.campo.reg-mapa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.dir-ok,.dir-ok-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:800;white-space:nowrap}.dir-ok{padding:6px 12px;font-size:.92rem}.dir-ok-chip{padding:1px 8px;font-size:.76rem;vertical-align:middle}
+.campo.reg-mapa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.dir-ok,.dir-ok-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:800;white-space:nowrap}.dir-ok{padding:6px 12px;font-size:.92rem}.dir-v{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;border-radius:50%;background:#15803d;color:#fff;font-size:.82em;font-weight:900;line-height:1;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dir-v[hidden]{display:none}.dir-ok-chip{padding:1px 8px;font-size:.76rem;vertical-align:middle}
 .btn.chicharra{background:#f59e0b;color:#1f1300;border-color:#d97706;font-weight:800;flex-basis:100%}.btn.chicharra.hecha{background:#fef3c7;color:#78350f;border-color:#f59e0b}.btn.chicharra:disabled{opacity:.85}.llega-cli{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;color:#78350f;animation:llegaP 1.2s ease-in-out 3}.llega-cli>span{font-size:1.5rem;line-height:1}.llega-cli b{display:block;font-size:1.02rem}.llega-cli small{display:block;font-size:.85rem}@keyframes llegaP{50%{transform:scale(1.03)}}
 .adt-grp{margin:0 0 8px}.adt-grp>summary{list-style:none;cursor:pointer}.adt-grp>summary::-webkit-details-marker{display:none}.adt-grp>summary h4{display:flex;align-items:center;gap:6px}
 .adt-punto{flex:none;width:10px;height:10px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2);animation:adtPunto 1.6s ease-in-out infinite}@keyframes adtPunto{50%{box-shadow:0 0 0 6px rgba(22,163,74,0)}}.adt-grp>summary h4 span{font-weight:600;opacity:.7}.adt-grp>summary h4::after{content:"▾";margin-left:auto;opacity:.6}.adt-grp:not([open])>summary h4::after{content:"▸"}.adt-dia{margin:8px 0 4px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0e7490}.adt-dia span{opacity:.7;font-weight:600}
@@ -3228,7 +3228,7 @@ function pintarPorAprobar() {
       <div class="aprobar-h"><span aria-hidden="true">🔔</span><b>${lista.length === 1 ? "1 pedido nuevo por enviar" : `${lista.length} pedidos nuevos por enviar`}</b><small>Los repartidores lo verán cuando lo envíes.</small></div>
       ${lista.map(p => `<article class="aprobar-p ap-col-${avisoPagoColor(p)}">
         <div class="ap-info"><b>${esc(p.clienteNombre || "Cliente")}${p.clienteTipo ? ` · ${esc(tipoTxt(p.clienteTipo))}` : ""}</b>
-          <span>${esc(p.direccion || "")}${p.depto ? ", " + esc(p.depto) : ""} · ${esc(p.comuna || "")}</span>
+          <span>${esc(p.direccion || "")}${p.depto ? ", " + esc(p.depto) : ""} · ${esc(p.comuna || "")}${dirVS(p)}</span>
           <span>${esc(cap(fmtFecha(p.fechaEntrega)))} · ${esc(p.horario || "")} · <b>${clp(Number(p.total) || 0)}</b></span>
           <small>${items(p).map(i => `${fmtN(Number(i.cant) || 0)}× ${esc(i.nombre || "")} ${esc(i.detalle || "")}`).join(" · ")}</small>${avisoPagoHTML(p)}</div>
         <button type="button" class="btn primario" data-act="enviar-rep" data-id="${esc(p.id)}">Enviar a repartidores</button>
@@ -7823,6 +7823,19 @@ const DMAP = { ok: new Set(), abierto: false, t: null };
 const dmapClave = (dir, com) => rNorm(String(dir || "") + "|" + String(com || "")).replace(/\s+/g, " ").trim();
 /* ¿La dirección actual de la cuenta fue verificada en el mapa? (Si la dirección cambia, deja de estar verificada.) */
 const dirVerif = c => !!c && !!c.direccion && Array.isArray(c.dirConf) && c.dirConf.includes(dmapClave(c.direccion, c.comuna));
+/* Pedidos: signo de verificación junto a la dirección si el cliente la confirmó en el mapa. Se compara la dirección del pedido
+   con las verificadas de su cuenta, sin tildes ni signos («Con-Con» y «Concón» son iguales; «Viña» es Viña del Mar). */
+const dvClave = (dir, com) => { const c = rNorm(com).replace(/[^a-z]/g, ""); return rNorm(dir).replace(/[^a-z0-9]+/g, " ").trim() + "|" + (c === "vina" ? "vinadelmar" : c); };
+const dvDe = l => new Set((Array.isArray(l) ? l : []).map(k => { const i = String(k).lastIndexOf("|"); return i < 0 ? "" : dvClave(String(k).slice(0, i), String(k).slice(i + 1)); }));
+function dvOk(cid, k) {
+  if (!cid || !k) return false;
+  if (S.portal === "cliente" || S.portal === "cfd") { const c = S.ses.cliente; return !!c && c.id === cid && dvDe([...(Array.isArray(c.dirConf) ? c.dirConf : []), ...DMAP.ok]).has(k); }
+  const l = (S.dirOks || {})[cid]; return !!l && l.has(k);
+}
+const dirVS = p => { if (!p || !p.clienteId || !p.direccion || p.retiro) return ""; if (S.portal !== "cliente" && S.portal !== "cfd" && !S.tiposSub) setTimeout(asegurarTipos, 0);
+  const k = dvClave(p.direccion, p.comuna); return ` <span class="dir-v" role="img" aria-label="Dirección verificada" title="Dirección verificada en el mapa" data-dvc="${esc(p.clienteId)}" data-dvk="${esc(k)}"${dvOk(p.clienteId, k) ? "" : " hidden"}>✓</span>`; };
+/* Cuando llegan los datos de los clientes, se muestran u ocultan los signos que ya están en pantalla. */
+function dvPintar() { document.querySelectorAll(".dir-v").forEach(x => { x.hidden = !dvOk(x.dataset.dvc, x.dataset.dvk); }); }
 function dmapConfirmada(dir, com) { const k = dmapClave(dir, com), c = S.ses.cliente || {}; return DMAP.ok.has(k) || (Array.isArray(c.dirConf) && c.dirConf.includes(k)); }
 function dmapGuardar(dir, com) {
   const k = dmapClave(dir, com), c = S.ses.cliente; DMAP.ok.add(k);
@@ -8327,7 +8340,7 @@ function gpdPedidoHTML(p) {
     <div class="ped-gpd-de">👥 Pedido de <b>${esc(nom)}</b></div>
     <div class="ped-h"><b class="t">Pedido N° ${Number(p.numCliente) || "–"}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
-    <p class="meta">${p.solicitante ? `Pedido por ${esc(p.solicitante)}<br>` : ""}${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}</p>
+    <p class="meta">${p.solicitante ? `Pedido por ${esc(p.solicitante)}<br>` : ""}${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${dirVS(p)}</p>
     ${itemsHTML(items(p), !verPrecios(), p)}
     <div class="ped-f"><span class="tot">${verPrecios() ? `Total <b>${clp(p.total)}</b>` : `${items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0)} productos`}</span><span class="estado-txt">${esc(pie)}</span></div>
   </article>`;
@@ -8359,7 +8372,7 @@ function pedidoClienteHTML(p) {
     ${creadoHTML(p)}
     ${origenTagHTML(p)}
     ${p.estado === "en_camino" && p.msgRep ? `<div class="msg-cli"><span class="msg-cli-ico" aria-hidden="true">💬</span><div><small>${esc(p.repartidorNombre || "Tu repartidor")} · ${haceMin(Number(p.msgRepEn) || 0)}</small><b>${esc(p.msgRep)}</b></div></div>` : ""}
-    <p class="meta">${p.pago ? "Pago: " + esc(p.pago) + "<br>" : ""}${p.solicitante ? `Pedido por ${esc(p.solicitante)}<br>` : ""}${esc(dirTxt(p))}, ${esc(p.comuna)}</p>
+    <p class="meta">${p.pago ? "Pago: " + esc(p.pago) + "<br>" : ""}${p.solicitante ? `Pedido por ${esc(p.solicitante)}<br>` : ""}${esc(dirTxt(p))}, ${esc(p.comuna)}${dirVS(p)}</p>
     ${itemsHTML(items(p), !verPrecios(), p)}
     ${pedKgHTML(p)}
     ${bidonesPedidoHTML(p, false, sinMontoBid())}
@@ -8986,7 +8999,7 @@ function asegurarTipos() {
   if (S.tiposSub || !S.db) return;
   S.tiposSub = true;
   S.db.collection("clientes").limit(10000).onSnapshot(s => {
-    const o = {}; s.docs.forEach(d => { o[d.id] = (d.data() || {}).tipo || ""; }); S.tipos = o; renderListas();
+    const o = {}, dv = {}; s.docs.forEach(d => { const x = d.data() || {}; o[d.id] = x.tipo || ""; if (Array.isArray(x.dirConf) && x.dirConf.length) dv[d.id] = dvDe(x.dirConf); }); S.tipos = o; S.dirOks = dv; renderListas(); dvPintar();
     if (S.portal === "admin" && $("#admin-panel") && (AD.tab === "total" || AD.tab === "pagos")) renderAdminPanel();
   }, e => console.warn("clientes/tipos", e));
 }
@@ -9889,7 +9902,7 @@ function rmapPopup(p, aprox) {
   const its = items(p), gm = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${distDir(p.direccion)}, ${nomComuna(p.comuna)}, Chile`);
   const est = p.estado === "pendiente" ? (p.repartidorId ? "Pendiente" : "Por tomar") : p.estado === "en_camino" ? `En camino${p.repartidorNombre ? " · " + p.repartidorNombre : ""}` : "Entregado";
   return `<div class="rmap-pop"><b>${esc(p.clienteNombre || "Cliente")}</b><small>#${codigo(p.id)} · ${esc(est)}</small>
-    <p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${aprox ? ` <em>(ubicación aproximada)</em>` : ""}</p>
+    <p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${dirVS(p)}${aprox ? ` <em>(ubicación aproximada)</em>` : ""}</p>
     ${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}${p.telefono ? `<p>📞 <a href="tel:${esc(String(p.telefono).replace(/\s/g, ""))}">${esc(p.telefono)}</a></p>` : ""}
     <ul>${its.map(i => `<li>${Number(i.cant) || 0}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : (i.nombre || i.id))}</li>`).join("")}</ul>
     ${p.nota ? `<p class="rmap-nota">📝 ${esc(p.nota)}</p>` : ""}
@@ -10161,7 +10174,7 @@ function rutaHojaHTML(r) {
   const mias = rutasDia().filter(rutaMia);
   return `<div class="rsec-top"><div><b><span class="ruta-pt" style="--rc:${col}"></span>🚚 ${esc(rutaNom(r))}</b><small>${fmtN(peds.length)} ${peds.length === 1 ? "pedido" : "pedidos"}${r.repartidorNombre && !mia ? " · " + esc(r.repartidorNombre) : ""}${r.id === RUTA.act ? " · ruta activa" : ""}</small></div><span class="rsec-chip" style="--c:${RUTA_EST_COL[est]}">${RUTA_EST_TXT[est]}</span><button type="button" class="rsec-x" data-act="ruta-cerrar" aria-label="Cerrar">✕</button></div>
     ${mias.length > 1 ? `<div class="ruta-chips" role="group" aria-label="Mis rutas">${mias.map(x => `<button type="button" class="ruta-chip" style="--rc:${rutaColor(x)}" data-act="ruta-ver" data-id="${esc(x.id)}" aria-pressed="${x.id === r.id}">${esc(x.codigo)} · ${fmtN((x.pedidos || []).length)}</button>`).join("")}</div>` : ""}
-    ${peds.length ? `<ul class="rsec-peds">${peds.map((p, i) => `<li class="ruta-li"><span><b>${i + 1}. ${esc(p.clienteNombre || "Cliente")}</b><small>#${esc(codigo(p.id))} · ${esc(dirTxt(p))} · ${esc(items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : it.id}`).join(", "))}${p.estado === "entregado" ? " · ✅ entregado" : p.estado === "en_camino" ? " · 🚚 en camino" : ""}</small></span>${mia ? `<button type="button" class="link" data-act="ruta-quitar" data-id="${esc(r.id)}" data-p="${esc(p.id)}">Quitar</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted-s">Esta ruta no tiene pedidos.</p>`}
+    ${peds.length ? `<ul class="rsec-peds">${peds.map((p, i) => `<li class="ruta-li"><span><b>${i + 1}. ${esc(p.clienteNombre || "Cliente")}</b><small>#${esc(codigo(p.id))} · ${esc(dirTxt(p))}${dirVS(p)} · ${esc(items(p).map(it => `${Number(it.cant) || 0}× ${PROD[it.id] ? etiqueta(PROD[it.id]) : it.id}`).join(", "))}${p.estado === "entregado" ? " · ✅ entregado" : p.estado === "en_camino" ? " · 🚚 en camino" : ""}</small></span>${mia ? `<button type="button" class="link" data-act="ruta-quitar" data-id="${esc(r.id)}" data-p="${esc(p.id)}">Quitar</button>` : ""}</li>`).join("")}</ul>` : `<p class="muted-s">Esta ruta no tiene pedidos.</p>`}
     ${mia ? `<p class="muted-s ruta-tip">👆 Mantén presionado otro pedido 3 segundos para agregarlo ${r.id === RUTA.act ? "a esta ruta" : "a la ruta activa"}.</p>` : ""}
     ${locs.map(l => `<div class="rsec-loc"><h4>${l === "agua" ? "💧" : "🥔"} ${RQ_LOC[l]} · total de la ruta</h4><ul>${rqItemsTxt(tot[l])}</ul>${rq.filter(q => q.local === l).map(q => `<p class="rsec-est e-${q.estado}">${rqEstTxt(q)}</p>`).join("")}</div>`).join("")}
     ${mia ? `<div class="rsec-acc">
@@ -10867,7 +10880,7 @@ function prioPopRevisar(lista) {
     <div class="prio-pop-ico" aria-hidden="true">⚡</div><h2 id="prio-pop-t">Pedido prioritario</h2>
     <p class="prio-pop-sub">${esc(p.prioridadPor || "El administrador")} marcó con prioridad un pedido que llevas. <b>Entrégalo primero.</b></p>
     <div class="prio-pop-ped"><b>${esc(p.clienteNombre || "Cliente")}</b> <span class="muted-s">#${esc(codigo(p.id))}</span>
-      ${p.retiro ? `<p>🏪 Retira en el local</p>` : `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</p>`}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}${prods ? `<p>📦 ${esc(prods)}</p>` : ""}${p.telefono ? `<p>📞 ${esc(p.telefono)}</p>` : ""}</div>
+      ${p.retiro ? `<p>🏪 Retira en el local</p>` : `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}${dirVS(p)}</p>`}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}${prods ? `<p>📦 ${esc(prods)}</p>` : ""}${p.telefono ? `<p>📞 ${esc(p.telefono)}</p>` : ""}</div>
     <div class="prio-pop-acc"><button type="button" class="btn primario" data-pp="ver">📋 Ver pedido</button><button type="button" class="btn suave" data-pp="ok">Entendido</button></div></div>`;
   m.addEventListener("click", e => { const b = e.target.closest("[data-pp]"); if (!b) return; cerrar();
     if (b.dataset.pp === "ver") setTimeout(() => { const el = document.querySelector(`[data-pid="${CSS.escape(p.id)}"], [data-id="${CSS.escape(p.id)}"]`); const card = el && (el.closest("article, .comanda, .ped") || el); if (card) { card.scrollIntoView({ block: "center", behavior: "smooth" }); card.classList.add("ped-recien"); setTimeout(() => card.classList.remove("ped-recien"), 4000); } }, 200); });
@@ -11036,7 +11049,7 @@ function rutaPanelHTML(lista) {
     <div class="pg-2"><label class="campo"><span>Repartidor</span><select id="ruta-rep">${reps.length ? reps.map(([id, n]) => `<option value="${esc(id)}" ${R.rep === id ? "selected" : ""}>${esc(n)}</option>`).join("") : `<option value="">No hay repartidores</option>`}</select></label>
     <label class="campo"><span>Salida desde</span><select id="ruta-sal">${RUTA_COM.map(([k, n]) => `<option value="${k}" ${R.salida === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
     <p class="muted-s">Orden sugerido para <b>${fmtN(orden.length)}</b> ${orden.length === 1 ? "pedido" : "pedidos"} · recorrido estimado ≈ <b>${fmtL(km * 1.3)} km</b>. Primero los con prioridad y los que deben entregarse antes de las 14:00; luego el resto, siempre al más cercano.${sinUbic ? ` ${fmtN(sinUbic)} sin comuna reconocida quedan según su dirección.` : ""}</p>
-    <ol class="ruta-lista">${orden.map(p => `<li><b>${esc(p.clienteNombre || "Cliente")}</b><span>${esc(p.direccion || "")}${p.depto ? ", " + esc(p.depto) : ""} · ${esc(nomComuna(p.comuna))}${p.horario && p.horario !== "10:00–18:00" ? ` · <b>${esc(p.horario)}</b>` : ""}${esPrio(p) ? " · ⚡" : ""}</span></li>`).join("")}</ol>
+    <ol class="ruta-lista">${orden.map(p => `<li><b>${esc(p.clienteNombre || "Cliente")}</b><span>${esc(p.direccion || "")}${p.depto ? ", " + esc(p.depto) : ""} · ${esc(nomComuna(p.comuna))}${dirVS(p)}${p.horario && p.horario !== "10:00–18:00" ? ` · <b>${esc(p.horario)}</b>` : ""}${esPrio(p) ? " · ⚡" : ""}</span></li>`).join("")}</ol>
     ${links.length ? `<p class="ruta-maps">🗺️ Ver ruta en Google Maps: ${links.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${links.length > 1 ? `Tramo ${i + 1}` : "Abrir ruta"}</a>`).join(" · ")}</p>` : ""}
     <p class="err" id="ruta-err" role="alert"></p>
     <div class="acciones ruta-acc"><button type="button" class="btn primario" data-act="ruta-ok" ${orden.length && reps.length && !R.guardando ? "" : "disabled"}>${R.guardando ? "Tomando pedidos…" : `✓ Tomar ${fmtN(orden.length)} ${orden.length === 1 ? "pedido" : "pedidos"} en este orden`}</button><button type="button" class="btn suave" data-act="ruta-no">Cancelar</button></div>
@@ -11113,7 +11126,7 @@ function tdHTML(act, me) {
       <article class="td-card${esPrio(p) ? " prio" : ""}">
         ${esPrio(p) ? `<span class="prio-tag">⚡ Entrega prioritaria</span>` : ""}
         <p class="td-cli">${esc(p.clienteNombre || "Cliente")}</p>
-        <p class="td-dir">${esc(dir)}</p>
+        <p class="td-dir">${esc(dir)}${dirVS(p)}</p>
         <p class="td-com">${esc(nomComuna(p.comuna))}${p.horario ? ` · 🕒 ${esc(p.horario)}` : ""} · #${esc(codigo(p.id))}</p>
         ${itemsHTML(items(p), true)}
         ${p.nota ? `<p class="td-nota">📝 ${esc(p.nota)}</p>` : ""}
@@ -11310,7 +11323,7 @@ function comandaHTML(p, me, conFecha) {
     <div class="cli">
       <span class="nom">${esc(p.clienteNombre)}</span>${tipoChip(tipoCli(p))}${usuChip(p, true)}
       ${p.solicitante ? `<span class="quien">Pedido por ${esc(p.solicitante)}</span>` : ""}
-      <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small></span>
+      <span class="dir">${esc(p.direccion)}${p.depto ? ` <b class="depto">${esc(p.depto)}</b>` : ""} <small>· ${esc(p.comuna)}</small>${dirVS(p)}</span>
       <a class="mapa" href="${mapa}" target="_blank" rel="noopener">Abrir en el mapa ↗</a>${S.portal === "repartidor" && p.clienteTipo === "Local comercial" && p.clienteId ? `<button type="button" class="msj-ped-btn" data-act="rep-horloc" data-cli="${esc(p.clienteId)}" aria-expanded="false">🕒 Horario del local</button><span class="rep-horloc" data-cli="${esc(p.clienteId)}" hidden></span>` : ""}${S.portal === "repartidor" ? `<button type="button" class="msj-ped-btn" data-msj="rep-cli" data-id="${esc(p.id)}">💬 Avisar al cliente</button>` : S.portal === "admin" ? `<button type="button" class="msj-ped-btn" data-msj="ped" data-id="${esc(p.id)}" data-cod="${esc(codigo(p.id))}">💬 Mensaje</button>` : ""}
     </div>
     ${itemsHTML(items(p), true)}
@@ -11469,7 +11482,7 @@ function sinTomarAhora() {
 }
 function sinTomarHTML(ls) {
   return `<div class="sint-box" role="alertdialog" aria-modal="true" aria-labelledby="sint-t"><div class="sint-cab"><span aria-hidden="true">⏰</span><div><h2 id="sint-t">${ls.length === 1 ? "Hay un pedido sin tomar" : `Hay ${ls.length} pedidos sin tomar`}</h2><p>Ya están en su horario de entrega y ningún repartidor los ha tomado.</p></div></div>
-    <ul class="sint-lista">${ls.slice(0, 6).map(p => { const its = items(p); return `<li><div class="sint-inf"><b>${esc(p.clienteNombre || "Cliente")}</b><span class="sint-h">🕒 ${esc(p.horario || "")}</span><small>📍 ${esc([[p.direccion, p.depto].filter(Boolean).join(" "), p.comuna].filter(Boolean).join(", "))}</small><small>📦 ${esc(its.slice(0, 3).map(i => `${i.cant}× ${i.nombre || (PROD[i.id] ? etiqueta(PROD[i.id]) : "")}`).join(", "))}${its.length > 3 ? ` y ${its.length - 3} más` : ""}</small></div>
+    <ul class="sint-lista">${ls.slice(0, 6).map(p => { const its = items(p); return `<li><div class="sint-inf"><b>${esc(p.clienteNombre || "Cliente")}</b><span class="sint-h">🕒 ${esc(p.horario || "")}</span><small>📍 ${esc([[p.direccion, p.depto].filter(Boolean).join(" "), p.comuna].filter(Boolean).join(", "))}${dirVS(p)}</small><small>📦 ${esc(its.slice(0, 3).map(i => `${i.cant}× ${i.nombre || (PROD[i.id] ? etiqueta(PROD[i.id]) : "")}`).join(", "))}${its.length > 3 ? ` y ${its.length - 3} más` : ""}</small></div>
       <button type="button" class="btn primario chico" data-act="tomar" data-id="${esc(p.id)}" data-sint="1">Tomar</button></li>`; }).join("")}</ul>
     ${ls.length > 6 ? `<p class="muted-s">Y ${ls.length - 6} más en «Por tomar».</p>` : ""}
     <div class="sint-acc"><button type="button" class="btn suave" data-act="sint-ver">Ver por tomar</button><button type="button" class="btn suave" data-act="sint-tarde">Más tarde</button></div></div>`;
@@ -13309,7 +13322,7 @@ function papasUltimosHTML(fam = "papa") {
       <div class="pu-h"><b>${esc(p.nombre || p.clienteNombre || "Cliente")}</b>${est(p)}</div>
       <p class="pu-m">#${esc(codigo(p.id))}${hora ? ` · llegó ${esc(hora)}` : ""}${esPrio(p) ? " · ⚡ Prioridad" : ""}</p>
       <ul class="pu-its">${its.map(i => `<li><b>${fmtN(Number(i.cant) || 0)}×</b> ${esc(PROD[i.id].nombre || i.nombre || "")}${PROD[i.id].medida ? ` <small>${esc(PROD[i.id].medida)}</small>` : ""}</li>`).join("")}${otros > 0 ? `<li class="muted">+ ${otros} producto${otros === 1 ? "" : "s"} de ${fam === "agua" ? "papas" : "agua"}</li>` : ""}</ul>
-      <p class="pu-m">📅 Entrega ${esc(fmtFecha(pcDia(p)))}${p.horario ? ` · ${esc(p.horario)}` : ""}${dir ? `<br>📍 ${esc(dir)}` : ""}${p.nota ? `<br>📝 ${esc(p.nota)}` : ""}</p>
+      <p class="pu-m">📅 Entrega ${esc(fmtFecha(pcDia(p)))}${p.horario ? ` · ${esc(p.horario)}` : ""}${dir ? `<br>📍 ${esc(dir)}${dirVS(p)}` : ""}${p.nota ? `<br>📝 ${esc(p.nota)}` : ""}</p>
     </article>`;
   }
   return html;
@@ -17734,7 +17747,7 @@ function imprimirHTML() {
     <button type="button" class="btn ${IMP.soloRes ? "primario" : "suave"} imp-solo" data-act="imp-solo" aria-pressed="${!!IMP.soloRes}">📊 ${IMP.soloRes ? "Ver pedidos de la semana" : "Ver solo total semanal por cliente"}</button>
     ${IMP.soloRes ? (S.cargado ? (lista.length ? impResumenHTML(lista, false) : vacio("Sin pedidos esta semana", "Usa las flechas para ver otra semana.")) : `<p class="muted">Cargando pedidos…</p>`) : !S.cargado ? `<p class="muted">Cargando pedidos…</p>` : lista.length ? dias.filter(d => d.ps.length).map(d => `<section class="imp-dia"><h3 class="sec">${esc(cap(parse(d.f).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })))} <small>${d.ps.length} ${d.ps.length === 1 ? "pedido" : "pedidos"} · ${impCliTxt(impNCli(d.ps))}</small></h3>
       <ul class="imp-lista">${d.ps.map((x, i) => { const p = x.p; return `<li class="imp-ped"><div class="imp-top"><b><span class="imp-num">${i + 1}.</span> ${esc(p.clienteNombre || "Cliente")}</b>${pill(p.estado)}</div>
-        <p class="imp-meta">${p.numCliente ? `N° ${fmtN(p.numCliente)} · ` : ""}${esc(p.horario || "")} · ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${p.telefono ? " · " + esc(p.telefono) : ""}</p>
+        <p class="imp-meta">${p.numCliente ? `N° ${fmtN(p.numCliente)} · ` : ""}${esc(p.horario || "")} · ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${dirVS(p)}${p.telefono ? " · " + esc(p.telefono) : ""}</p>
         <p class="imp-prods">${impProds(x).map(esc).join("<br>")}</p>${impKg(x) ? `<p class="imp-kg">🥔 Papas: <b>${fmtL(impKg(x))} kg</b></p>` : ""}
         <p class="imp-pago">💳 <b>Pago:</b> ${p.pago ? esc(p.pago) : `<span class="muted">sin forma de pago</span>`}</p>
         <p class="imp-nota">📝 <b>Nota:</b> ${String(p.nota || "").trim() ? esc(String(p.nota).trim()) : `<span class="muted">sin nota</span>`}</p>
@@ -17747,7 +17760,7 @@ function hojaImpresionHTML() {
   return `<div class="pr-h"><h1>100% Natural · ${IMP.soloRes ? "Total semanal por cliente" : "Pedidos"}${fam}</h1><p>${esc(etiquetaPeriodo("semana", lunes, fin))} · ${fmtN(lista.length)} pedidos · ${impCliTxt(impNCli(lista))} · ${clp(tot)}</p></div>
     ${IMP.soloRes ? "" : dias.filter(d => d.ps.length).map(d => `<h2>${esc(cap(parse(d.f).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })))} · ${d.ps.length} ${d.ps.length === 1 ? "pedido" : "pedidos"} · ${impCliTxt(impNCli(d.ps))}</h2>
       <table><thead><tr><th class="ck">✓</th><th class="imp-n">N°</th><th>Cliente</th><th>Dirección</th><th>Horario</th><th>Productos</th><th>Total</th><th>Estado</th></tr></thead><tbody>
-      ${d.ps.map((x, i) => { const p = x.p; return `<tr><td class="ck">☐</td><td class="imp-n">${i + 1}</td><td><b>${esc(p.clienteNombre || "Cliente")}</b>${p.numCliente ? `<br>N° ${fmtN(p.numCliente)}` : ""}${p.telefono ? `<br>${esc(p.telefono)}` : ""}</td><td>${esc(dirTxt(p))}${p.comuna ? `<br>${esc(p.comuna)}` : ""}</td><td>${esc(p.horario || "")}</td><td>${impProds(x).map(esc).join("<br>")}${impKg(x) ? `<br><b>Papas: ${fmtL(impKg(x))} kg</b>` : ""}${p.nota ? `<br><i>Nota: ${esc(p.nota)}</i>` : ""}</td><td class="r">${clp(impTotal(x))}<br>Pago: ${p.pago ? esc(p.pago) : "—"}</td><td>${esc(ESTADO[p.estado] || "Pendiente")}${p.repartidorNombre ? `<br>${esc(p.repartidorNombre)}` : ""}</td></tr>`; }).join("")}
+      ${d.ps.map((x, i) => { const p = x.p; return `<tr><td class="ck">☐</td><td class="imp-n">${i + 1}</td><td><b>${esc(p.clienteNombre || "Cliente")}</b>${p.numCliente ? `<br>N° ${fmtN(p.numCliente)}` : ""}${p.telefono ? `<br>${esc(p.telefono)}` : ""}</td><td>${esc(dirTxt(p))}${dirVS(p)}${p.comuna ? `<br>${esc(p.comuna)}` : ""}</td><td>${esc(p.horario || "")}</td><td>${impProds(x).map(esc).join("<br>")}${impKg(x) ? `<br><b>Papas: ${fmtL(impKg(x))} kg</b>` : ""}${p.nota ? `<br><i>Nota: ${esc(p.nota)}</i>` : ""}</td><td class="r">${clp(impTotal(x))}<br>Pago: ${p.pago ? esc(p.pago) : "—"}</td><td>${esc(ESTADO[p.estado] || "Pendiente")}${p.repartidorNombre ? `<br>${esc(p.repartidorNombre)}` : ""}</td></tr>`; }).join("")}
       </tbody></table>`).join("")}
     ${impResumenHTML(lista, true)}
     <p class="pr-pie">Impreso el ${esc(new Date().toLocaleString("es-CL"))}</p>`;
@@ -18892,7 +18905,7 @@ function pedAdmCardHTML(p, o) {
     return `<article class="ped ${codigo(p.id) === q ? "bus-exacto" : ""}${S.repNuevo === p.id ? " ped-recien" : ""}${o && o.sinFac ? " ped-ult" : ""}" data-pid="${esc(p.id)}">
       <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(cliAct(p).nombre || p.clienteNombre || "Cliente")}${cliAct(p).nombre && p.clienteNombre && norm(cliAct(p).nombre) !== norm(p.clienteNombre) ? `<small class="bus-antes"> (en el pedido: ${esc(p.clienteNombre)})</small>` : ""}<br>${tipoChip(tipoCli(p) || "Sin tipo")}${usuChip(p)}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
-      <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${p.telefono && !enRep ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
+      <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna || "")}${dirVS(p)}${p.telefono && !enRep ? " · " + waA(p.telefono) : ""}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
       ${itemsHTML(its, enRep, p)}
       ${bidonesPedidoHTML(p, false)}
       ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
@@ -19371,7 +19384,7 @@ function adPedidoHTML({ p, its }) {
   return `<article class="ped${AD.recien && AD.recien.id === p.id && Date.now() < AD.recien.hasta ? " ped-recien" : ""}" data-pid="${esc(p.id)}">
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">${esc(p.clienteNombre)}<br>${tipoChip(tipoCli(p))}${usuChip(p)}</b>${pill(p.estado)}</div>
     ${creadoHTML(p)}
-    <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna)}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
+    <p class="meta">${esc(dirTxt(p))}, ${esc(p.comuna)}${dirVS(p)}${p.origen === "admin" ? " · Creado por administrador" : p.origen === "repartidor" ? " · Creado por repartidor" : ""}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>
     ${itemsHTML(its, false, p)}
     ${notaPedHTML(p)}
     ${AD.local === "agua" ? bidonesPedidoHTML(p, false) : ""}
@@ -21777,7 +21790,7 @@ async function usuPedidos(id, nom) {
   const fila = p => { const its = items(p);
     return `<details class="usp-p" style="--c:${col[p.estado] || "#475569"}"><summary><span class="usp-f">${esc(p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "Sin fecha")}</span><span class="usp-e">${esc(ESTADO[p.estado] || p.estado || "")}</span><b>${clp(Number(p.total) || 0)}</b>
       <small>#${esc(codigo(p.id))} · ${esc(its.map(i => `${Number(i.cant) || 0}× ${PROD[i.id] ? etiqueta(PROD[i.id]) : (i.nombre || i.id)}`).join(", ") || "Sin productos")}</small></summary>
-      <div class="usp-d">${p.direccion ? `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}</p>` : p.retiro ? `<p>🏪 Retiro en local</p>` : ""}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}
+      <div class="usp-d">${p.direccion ? `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${dirVS(p)}</p>` : p.retiro ? `<p>🏪 Retiro en local</p>` : ""}${p.horario ? `<p>🕒 ${esc(p.horario)}</p>` : ""}
         ${p.pago ? `<p>💳 ${esc(p.pago)}</p>` : ""}${p.repartidorNombre ? `<p>🛵 ${esc(p.repartidorNombre)}</p>` : ""}${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}
         <ul>${its.map(i => `<li>${Number(i.cant) || 0}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : (i.nombre || i.id))}</li>`).join("")}</ul></div></details>`; };
   m.innerHTML = caja(ps.length ? `<p class="usp-res">${fmtN(ps.length)} ${ps.length === 1 ? "pedido" : "pedidos"} · total ${clp(tot)}${ps.length > val.length ? ` <small>(sin contar ${fmtN(ps.length - val.length)} cancelado${ps.length - val.length === 1 ? "" : "s"})</small>` : ""}</p><div class="usp-l">${ps.map(fila).join("")}</div>`
@@ -22455,7 +22468,7 @@ function ubqResHTML(Q) {
     <p class="muted-s adbq-ayuda">${ubqEsCli() ? "Escribe el nombre de un producto, una sección o el código de uno de tus pedidos (#A3F9K)." : "Escribe el nombre o teléfono de un cliente, el código de un pedido (#A3F9K), una dirección, un producto o el nombre de una sección."}</p>`;
   const f = xs => xs.filter(r => pals.every(w => ubqPal(r.txt, w)));
   const peds = ubqPedidos(), est = p => p.estado === "entregado" ? "Entregado" : p.estado === "cancelado" ? "Cancelado" : p.estado === "en_camino" ? `En camino${p.repartidorNombre ? " · " + p.repartidorNombre : ""}` : "Pendiente";
-  const pedDet = p => `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</p>${p.fechaEntrega ? `<p>📅 ${esc(cap(fmtFecha(p.fechaEntrega)))}${p.horario ? " · 🕒 " + esc(p.horario) : ""}</p>` : ""}${p.telefono && !ubqEsCli() ? `<p>📞 <a href="tel:${esc(String(p.telefono).replace(/\s/g, ""))}">${esc(p.telefono)}</a></p>` : ""}<ul>${items(p).map(i => `<li>${fmtN(Number(i.cant) || 0)}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : i.nombre || i.id)}</li>`).join("")}</ul>${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}<p class="ubq-est">${esc(est(p))}${p.total ? " · " + clp(p.total) : ""}</p>`;
+  const pedDet = p => `<p>📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}${dirVS(p)}</p>${p.fechaEntrega ? `<p>📅 ${esc(cap(fmtFecha(p.fechaEntrega)))}${p.horario ? " · 🕒 " + esc(p.horario) : ""}</p>` : ""}${p.telefono && !ubqEsCli() ? `<p>📞 <a href="tel:${esc(String(p.telefono).replace(/\s/g, ""))}">${esc(p.telefono)}</a></p>` : ""}<ul>${items(p).map(i => `<li>${fmtN(Number(i.cant) || 0)}× ${esc(PROD[i.id] ? etiqueta(PROD[i.id]) + " · " + detalle(PROD[i.id]) : i.nombre || i.id)}</li>`).join("")}</ul>${p.nota ? `<p>📝 ${esc(p.nota)}</p>` : ""}<p class="ubq-est">${esc(est(p))}${p.total ? " · " + clp(p.total) : ""}</p>`;
   const ped = peds.filter(p => (cod.length >= 3 && codigo(p.id).includes(cod)) || pals.every(w => ubqPal(ubqPedTxt(p), w))).sort((a, b) => (b.creado || 0) - (a.creado || 0))
     .map(p => ({ tipo: "ped", id: p.id, t: `#${codigo(p.id)} · ${p.clienteNombre || "Cliente"}`, s: [p.fechaEntrega ? cap(fmtFecha(p.fechaEntrega)) : "", est(p), [p.direccion, nomComuna(p.comuna)].filter(Boolean).join(", ")].filter(Boolean).join(" · "), e: p.estado === "entregado" ? "✅" : p.estado === "cancelado" ? "❌" : p.estado === "en_camino" ? "🚚" : "🧾", pr: p.total && ubqEsCli() ? clp(p.total) : "", det: () => pedDet(p) }));
   /* Clientes (a partir de los pedidos de la página). */
@@ -24636,7 +24649,7 @@ function adtPedido(pid, pan) {
   i.innerHTML = `<button type="button" class="adt-volver" data-adt-volver>‹ Volver a notificaciones</button>
     <article class="adt-ficha"><div class="adt-f-h"><b>${esc(p.clienteNombre || "Cliente")}</b><span class="adt-f-e">${esc(est)}</span></div>
     <p class="muted-s">#${esc(codigo(p.id))} · Entrega ${esc(fmtFecha(p.fechaEntrega || hoy()))}${p.hDesde ? ` · ${esc(p.hDesde)}–${esc(p.hHasta || "")}` : ""}</p>
-    ${p.direccion ? `<p class="adt-f-dir">📍 ${esc([p.direccion, p.depto, p.comuna].filter(Boolean).join(", "))}</p>` : ""}
+    ${p.direccion ? `<p class="adt-f-dir">📍 ${esc([p.direccion, p.depto, p.comuna].filter(Boolean).join(", "))}${dirVS(p)}</p>` : ""}
     ${itemsHTML(items(p), true)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
     ${p.repartidorNombre ? `<p class="muted-s">Repartidor: ${esc(p.repartidorNombre)}</p>` : ""}</article>
