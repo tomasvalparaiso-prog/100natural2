@@ -3475,7 +3475,7 @@ function lockNotis() {
     for (const p of x.camino) add(p, "🛵", "az", "En camino", p.clienteNombre || "Cliente", [p.direccion, p.comuna].filter(Boolean).join(", ") + ent(p), p.actualizado || p.creado, "mios");
     for (const p of x.porTomar) add(p, p.prioridad ? "⚡" : "📥", p.prioridad ? "ro" : "am", p.prioridad ? "Prioritario" : "Por tomar hoy", p.clienteNombre || "Cliente", [p.direccion, p.comuna].filter(Boolean).join(", ") + ent(p), p.creado, "tomar");
   } else {
-    for (const p of x.pagos || []) { const mal = p.comprobante && p.compVerif && !p.compVerif.ok; add(p, mal ? "⚠️" : p.comprobante && p.compVerif && p.compVerif.ok ? "✅" : "💳", mal ? "ro" : "mo", "Pagos", mal ? "Comprobante no coincide" : "Pago por confirmar", `${p.clienteNombre || "Cliente"}${tot(p)}`, p.pagoClienteEn || p.creado, "ult"); }
+    for (const p of x.pagos || []) { const mal = p.comprobante && p.compVerif && !p.compVerif.ok; add(p, mal ? "⚠️" : p.comprobante && p.compVerif && p.compVerif.ok ? "✅" : "💳", mal ? "ro" : "mo", "Pagos", mal ? (p.compVerif.rep ? "Comprobante repetido" : "Comprobante no coincide") : "Pago por confirmar", `${p.clienteNombre || "Cliente"}${tot(p)}`, p.pagoClienteEn || p.creado, "ult"); }
     for (const p of x.nuevos || []) add(p, "🧾", "", "Pedido nuevo", p.clienteNombre || "Cliente", `Entrega ${fmtFecha(p.fechaEntrega || hoy())}${ent(p)}${S.portal === "admin" ? tot(p) : ""}`, p.creado, S.portal === "admin" ? "ult" : "ped");
     if ((x.sinRep || []).length) add(null, "🛵", "am", "Reparto", `${x.sinRep.length} pedido${x.sinRep.length === 1 ? "" : "s"} de hoy sin repartidor`, "Toca para asignarlos", Date.now(), "ult");
     if (S.portal !== "admin" && (x.deHoy || []).length) add(null, "📦", "az", "Hoy", `${x.deHoy.length} pedido${x.deHoy.length === 1 ? "" : "s"} para hoy`, "Toca para ver los pedidos diarios", Date.now(), "ped");
@@ -8403,11 +8403,13 @@ const pagoTipoAdm = p => p.pagoAdmTipo || (!p.pagoAdmTipo && p.pagoCambioEn && p
 const pagoTipoAdmIni = p => p.pagoAdmIni || (p.origen === "admin" ? p.pagoAntes || p.pago || "" : "");
 /* Sistema: leyó el comprobante adjunto y el monto coincide con el pedido (transferencia comprobada). */
 const pagoTipoSis = p => p.comprobante && p.compVerif && p.compVerif.ok ? "Transferencia" : "";
+/* Por qué el sistema no confirmó el pago con el comprobante. */
+const compMalTxt = (p, v) => v.rep ? `este comprobante ya se usó en el pedido #${v.rep}` : v.monto ? `el comprobante dice ${clp(v.monto)} y ${v.lote ? "el pago" : "el pedido"} es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante";
 function pagoSisTxt(p) {
   const v = p.compVerif;
   if (!p.comprobante) return "sin comprobante";
   if (!v) return "comprobante aún sin revisar";
-  if (!v.ok) return v.monto ? `no coincide: el comprobante dice ${clp(v.monto)} y el pedido es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante";
+  if (!v.ok) return (v.monto && !v.rep ? "no coincide: " : "") + compMalTxt(p, v);
   const cambio = !v.lote && Number(v.esperado) && Number(p.total) && Math.round(Number(p.total)) !== Math.round(Number(v.esperado));
   return [`el comprobante de ${clp(v.monto || v.esperado)} ${v.exceso ? `cubre el pedido (${clp(v.exceso)} de más)` : `coincide${v.lote ? " con el pago de varios pedidos" : ""}`}`, v.en ? `${fmtDia(v.en)} ${fmtHora(v.en)}` : "", cambio ? `⚠️ después el total cambió a ${clp(p.total)}` : ""].filter(Boolean).join(" · ");
 }
@@ -8912,7 +8914,7 @@ function avisoPagoHTML(p) {
   const pg = String(p.pago || ""), tr = /transfer/i.test(pg), ef = /efectivo/i.test(pg), v = p.compVerif || null;
   let c = "", t;
   if (p.pagoAdmin) { c = "ok"; t = p.pagoAuto ? "✅ Pagado · transferencia verificada automáticamente con la foto del comprobante" : `✅ Pagado · confirmado por ${esc(p.pagoAdminPor || "el administrador")}`; }
-  else if (tr && (p.comprobante || p.pagoCliente)) { if (v && !v.ok) { c = "mal"; t = `⚠️ Transferencia sin confirmar · ${v.monto ? `el comprobante dice ${clp(v.monto)} y el pedido es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante"} · revisar`; } else { c = "rev"; t = "🔎 Transferencia · revisando automáticamente la foto del comprobante…"; } }
+  else if (tr && (p.comprobante || p.pagoCliente)) { if (v && !v.ok) { c = "mal"; t = `⚠️ Transferencia sin confirmar · ${compMalTxt(p, v)} · revisar`; } else { c = "rev"; t = "🔎 Transferencia · revisando automáticamente la foto del comprobante…"; } }
   else if (tr) { c = "pend"; t = "⏳ Transferencia · no pagado aún (sin comprobante)"; }
   else if (ef) { c = "ef"; t = "💵 No pagado · se paga en efectivo al momento de la entrega"; }
   else { c = "pend"; t = `💳 No pagado · ${esc(pg || "forma de pago por definir")}`; }
@@ -19002,7 +19004,7 @@ function ultPagoAvisoHTML(p) {
   /* Revisión automática del comprobante: verde si el monto coincide; rojo si no se pudo comprobar (y aún no está confirmado a mano). */
   const v = p.comprobante && p.compVerif ? p.compVerif : null, verde = v && v.ok, rojo = v && !v.ok && !p.pagoAdmin;
   const cls = verde ? " ok comp-ok" : rojo ? " comp-mal" : ok ? " ok" : "";
-  const vtx = verde ? `<em class="upa-v">🔎 Comprobante revisado automáticamente: el monto ${clp(v.monto)} coincide con el pedido</em>` : rojo ? `<em class="upa-v">🔎 No se pudo comprobar el monto: ${v.monto ? `el comprobante dice ${clp(v.monto)} y el pedido es ${clp(v.esperado || p.total)}` : "no se pudo leer el monto del comprobante"}. Revísalo antes de confirmar.</em>` : "";
+  const vtx = verde ? `<em class="upa-v">🔎 Comprobante revisado automáticamente: el monto ${clp(v.monto)} coincide con el pedido</em>` : rojo ? `<em class="upa-v">🔎 ${v.rep ? "Comprobante repetido" : "No se pudo comprobar el monto"}: ${compMalTxt(p, v)}. Revísalo antes de confirmar.</em>` : "";
   return `<div class="ult-pago-av${cls}" role="status"><span class="upa-i" aria-hidden="true">${verde ? "✅" : rojo ? "⚠️" : ok ? "✅" : "💰"}</span><div><b>${ok ? (p.pagoAuto ? "Pagado · el cliente adjuntó el comprobante y el sistema lo confirmó" : "Pagado · confirmado por el cliente y la administración") : "El cliente marcó este pedido como pagado"}</b>${vtx}
     <small>${esc((p.clienteNombre || "El cliente") + " lo marcó" + cuando)}${esEfectivo(p) ? " · 💵 Efectivo" : p.comprobante ? " · 🧾 Adjuntó comprobante" : " · Sin comprobante"}${ok ? "" : ` · Falta la confirmación del ${segQuien(p)}`}</small></div></div>`;
 }
@@ -24509,7 +24511,7 @@ function adtNotiHTML() {
     const diaLbl = ts => { const d = new Date(ts), k = ymd(d); if (k === hoy()) return "Hoy"; const a = new Date(); a.setDate(a.getDate() - 1); if (k === ymd(a)) return "Ayer"; return `${DS[d.getDay()].replace(/^./, c => c.toUpperCase())} ${d.getDate()}/${d.getMonth() + 1}`; };
     const porDia = (xs, ts, fila) => { const g = new Map(); for (const p of xs) { const t = Number(ts(p)) || Date.now(), k = ymd(new Date(t)); if (!g.has(k)) g.set(k, { t, l: [] }); g.get(k).l.push(fila(p)); } return [...g.values()].map(d => `<h5 class="adt-dia">${esc(diaLbl(d.t))} <span>(${d.l.length})</span></h5><ul class="adt-l">${d.l.join("")}</ul>`).join(""); };
     const hora = t => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
-    const estPago = p => p.pagoAdmin ? (p.pagoAuto ? "Confirmado automático" : "Confirmado") : p.comprobante && p.compVerif && !p.compVerif.ok ? "No coincide · revisar" : "Por confirmar";
+    const estPago = p => p.pagoAdmin ? (p.pagoAuto ? "Confirmado automático" : "Confirmado") : p.comprobante && p.compVerif && !p.compVerif.ok ? (p.compVerif.rep ? "Comprobante repetido · revisar" : "No coincide · revisar") : "Por confirmar";
     const filaPago = p => it(p, p.pagoAdmin ? "✅" : p.comprobante && p.compVerif && !p.compVerif.ok ? "⚠️" : "💳", `${estPago(p)} · ${hora(p.pagoClienteEn || p.creado || Date.now())}`, "ult", !p.pagoAdmin && (p.pagoClienteEn || 0) > v);
     const filaNuevo = p => it(p, "🧾", `Nuevo pedido · ${hora(p.creado || Date.now())}${p.fechaEntrega ? ` · entrega ${fmtFecha(p.fechaEntrega)}` : ""}`, "ult", (p.creado || 0) > v);
     /* Punto verde en la sección que trae notificaciones nuevas (desde la última vez que se abrió Notificaciones). */
@@ -24665,24 +24667,46 @@ function ocrPrep(data, invertir) {
     im.onerror = () => ok(null); im.src = data;
   });
 }
+/* Datos que identifican la transferencia: número de operación y fecha con hora (la hora solo si va junto a la fecha, no la del reloj del teléfono). */
+function ocrHuella(txt) {
+  const t = String(txt || ""), o = {}, sin = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const m = /(?:\bn[°ºo.]{0,2}|\bnro\.?|\bnumero|\bcodigo|\bid|\bfolio)\s*(?:de\s+)?(?:la\s+)?(?:operacion|transaccion|transferencia|comprobante)\s*[:#.]?\s*([a-z]{0,4}\d[\da-z]{5,23})(?![\d.]*-[\dk]\b)/.exec(sin) || /(?:\bfolio|\bcomprobante\s+n[°ºo.]{0,2}|\boperacion\s+n[°ºo.]{0,2})\s*[:#.]?\s*(\d{6,24})(?![\d.]*-[\dk]\b)/.exec(sin);
+  if (m) o.op = m[1].toUpperCase();
+  const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"], d2 = x => String(x).padStart(2, "0");
+  const f = /(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(20\d{2}|\d{2})\D{1,25}?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(p)?/.exec(sin), g = f ? null : /(\d{1,2})\s*(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\.?,?\s*(?:del?\s+)?(20\d{2})?\D{1,25}?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(p)?/.exec(sin), x = f || g;
+  if (x) { const mes = f ? Number(x[2]) : MES.indexOf(x[2]) + 1; let h = Number(x[4]); if (x[7] && h < 12) h += 12; if (mes >= 1 && mes <= 12 && h < 24) o.fh = `${d2(mes)}-${d2(x[1])} ${d2(h)}:${x[5]}${x[6] ? ":" + x[6] : ""}`; }
+  return o;
+}
+/* ¿El comprobante ya se usó antes en otro pedido? Compara la imagen, el número de operación y la fecha con hora. Devuelve el código del otro pedido o "". */
+async function compRepetido(id, hu) {
+  const p = (S.pedidos || []).find(x => x.id === id) || {};
+  try {
+    if (window.__pya && window.__pya.cliente) { const x = await window.__pya.cliente.rpc("comprobante_repetido", { p_pedido: id, p_op: hu.op || "", p_fh: hu.fh || "" }); if (!x.error) return String((x.data || {}).cod || ""); }
+  } catch (_) {}
+  /* Sin conexión con esa consulta: se compara con los pedidos que hay cargados. */
+  const en = o => Number((o.compVerif || {}).en) || 0, yo = (S.compCache || {})[id];
+  const q = (S.pedidos || []).find(o => o.id !== id && o.comprobante && o.estado !== "cancelado" && !(p.compLote && o.compLote === p.compLote) && (!en(p) || en(o) < en(p)) && (o.creado || 0) <= (p.creado || Infinity) && ((hu.op && (o.compVerif || {}).op === hu.op) || (hu.fh && o.clienteId === p.clienteId && (o.compVerif || {}).fh === hu.fh) || (yo && yo.data && S.compCache[o.id] && S.compCache[o.id].data === yo.data)));
+  return q ? codigo(q.id) : "";
+}
 /* Lee el monto del comprobante probando varias versiones de la imagen hasta encontrar el monto esperado. */
 async function ocrLeerMonto(data, esperado) {
-  const T = await ocrLib(); let todos = [];
+  const T = await ocrLib(); let todos = [], todoTxt = "";
   const variantes = [() => data, () => ocrPrep(data), () => ocrPrep(data, true)];
   for (const v of variantes) {
     const img = await v(); if (!img) continue;
     let txt = ""; try { const r = await T.recognize(img, "spa"); txt = (r && r.data && r.data.text) || ""; } catch (_) { continue; }
+    todoTxt += "\n" + txt;
     const ms = ocrMontos(txt); todos = todos.concat(ms);
     const igual = ms.find(x => x.n === esperado);
     /* Respaldo: el monto esperado escrito tal cual en el texto (ej.: 4.750 / 4,750 / 4750). */
     const plano = txt.replace(/\s+/g, ""), fmtE = String(esperado).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    if (igual || (esperado >= 1000 && new RegExp("(^|[^\\d.,])\\$?(" + fmtE.replace(/\./g, "[.,]?") + ")(?![\\d]|[.,]\\d{3})").test(plano))) return { ok: true, monto: esperado };
+    if (igual || (esperado >= 1000 && new RegExp("(^|[^\\d.,])\\$?(" + fmtE.replace(/\./g, "[.,]?") + ")(?![\\d]|[.,]\\d{3})").test(plano))) return { ok: true, monto: esperado, hu: ocrHuella(todoTxt) };
   }
   const mejor = todos.slice().sort((a, b) => b.peso - a.peso || b.n - a.n)[0];
   /* Transferencia de más (hasta el doble del total, para no confundir otros números): cuenta como pagado y el resto es crédito. */
   const mas = todos.filter(x => x.n > esperado && x.n <= esperado * 2).sort((a, b) => b.peso - a.peso || a.n - b.n)[0];
-  if (mas && mejor && mas.n === mejor.n) return { ok: true, monto: mas.n, exceso: mas.n - esperado };
-  return { ok: false, monto: mejor ? mejor.n : null };
+  if (mas && mejor && mas.n === mejor.n) return { ok: true, monto: mas.n, exceso: mas.n - esperado, hu: ocrHuella(todoTxt) };
+  return { ok: false, monto: mejor ? mejor.n : null, hu: ocrHuella(todoTxt) };
 }
 async function ocrVerificar(id) {
   if (OCR.en[id]) return; OCR.en[id] = true; refrescarComp();
@@ -24692,8 +24716,8 @@ async function ocrVerificar(id) {
     if (!c) { const did = p.compLote || id; const s = await conReintento(() => S.db.doc("comprobantes/" + did).get()); c = S.compCache[id] = s.exists ? (s.data() || {}) : {}; }
     if (!c.data) throw new Error("sin imagen");
     const esperado = Math.round(Number(c.lote && c.total ? c.total : p.total) || 0);
-    const lm = await ocrLeerMonto(c.data, esperado);
-    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: !!c.lote, en: Date.now() }, lm.exceso ? { exceso: lm.exceso } : {});
+    const lm = await ocrLeerMonto(c.data, esperado), rep = await compRepetido(id, lm.hu || {}); if (rep) { lm.ok = false; delete lm.exceso; }
+    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: !!c.lote, en: Date.now() }, lm.hu, rep ? { rep } : {}, lm.exceso ? { exceso: lm.exceso } : {});
     p.compVerif = v;
     const pagSis = o => lm.ok && !o.pagoAdmin && o.estado !== "cancelado" ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true, ...(o.pagoCliente ? {} : { pagoCliente: true, pagoClienteEn: Date.now(), pagoClientePor: o.clienteNombre || "Cliente" }) } : {};
     /* El administrador confirma la transferencia de más: la base de datos la deja como crédito del cliente. */
@@ -24710,11 +24734,12 @@ async function compAutoPago(ids, data, esperado) {
   ids = (ids || []).filter(Boolean); if (!ids.length || !data || !S.db) return;
   esperado = Math.round(Number(esperado) || 0); if (!esperado) return;
   try {
-    const lm = await ocrLeerMonto(data, esperado), igual = lm.ok;
-    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: ids.length > 1, en: Date.now(), auto: true }, lm.exceso ? { exceso: lm.exceso } : {});
+    const lm = await ocrLeerMonto(data, esperado), rep = await compRepetido(ids[0], lm.hu || {}); if (rep) { lm.ok = false; delete lm.exceso; }
+    const igual = lm.ok;
+    const v = Object.assign({ ok: lm.ok, monto: lm.monto, esperado, lote: ids.length > 1, en: Date.now(), auto: true }, lm.hu, rep ? { rep } : {}, lm.exceso ? { exceso: lm.exceso } : {});
     const datos = Object.assign({ compVerif: v }, igual ? { pagoAdmin: true, pagoAdminEn: Date.now(), pagoAdminPor: "Automático (comprobante revisado)", pagoAuto: true } : {}, lm.exceso && ids.length === 1 ? { excesoPago: lm.exceso } : {});
     for (const id of ids) { try { await conReintento(() => S.db.doc("pedidos/" + id).update(datos)); const p = (S.pedidos || []).find(x => x.id === id); if (p) Object.assign(p, datos); } catch (_) {} }
-    toast(lm.exceso ? `✅ Pago confirmado. Transferiste ${clp(lm.exceso)} de más: quedará como crédito para tu próxima compra.` : igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
+    toast(lm.exceso ? `✅ Pago confirmado. Transferiste ${clp(lm.exceso)} de más: quedará como crédito para tu próxima compra.` : igual ? "✅ Revisamos tu comprobante: el monto coincide y tu pago quedó confirmado." : rep ? "Ese comprobante ya se usó en otro pedido. Si te equivocaste de imagen, adjunta el de este pedido; si no, el administrador lo revisará." : "Recibimos tu comprobante. El administrador lo revisará para confirmar el pago.");
     try { renderListas(); } catch (_) {}
   } catch (_) { /* si no se puede leer, el administrador lo revisa como siempre */ }
 }
@@ -24735,6 +24760,7 @@ function compVerifHTML(p) {
   const re = `<button type="button" class="link cv-re" data-act="comp-verif" data-id="${esc(p.id)}" aria-label="Volver a comprobar el monto">↻</button>`;
   if (v.ok && v.exceso) return `<span class="cv-chip cv-ok">✅ Transfirió ${clp(v.monto)} (${clp(v.exceso)} de más${p.excesoCredito ? " → crédito para su próxima compra" : ""})</span>${re}`;
   if (v.ok) return `<span class="cv-chip cv-ok">✅ El comprobante coincide: ${clp(v.esperado)}${v.lote ? " (pago de varios pedidos)" : ""}</span>${re}`;
+  if (v.rep) return `<span class="cv-chip cv-mal">♻️ Este comprobante ya se usó en el pedido #${esc(v.rep)}</span>${re}`;
   if (v.monto) return `<span class="cv-chip cv-mal">⚠️ El comprobante dice ${clp(v.monto)} y ${v.lote ? "el pago" : "el pedido"} es ${clp(v.esperado)}</span>${re}`;
   return `<span class="cv-chip cv-nd">❔ No se pudo leer el monto del comprobante</span>${re}`;
 }
