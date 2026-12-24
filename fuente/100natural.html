@@ -11859,7 +11859,7 @@ const INSM = { docs: [], sub: false, cargado: false, per: "todo", ref: hoy(), fi
 function subInsMov() {
   if (INSM.sub || !S.db) return;
   INSM.sub = true;
-  S.db.collection("insumos_mov").limit(1000).onSnapshot(s => { INSM.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); INSM.cargado = true; if (S.portal !== "pos" && ["ainv", "acons"].includes(AG.tab) && $("#agua-panel") && !INS.guardando && !aciEditando()) setTimeout(renderAguaPanel, 0); },
+  S.db.collection("insumos_mov").orderBy("en", "desc").limit(20000).onSnapshot(s => { INSM.docs = s.docs.map(d => Object.assign({ id: d.id }, d.data() || {})); INSM.cargado = true; if (S.portal !== "pos" && ["ainv", "acons"].includes(AG.tab) && $("#agua-panel") && !INS.guardando && !aciEditando()) setTimeout(renderAguaPanel, 0); },
     e => { console.warn("insumos_mov", e); INSM.cargado = true; });
 }
 async function logInsMov(loc, tipo, items, nombre, motivo, t) {
@@ -12080,7 +12080,7 @@ async function reconciliarVacDev() {
   const doc = INS.doc.agua; if (doc === undefined) { subIns("agua"); return; }
   const aplic0 = (doc || {}).vacPed || {}, cand = (S.pedidos || []).filter(p => (Number(p.creado) || 0) >= VAC_DEV_DESDE || aplic0[p.id]);
   /* Pedidos eliminados: ya no están en la lista; sus bidones devueltos se descuentan del stock. */
-  const ps = S.pedidos || [], cubre = ps.length < 1000 || ps.some(p => (Number(p.creado) || 0) && Number(p.creado) <= VAC_DEV_DESDE);
+  const ps = S.pedidos || [], cubre = ps.length < PED_MAX || ps.some(p => (Number(p.creado) || 0) && Number(p.creado) <= VAC_DEV_DESDE);
   if (cubre) { const ids = new Set(ps.map(p => p.id)); for (const id of Object.keys(aplic0)) if (!ids.has(id)) cand.push({ id, estado: "eliminado", clienteNombre: "pedido eliminado", creado: VAC_DEV_DESDE }); }
   if (!cand.some(p => !dspIgual(vacDevDe(p), aplic0[p.id] || {}))) return;
   VACDEV.busy = true;
@@ -20164,10 +20164,12 @@ function renderListas() {
   }
 }
 let unsub = null;
+/* Tope de pedidos que se cargan (los más recientes). La base de datos los entrega de a 1.000 y el adaptador junta las páginas. */
+const PED_MAX = 20000;
 function suscribir() {
   subPromos(); subBD();
   if (unsub) { try { unsub(); } catch (_) {} }
-  unsub = S.db.collection("pedidos").orderBy("creado", "desc").limit(1000).onSnapshot(snap => {
+  unsub = S.db.collection("pedidos").orderBy("creado", "desc").limit(PED_MAX).onSnapshot(snap => {
     const lista = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     /* Clientes: los pedidos de otros clientes de «Mis grupos de pedidos» van aparte (solo se muestran en Mis pedidos). */
     if (S.portal === "cliente" && S.ses.cliente) { const me = S.ses.cliente.id; S.pedGrupo = lista.filter(p => p.clienteId && p.clienteId !== me); for (let k = lista.length - 1; k >= 0; k--) if (lista[k].clienteId && lista[k].clienteId !== me) lista.splice(k, 1); } else S.pedGrupo = [];
