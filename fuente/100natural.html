@@ -1091,7 +1091,7 @@ body[data-portal="repartidor"] .creado-en{display:none}
 body.banner-mini .banner-flot{margin-top:0;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background-position:center bottom}
 /* Banner fijo al bajar: la foto completa va en su espacio (no se agranda ni se corta para cubrir la franja de la cámara); esa franja va en verde. */
 body.banner-mini .banner-flot{background:var(--banner-url) center/100% 100% no-repeat content-box,linear-gradient(#1f5f1a,#2f6a12) padding-box}
-.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock-puertas{position:fixed;inset:0;z-index:200000;overflow:hidden;perspective:1100px;pointer-events:none}.lock-puertas .lock{will-change:transform;transition:none}.lock-puertas *,.lock-puertas *::before,.lock-puertas *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.lock-puertas .lock .lock-notis{margin-top:10px}.lock-puertas .lock .lock-pie{margin-top:auto}.lock-puertas .lock>.lp-som{position:absolute!important;inset:0;margin:0;z-index:9;background:#000;opacity:0}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-nbtn{flex:none;align-self:center;margin:12px auto 0;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:.85rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer;position:relative;z-index:2}
+.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock>canvas.lock-fx{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;pointer-events:none;opacity:1!important}.lock.lfx-foto .lock-bg{inset:0;transform:none;filter:saturate(1.1) brightness(.74)}.lock.lfx-foto .lock-aur{opacity:.3}.lock.fx-vivo .lock-bg{animation:lockVivo 26s ease-in-out infinite alternate}@keyframes lockVivo{from{transform:scale(1.02)}to{transform:scale(1.28) translate(2.5%,-2%)}}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-nbtn{flex:none;align-self:center;margin:12px auto 0;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:.85rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer;position:relative;z-index:2}
 .lock.lock-nfull .lock-reloj,.lock.lock-nfull .lock-frase{display:none!important}
 .lock.lock-nfull .lock-notis{margin-top:calc(env(safe-area-inset-top) + 44px)!important}
 .lock.lock-nfull .lock-notis{max-height:none;flex:1 1 auto}
@@ -3864,12 +3864,61 @@ function lockNfull(lk, on) {
   const n = lk.querySelector(".lock-notis"); if (n) n.scrollTop = 0;
   if (!on) setTimeout(() => lockPrevPintar(lk), 50);
 }
+/* Fondo animado de la pantalla de desbloqueo: seis animaciones que se van turnando, una distinta cada vez que aparece.
+   Cada una recibe el dibujo, el tiempo en segundos y el tamaño de la pantalla. */
+const LFX = { ult: null, az: s => { const x = Math.sin(s * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }, mod: (a, b) => ((a % b) + b) % b, c(g, x, y, r, f) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 6.2832); g.fillStyle = f; g.fill(); } };
+LFX.anims = [
+  /* Burbujas de agua */
+  (g, t, W, H) => { const { az, mod, c } = LFX; for (let i = 0; i < 24; i++) { const r = 7 + az(i) * 22, y = H + 50 - mod(t * (28 + az(i + 7) * 38) + az(i + 3) * (H + 100), H + 100), x = az(i + 20) * W + Math.sin(t * 1.1 + i) * 16; g.globalAlpha = .13; c(g, x, y, r, "#e6f6ff"); g.globalAlpha = .6; g.lineWidth = 1.4; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); g.globalAlpha = .85; c(g, x - r * .36, y - r * .36, r * .16, "#fff"); } },
+  /* Gotas en el vidrio */
+  (g, t, W, H) => { const { az, mod, c } = LFX; for (let i = 0; i < 90; i++) { g.globalAlpha = .38; c(g, az(i + 100) * W, az(i + 200) * H, 1.4 + az(i + 300) * 3, "#e6f6ff"); }
+    for (let i = 0; i < 13; i++) { const p = mod(t * (.045 + az(i) * .06) + az(i + 4), 1), y = -20 + (p + Math.sin(p * 18.85) * .035) * (H + 120), x = 18 + az(i + 30) * (W - 36) + Math.sin(y * .02 + i) * 5, r = 6 + az(i + 60) * 5; g.globalAlpha = .16; g.strokeStyle = "#fff"; g.lineWidth = r; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y - 130); g.lineTo(x, y); g.stroke(); g.globalAlpha = .72; g.fillStyle = "#cfe8f8"; g.beginPath(); g.moveTo(x, y - r * 2); g.quadraticCurveTo(x + r * 1.3, y, x, y + r); g.quadraticCurveTo(x - r * 1.3, y, x, y - r * 2); g.fill(); g.globalAlpha = .95; c(g, x - r * .28, y - r * .1, r * .24, "#fff"); } },
+  /* Hojas al viento */
+  (g, t, W, H) => { const { az, mod } = LFX, cs = ["#97c459", "#c0dd97", "#6fae2e", "#fac775"]; for (let i = 0; i < 20; i++) { const y = mod(t * (30 + az(i) * 32) + az(i + 5) * (H + 80), H + 80) - 40, x = mod(az(i + 40) * W + t * 16 + Math.sin(t * 1.1 + i * 2) * 34, W + 60) - 30, s = 10 + az(i + 9) * 9; g.save(); g.globalAlpha = .88; g.translate(x, y); g.rotate(Math.sin(t * 1.2 + i) * 1.3 + i); g.scale(1, .5 + .5 * Math.abs(Math.cos(t * 1.3 + i))); g.fillStyle = cs[i % 4]; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * .95, s, 0); g.quadraticCurveTo(0, s * .95, -s, 0); g.fill(); g.strokeStyle = "rgba(39,80,10,.65)"; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.stroke(); g.restore(); } },
+  /* Olas de agua */
+  (g, t, W, H) => { const { az, mod, c } = LFX; [[.70, 17, "#7cc4ee", .4, .9], [.775, 15, "#2f8fd0", .5, -1.15], [.85, 12, "#125a94", .62, 1.5]].forEach((o, k) => { g.globalAlpha = o[3]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, H * o[0] + Math.sin(x * .017 + t * o[4] + k * 2) * o[1] + Math.sin(t * .7 + k) * 7); g.lineTo(W + 8, H); g.closePath(); g.fillStyle = o[2]; g.fill(); });
+    for (let i = 0; i < 14; i++) { const p = mod(t * .2 + az(i), 1); g.globalAlpha = (1 - p) * .8; c(g, az(i + 15) * W, H - 10 - p * H * .24, 2.5 + az(i + 2) * 4, "#e6f6ff"); } },
+  /* Luciérnagas */
+  (g, t, W, H) => { const { az, mod, c } = LFX; g.globalAlpha = .42; g.fillStyle = "#03152e"; g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { g.globalAlpha = .35 + .4 * Math.abs(Math.sin(t * .8 + i)); c(g, az(i) * W, az(i + 50) * H * .5, .8 + az(i + 9), "#dcecff"); }
+    for (let i = 0; i < 28; i++) { const x = az(i) * W + Math.sin(t * .5 + i * 1.7) * 38, y = H * (.34 + az(i + 33) * .64) + Math.cos(t * .6 + i * 2.3) * 32, a = .12 + .88 * Math.pow(.5 + .5 * Math.sin(t * 1.7 + i * 2.1), 2); g.globalAlpha = a * .13; c(g, x, y, 17, "#ffd66b"); g.globalAlpha = a * .3; c(g, x, y, 8, "#ffd66b"); g.globalAlpha = a; c(g, x, y, 3, "#fff3c4"); }
+    const p = mod(t, 6) / .9; if (p < 1) { g.globalAlpha = Math.sin(p * Math.PI); g.strokeStyle = "#fff"; g.lineWidth = 2.2; g.lineCap = "round"; const x = W * (.1 + p * .7), y = H * (.3 + p * .1); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 58, y - 18); g.stroke(); } },
+  /* Paisaje vivo: la foto se acerca lento (clase «fx-vivo») y pasan nubes y aves */
+  (g, t, W, H) => { const { mod, c } = LFX, nube = (x, y, s) => { g.globalAlpha = .2; [[0, 0, 24], [26, -13, 30], [58, 0, 24], [30, 8, 28]].forEach(q => c(g, x + q[0] * s, y + q[1] * s, q[2] * s, "#fff")); }; nube(mod(t * 13 + 60, W + 180) - 110, H * .44, 1); nube(mod(t * 8 + 320, W + 180) - 110, H * .53, .75);
+    g.strokeStyle = "#fff"; g.lineWidth = 2.4; g.lineCap = "round"; g.globalAlpha = .9; for (let i = 0; i < 5; i++) { const x = mod(t * 34 - i * 30 + W * .6, W + 260) - 60, y = H * .48 + (i % 2 ? i * 11 : -i * 8) + Math.sin(t + i) * 7, a = Math.sin(t * 7 + i) * 7; g.beginPath(); g.moveTo(x - 14, y - a); g.quadraticCurveTo(x - 5, y - 4, x, y); g.quadraticCurveTo(x + 5, y - 4, x + 14, y - a); g.stroke(); } }
+];
+function lockFxTurno() { const n = LFX.anims.length; let k = -1; try { k = parseInt(localStorage.getItem("pya.lockfx"), 10); } catch (_) {} if (!(k >= 0)) k = LFX.ult === null ? Math.floor(Math.random() * n) : LFX.ult; k = (k + 1) % n; LFX.ult = k; try { localStorage.setItem("pya.lockfx", String(k)); } catch (_) {} return k; }
+/* Foto de fondo: la misma de bienvenida (ya descargada) o un paisaje. Si no carga, queda el fondo difuminado de siempre. */
+function lockFoto(el, vivo) {
+  try {
+    const nat = [...PAISAJES_N, ...MONTANAS, ...LAGOS, ...PATAGONIA], ult = localStorage.getItem("pya.fotoUlt") || "", vis = fotosTodas().find(x => String(x) === ult);
+    const id = vis && (!vivo || nat.includes(vis)) ? vis : nat[Math.floor(Math.random() * nat.length)], u = paisajeUrl(id), im = new Image(); if (!u) return;
+    im.onload = () => { const bg = el.isConnected && !el.classList.contains("sale-ya") && el.querySelector(".lock-bg"); if (!bg) return; bg.style.backgroundImage = `url("${u}")`; el.classList.add("lfx-foto"); if (vivo) el.classList.add("fx-vivo"); };
+    im.src = u;
+  } catch (e) { console.warn("foto bloqueo", e); }
+}
+function lockFondoVivo(el, cual) {
+  const cv = el.querySelector(".lock-fx"); if (!cv) return;
+  const k = Number.isInteger(cual) ? cual : lockFxTurno(); el.dataset.fx = k;
+  setTimeout(() => lockFoto(el, k === 5), 0); /* después de elegir la foto de bienvenida de esta vez */
+  try {
+    const g = cv.getContext("2d"); if (!g || matchMedia("(prefers-reduced-motion:reduce)").matches) { cv.remove(); return; }
+    const an = LFX.anims[k], r = Math.min(1.5, window.devicePixelRatio || 1), t0 = performance.now(); let W = 0, H = 0, ult = 0;
+    /* Unos 30 cuadros por segundo para cuidar la batería; se detiene sola al desbloquear. */
+    const paso = ms => {
+      if (!cv.isConnected || el.classList.contains("sale-ya")) return;
+      requestAnimationFrame(paso); if (ms - ult < 30) return; ult = ms;
+      if (W !== el.clientWidth || H !== el.clientHeight) { W = el.clientWidth; H = el.clientHeight; cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+      g.setTransform(r, 0, 0, r, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); an(g, Math.max(0, ms - t0) / 1000 + 3, W, H);
+    };
+    requestAnimationFrame(paso);
+  } catch (e) { console.warn("fondo vivo", e); cv.remove(); }
+}
 function lockMostrar() {
   if ($("#lock")) return;
   LOCK_FI = lockFraseNueva();
   const P = S.portal, ses = S.ses && S.ses[P], nom = ses ? String(ses.nombre || ses.usuario || "").trim().split(/\s+/)[0] : "";
   const el = document.createElement("div"); el.id = "lock"; el.className = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pantalla de inicio de 100% Natural");
-  el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div><div class="lock-aur" aria-hidden="true"></div>
+  el.innerHTML = `<div class="lock-bg" aria-hidden="true"></div><div class="lock-aur" aria-hidden="true"></div><canvas class="lock-fx" aria-hidden="true"></canvas>
     <div class="lock-top" aria-hidden="true"><span>100% Natural</span><span>${LOCK_SVG.senal}${LOCK_SVG.wifi}<span class="lock-bat" hidden><span></span><i><b></b></i></span></span></div>
     <div class="lock-reloj">${LOCK_SVG.candado}<div class="lock-fecha"><span class="lock-dia"></span><span class="lock-clima" hidden></span></div><div class="lock-hora"></div><div class="lock-hola">${lockSaludo(ses && nom ? cap(nom) : "")}</div>${lockTipoHTML(P, ses)}</div>
     ${lockFraseHTML()}
@@ -3879,7 +3928,7 @@ function lockMostrar() {
       <div class="lock-track"><span class="lock-fill" aria-hidden="true"></span><span class="lock-txt">${ses ? "desliza para abrir" : "desliza para entrar"}</span><button type="button" class="lock-knob" aria-label="${ses ? "Desliza para abrir" : "Desliza para entrar"} (o presiona Enter)">${LOCK_SVG.flecha}</button></div>
       <div class="lock-barra" aria-hidden="true"></div>
     </div>`;
-  document.body.appendChild(el); document.body.classList.add("lock-on");
+  document.body.appendChild(el); document.body.classList.add("lock-on"); lockFondoVivo(el);
   const pinta = () => {
     const d = new Date(); { const hh = el.querySelector(".lock-hola"), t = lockSaludo(ses && nom ? cap(nom) : "", d); if (hh && hh.textContent !== t) hh.textContent = t; } el.querySelector(".lock-hora").textContent = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
     el.querySelector(".lock-dia").textContent = cap(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }));
@@ -4278,24 +4327,13 @@ function bloqBoton(g, tipo) {
   g.appendChild(b);
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bloq]"); if (!b) return; e.preventDefault(); e.stopPropagation(); bloquearPantalla(); }, true);
-/* Animación al desbloquear: la pantalla se abre en dos, como puertas. Si el teléfono pide menos movimiento, queda la salida simple hacia arriba. */
-function lockPuertas(el) {
-  try {
-    if (!el.animate || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-    const D = 900, w = document.createElement("div"); w.className = "lock-puertas"; w.setAttribute("aria-hidden", "true"); w.inert = true;
-    const hojas = [0, 1].map(k => { const c = el.cloneNode(true); c.removeAttribute("id"); c.removeAttribute("role"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.style.clipPath = k ? "inset(0 0 0 50%)" : "inset(0 50% 0 0)"; c.style.transformOrigin = k ? "100% 50%" : "0 50%"; const s = document.createElement("i"); s.className = "lp-som"; c.appendChild(s); w.appendChild(c); return c; });
-    document.body.appendChild(w); el.style.visibility = "hidden";
-    hojas.forEach((c, k) => { c.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${k ? 96 : -96}deg)` }], { duration: D, easing: "cubic-bezier(.65,0,.3,1)", fill: "forwards" }); c.querySelector(".lp-som").animate([{ opacity: 0 }, { opacity: .55 }], { duration: D, fill: "forwards" }); });
-    setTimeout(() => w.remove(), D);
-  } catch (e) { console.warn("puertas", e); document.querySelectorAll(".lock-puertas").forEach(x => x.remove()); el.style.visibility = ""; }
-}
 function lockAbrir(despues) {
   try { sessionStorage.setItem("pya.dentro", "1"); } catch (_) {}
   const el = $("#lock"); if (!el || el.classList.contains("sale-ya")) return;
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
   el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
   el.classList.add("sale-ya");
-  setTimeout(() => { lockPuertas(el); el.classList.add("sale"); }, 120);
+  setTimeout(() => el.classList.add("sale"), 120);
   setTimeout(entradaBotones, 380); /* Tras deslizar: solo la animación de los botones de inicio (el «hola» va solo al abrir la app) */
   setTimeout(() => { el.remove(); document.body.classList.remove("lock-on");
     if (typeof despues === "function") despues();
