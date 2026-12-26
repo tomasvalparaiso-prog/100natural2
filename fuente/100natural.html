@@ -7084,7 +7084,7 @@ function distRevisar() {
   clearTimeout(DIST.t); DIST.t = setTimeout(() => distBuscar(dir, comuna), 700);
 }
 document.addEventListener("input", e => { if (e.target && (e.target.id === "e-dir" || e.target.id === "e-comuna")) { DIST.k = ""; distRevisar(); updateCarritoUI(); } });
-/* Clientes: celebración al crear un pedido. Cuatro animaciones que se van turnando en cada pedido (cañones de confeti, fuegos
+/* Clientes y Administrador: celebración al crear un pedido. Cuatro animaciones que se van turnando en cada pedido (cañones de confeti, fuegos
    artificiales, camión de reparto y sello con estrellas). No tapan los botones (se puede tocar a través) y se quitan solas.
    Si el teléfono pide menos movimiento, se muestra un cuadro quieto y breve. */
 const FIESTA = {
@@ -18812,6 +18812,7 @@ async function crearPedidoAdmin(btn) {
     AD.pagoSel = "";
     toast(`Pedido N° ${num} de ${nomLocal()} creado para ${cli.nombre}.${AD.local === "agp" ? " Ya está en Repartidores." : ""}${avisoCorte(fecha0, fecha)}`);
     avisoRepWA(num, cli, fecha, `${desde}–${hasta}`, its, nota);
+    if (S.portal === "admin") celebrarPedido();
   } catch (e) { err.textContent = msgError(e); }
   finally { if (btn.isConnected) ocupar(btn, false); }
 }
