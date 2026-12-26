@@ -7060,39 +7060,48 @@ function distRevisar() {
   clearTimeout(DIST.t); DIST.t = setTimeout(() => distBuscar(dir, comuna), 700);
 }
 document.addEventListener("input", e => { if (e.target && (e.target.id === "e-dir" || e.target.id === "e-comuna")) { DIST.k = ""; distRevisar(); updateCarritoUI(); } });
-/* Clientes: celebración al crear un pedido. Globos que suben y serpentinas que caen sobre la pantalla unos segundos.
-   No tapa los botones (se puede tocar a través) y se quita sola. Si el teléfono pide menos movimiento, se muestra quieta y breve. */
-function celebrarPedido() {
+/* Clientes: celebración al crear un pedido. Cuatro animaciones que se van turnando en cada pedido (cañones de confeti, fuegos
+   artificiales, camión de reparto y sello con estrellas). No tapan los botones (se puede tocar a través) y se quitan solas.
+   Si el teléfono pide menos movimiento, se muestra un cuadro quieto y breve. */
+const FIESTA = {
+  col: ["#ef4444", "#f59e0b", "#22c55e", "#0ea5e9", "#a855f7", "#ec4899"], az: (a, b) => a + Math.random() * (b - a), cl: x => Math.max(0, Math.min(1, x)),
+  papel(g, p, x, y, u) { g.save(); g.translate(x, y); g.rotate(u * .006 + p.f); g.scale(1, Math.cos(u * .01 + p.f)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); },
+  estrella(g, x, y, r, a, c) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * .45 : r; g.lineTo(Math.cos(q) * k, Math.sin(q) * k); } g.closePath(); g.fill(); g.restore(); },
+  gota(g, x, y, r) { g.fillStyle = "#0ea5e9"; g.beginPath(); g.moveTo(x, y - r * 1.6); g.bezierCurveTo(x + r * .5, y - r * .7, x + r, y - r * .2, x + r, y + r * .2); g.arc(x, y + r * .2, r, 0, Math.PI); g.bezierCurveTo(x - r, y - r * .2, x - r * .5, y - r * .7, x, y - r * 1.6); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(x - r * .35, y + r * .1, r * .18, r * .35, .4, 0, 7); g.fill(); },
+  papa(g, x, y, r, a) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = "#d9a441"; g.beginPath(); g.ellipse(0, 0, r * 1.3, r * .95, 0, 0, 7); g.fill(); g.fillStyle = "#eec272"; g.beginPath(); g.ellipse(-r * .3, -r * .25, r * .6, r * .35, -.3, 0, 7); g.fill(); g.fillStyle = "#9a6b1f"; for (const [px, py] of [[.5, .2], [-.1, .45], [.2, -.35], [-.75, .15]]) { g.beginPath(); g.arc(px * r, py * r, r * .08, 0, 7); g.fill(); } g.restore(); },
+  /* Cada una devuelve { d: duración, q: momento del cuadro quieto, f: dibuja el instante t }. */
+  anims: [
+    function confeti(g, W, H) { const { az, col } = FIESTA, ky = Math.max(.8, H / 470), n = Math.round(Math.min(230, 110 + W / 6)), P = Array.from({ length: n }, (_, i) => ({ iz: i % 2 === 0, t: (i < n * .55 ? 0 : 700) + az(0, 120), vx: az(.05, .36) * Math.max(1, W / 380) * (i % 2 ? -1 : 1), vy: az(.42, .88), c: col[i % 6], f: az(0, 6), w: az(6, 10), h: az(9, 15) }));
+      return { d: 4600, q: 900, f(t) { for (const p of P) { const u = t - p.t; if (u < 0) continue; let y = p.vy * u - .00042 * u * u; if (p.vy - .00084 * u < -.2) { const tm = (p.vy + .2) / .00084; y = p.vy * tm - .00042 * tm * tm - .2 * (u - tm); } const x = (p.iz ? 0 : W) + p.vx / .0016 * (1 - Math.exp(-u * .0016)) + Math.sin(u * .003 + p.f) * 7; FIESTA.papel(g, p, x, H - 10 - y * ky, u); } } }; },
+    function fuegos(g, W, H) { const { az, cl, col } = FIESTA, tam = Math.min(1.9, Math.max(1.1, W / 320)), B = [[.28, .22, 200, 0], [.74, .16, 700, 3], [.5, .36, 1200, 1], [.2, .52, 1700, 4], [.82, .44, 2150, 5], [.5, .16, 2600, 2], [.3, .32, 2950, 3]], R = B.map(() => Array.from({ length: 42 }, (_, i) => [i / 42 * 6.283, az(.72, 1.1)]));
+      return { d: 4600, q: 1500, f(t) { g.lineCap = "round"; B.forEach((b, k) => { const x = b[0] * W, y = b[1] * H, u = t - b[2]; if (u < 0) { if (u > -420) { const yy = H - (H - y) * (1 + u / 420); g.strokeStyle = col[b[3]]; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, yy); g.lineTo(x, yy + 28); g.stroke(); } return; } if (u > 1400) return;
+        const q = 1 - Math.pow(1 - cl(u / 900), 3); g.globalAlpha = 1 - cl((u - 650) / 750); R[k].forEach((r, i) => { const ra = 92 * tam * q * r[1], gx = x + Math.cos(r[0]) * ra, gy = y + Math.sin(r[0]) * ra + u * u * .00002; g.strokeStyle = g.fillStyle = i % 3 ? col[b[3]] : "#f59e0b"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + Math.cos(r[0]) * ra * .7, y + Math.sin(r[0]) * ra * .7 + u * u * .000014); g.lineTo(gx, gy); g.stroke(); g.beginPath(); g.arc(gx, gy, 3, 0, 7); g.fill(); }); g.globalAlpha = 1; }); } }; },
+    function camion(g, W, H) { const { az, cl, col } = FIESTA, e = Math.min(1.9, Math.max(1.35, W / 300)), Wv = W / e, Hv = H / e, D = 3400, P = Array.from({ length: 95 }, (_, i) => ({ t: 250 + i * 31, vx: az(-.09, -.01), vy: az(.12, .42), c: col[i % 6], f: az(0, 6), w: az(5, 8), h: az(7, 11) })), tx = t => -170 + (Wv + 190) * cl(t / D);
+      return { d: 4500, q: 1700, f(t) { g.save(); g.scale(e, e); g.globalAlpha = 1 - cl((t - 3700) / 500); const y = Hv - 26; g.fillStyle = "#64748b"; g.fillRect(0, y, Wv, 26); g.fillStyle = "#f8fafc"; for (let i = 0; i * 48 < Wv; i++) g.fillRect(i * 48 + 20, y + 12, 24, 3);
+        for (const p of P) { const u = t - p.t; if (u < 0 || p.t > D - 100) continue; FIESTA.papel(g, p, tx(p.t) + 10 + p.vx * u, y - 60 - p.vy * u + .0002 * u * u, u); }
+        const x = tx(t), Y = y - 88 + Math.sin(t * .02) * 1.5; g.fillStyle = "#fff"; g.fillRect(x, Y, 104, 72); g.strokeStyle = "#0b7a9e"; g.lineWidth = 3; g.strokeRect(x, Y, 104, 72); g.fillStyle = "#22863a"; g.fillRect(x + 1, Y + 52, 102, 8); FIESTA.papa(g, x + 34, Y + 27, 13, -.2); FIESTA.gota(g, x + 72, Y + 29, 11);
+        g.fillStyle = "#0b7a9e"; g.beginPath(); g.moveTo(x + 106, Y + 18); g.lineTo(x + 134, Y + 18); g.lineTo(x + 152, Y + 44); g.lineTo(x + 152, Y + 73); g.lineTo(x + 106, Y + 73); g.fill(); g.fillStyle = "#cdeefb"; g.beginPath(); g.moveTo(x + 114, Y + 25); g.lineTo(x + 131, Y + 25); g.lineTo(x + 142, Y + 43); g.lineTo(x + 114, Y + 43); g.fill(); g.fillStyle = "#fbbf24"; g.fillRect(x + 146, Y + 54, 7, 8);
+        for (const q of [28, 126]) { g.save(); g.translate(x + q, y - 13); g.rotate(t * .012); g.fillStyle = "#1f2937"; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); g.fillStyle = "#e5e7eb"; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); g.fillStyle = "#1f2937"; g.fillRect(-1, -6, 2, 12); g.restore(); } g.restore(); } }; },
+    function sello(g, W, H) { const { az, cl, col } = FIESTA, e = Math.min(1.6, Math.max(1.1, W / 330)), S2 = Array.from({ length: 30 }, (_, i) => [i / 30 * 6.283 + az(-.08, .08), az(105, 235), az(6, 14), col[i % 6], az(0, 2)]);
+      return { d: 3700, q: 1100, f(t) { g.save(); g.translate(W / 2, H * .4); g.scale(e, e); const o = 1 - cl((t - 2900) / 600), n = cl(t / 420), k = n < 1 ? 2.6 - 1.6 * n * n : 1 + Math.sin(cl((t - 420) / 260) * Math.PI) * .07; g.globalAlpha = o;
+        if (t > 380) { const q = 1 - Math.pow(1 - cl((t - 380) / 900), 3); g.save(); g.rotate(t * .0003); g.fillStyle = "rgba(251,191,36,.35)"; for (let i = 0; i < 14; i++) { g.rotate(6.283 / 14); g.beginPath(); g.moveTo(0, 0); g.lineTo(-17 * q, -260 * q); g.lineTo(17 * q, -260 * q); g.fill(); } g.restore(); for (const x of S2) FIESTA.estrella(g, Math.cos(x[0]) * x[1] * q, Math.sin(x[0]) * x[1] * q + cl((t - 1200) / 2000) * 50, x[2], x[4] + t * .002, x[3]); }
+        g.rotate(-.14); g.scale(k, k); g.globalAlpha = o * cl(t / 200); g.fillStyle = "#15803d"; g.beginPath(); for (let j = 0; j < 48; j++) { const a = j / 48 * 6.283, r = j % 2 ? 76 : 70; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 61, 0, 7); g.stroke(); g.lineWidth = 9; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(-23, -10); g.lineTo(-6, 7); g.lineTo(27, -27); g.stroke(); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "800 15px system-ui,sans-serif"; g.fillText("¡Gracias!", 0, 38); g.restore(); } }; }
+  ]
+};
+/* Turno siguiente: se recuerda en el teléfono; la primera vez parte en cualquiera. */
+function fiestaTurno() { const n = FIESTA.anims.length; let k = -1; try { k = parseInt(localStorage.getItem("pya.fiesta"), 10); } catch (_) {} if (!(k >= 0)) k = Number.isInteger(FIESTA.ult) ? FIESTA.ult : Math.floor(Math.random() * n); k = (k + 1) % n; FIESTA.ult = k; try { localStorage.setItem("pya.fiesta", String(k)); } catch (_) {} return k; }
+function celebrarPedido(cual) {
   try {
     document.querySelectorAll(".fiesta-ped").forEach(x => x.remove());
     const W = innerWidth, H = innerHeight, esc2 = Math.min(2, devicePixelRatio || 1), cv = document.createElement("canvas"), g = cv.getContext("2d"); if (!g) return;
     cv.className = "fiesta-ped"; cv.setAttribute("aria-hidden", "true"); cv.width = W * esc2; cv.height = H * esc2;
-    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99990;transition:opacity .5s"; document.body.appendChild(cv);
-    const COL = [["#ef4444", "#b91c1c"], ["#f59e0b", "#b45309"], ["#22c55e", "#15803d"], ["#0ea5e9", "#0369a1"], ["#a855f7", "#7e22ce"], ["#ec4899", "#be185d"]], az = (a, b) => a + Math.random() * (b - a), DUR = 5200, tam = Math.min(1.35, Math.max(.85, W / 420));
-    /* Cada globo se dibuja una sola vez por color y después se copia: así va fluido en teléfonos antiguos. */
-    const spr = COL.map(([c, o]) => { const k = document.createElement("canvas"), r = 34 * tam * esc2, x = k.getContext("2d"); k.width = r * 2.4; k.height = r * 3; const cx = k.width / 2, cy = r * 1.3;
-      const gr = x.createRadialGradient(cx - r * .35, cy - r * .45, r * .1, cx, cy, r * 1.25); gr.addColorStop(0, "#fff"); gr.addColorStop(.22, c); gr.addColorStop(1, o); x.fillStyle = gr;
-      x.beginPath(); x.moveTo(cx, cy + r * 1.22); x.bezierCurveTo(cx - r * .75, cy + r * .85, cx - r, cy + r * .2, cx - r, cy - r * .1); x.bezierCurveTo(cx - r, cy - r * .8, cx - r * .5, cy - r * 1.18, cx, cy - r * 1.18); x.bezierCurveTo(cx + r * .5, cy - r * 1.18, cx + r, cy - r * .8, cx + r, cy - r * .1); x.bezierCurveTo(cx + r, cy + r * .2, cx + r * .75, cy + r * .85, cx, cy + r * 1.22); x.fill();
-      x.fillStyle = o; x.beginPath(); x.moveTo(cx, cy + r * 1.16); x.lineTo(cx - r * .16, cy + r * 1.42); x.lineTo(cx + r * .16, cy + r * 1.42); x.fill(); return k; });
-    const nG = Math.round(Math.min(22, Math.max(11, W / 34))), globos = Array.from({ length: nG }, (_, i) => ({ x: (i + .5) / nG * W + az(-14, 14), s: spr[i % spr.length], e: az(.75, 1.15), t0: az(0, 1300), v: az(.24, .36), a: az(8, 22), f: az(0, 6.3) })).sort((a, b) => a.e - b.e);
-    const nS = Math.round(Math.min(26, Math.max(13, W / 28))), serp = Array.from({ length: nS }, (_, i) => ({ x: (i + .5) / nS * W + az(-12, 12), c: COL[(i * 5 + 1) % COL.length][0], l: az(90, 170) * tam, r: az(7, 12) * tam, t0: az(0, 1700), v: az(.2, .32), f: az(0, 6.3), g: az(.003, .006), an: az(3.5, 5.5) * tam }));
-    const conf = Array.from({ length: Math.round(Math.min(80, W / 8)) }, (_, i) => ({ x: az(0, W), c: COL[i % COL.length][0], t0: az(0, 2200), v: az(.16, .3), f: az(0, 6.3), w: az(5, 9), h: az(8, 13) }));
-    const cuadro = t => {
-      g.setTransform(esc2, 0, 0, esc2, 0, 0); g.clearRect(0, 0, W, H);
-      for (const c of conf) { const u = t - c.t0; if (u < 0) continue; const y = u * c.v - 20; if (y > H + 20) continue; g.save(); g.translate(c.x + Math.sin(u * .003 + c.f) * 18, y); g.rotate(u * .004 + c.f); g.scale(1, Math.cos(u * .008 + c.f)); g.fillStyle = c.c; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); g.restore(); }
-      /* Serpentina: cinta en espiral que cae girando. */
-      g.lineCap = "round"; g.lineJoin = "round";
-      for (const c of serp) { const u = t - c.t0; if (u < 0) continue; const y = u * c.v - c.l; if (y > H + 10) continue; const x0 = c.x + Math.sin(u * .0016 + c.f) * 22; g.strokeStyle = c.c; g.lineWidth = c.an; g.beginPath();
-        for (let k = 0; k <= 44; k++) { const p = k / 44, a = p * 25 + u * c.g + c.f, rr = c.r * (.55 + p * .6), px = x0 + Math.cos(a) * rr + Math.sin(p * 3 + u * .002) * 9, py = y + p * c.l + Math.sin(a) * rr * .55; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
-      for (const b of globos) { const u = t - b.t0; if (u < 0) continue; const w = b.s.width / esc2 * b.e, h = b.s.height / esc2 * b.e, y = H + 20 - u * b.v * (1 + u * .00006), x = b.x + Math.sin(u * .0018 + b.f) * b.a; if (y < -h - 90) continue;
-        g.strokeStyle = "rgba(100,116,139,.75)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y + h * .9); g.bezierCurveTo(x + Math.sin(u * .004 + b.f) * 12, y + h * .9 + 26, x - Math.sin(u * .004 + b.f) * 12, y + h * .9 + 52, x + Math.sin(u * .003 + b.f) * 6, y + h * .9 + 78); g.stroke();
-        g.save(); g.translate(x, y + h / 2); g.rotate(Math.sin(u * .0018 + b.f) * .1); g.drawImage(b.s, -w / 2, -h / 2, w, h); g.restore(); }
-    };
-    const fin = () => { cv.style.opacity = "0"; setTimeout(() => cv.remove(), 520); };
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99990;transition:opacity .4s"; document.body.appendChild(cv);
+    const an = FIESTA.anims[Number.isInteger(cual) ? cual : fiestaTurno()](g, W, H), cuadro = t => { g.setTransform(esc2, 0, 0, esc2, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); an.f(t); };
+    const fin = () => { cv.style.opacity = "0"; setTimeout(() => cv.remove(), 420); }, malo = e => { console.warn("celebración", e); cv.remove(); };
     try { if (navigator.vibrate) navigator.vibrate([60, 50, 60]); } catch (_) {}
-    if (matchMedia("(prefers-reduced-motion:reduce)").matches) { cuadro(2100); setTimeout(fin, 2200); return; }
-    const t0 = performance.now(), paso = () => { if (!cv.isConnected) return; const t = performance.now() - t0; cuadro(t); if (t < DUR) requestAnimationFrame(paso); };
-    requestAnimationFrame(paso); setTimeout(fin, DUR - 500);
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) { cuadro(an.q); setTimeout(fin, 2200); return; }
+    const t0 = performance.now(), paso = () => { if (!cv.isConnected) return; const t = performance.now() - t0; try { cuadro(t); } catch (e) { malo(e); return; } if (t < an.d) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso); setTimeout(fin, an.d - 400);
   } catch (e) { console.warn("celebración", e); document.querySelectorAll(".fiesta-ped").forEach(x => x.remove()); }
 }
 async function enviarPedido(btn) {
