@@ -1054,7 +1054,7 @@ html.cf-on #view .tabs.ini>button,html.cf-on #view .local-switch>.local-btn:not(
 .tab-bfav{--ic:#eab308}.bfav-ti,.l-bfav svg{color:#eab308}.l-bfav svg{width:28px;height:28px}
 .bfav-presiona{position:relative;overflow:hidden}.bfav-presiona::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:#eab308;animation:rutaCarga 3s linear forwards;pointer-events:none}
 #view .ag-main-tabs>button,#view .pa-main-tabs>button,#view .rep-main-tabs>button,#view .pv-main-tabs>button,#view .local-switch>button.local-btn,#panel-ini .cli-ini-tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.bfav-modal{overflow:auto}.bfav-modal .rmap-top{display:flex;align-items:center;gap:10px}.bfav-modal .rmap-top b{flex:1}
+.bfav-modal{overflow:auto}body[data-portal="cliente"]:has(#bfav-modal) .tabs.rep-tabs.cli-tabs{z-index:2147482001!important}body[data-portal="cliente"]:has(.cli-tabs) .bfav-modal{padding-bottom:calc(var(--cli-nav-h,80px) + 40px + env(safe-area-inset-bottom,0px))}.bfav-modal .rmap-top{display:flex;align-items:center;gap:10px}.bfav-modal .rmap-top b{flex:1}
 .bfav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:8px}
 .bfav-b{position:relative;display:grid;place-items:center;gap:6px;min-height:104px;padding:12px 8px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.92rem;text-align:center;cursor:pointer;box-shadow:0 8px 20px -16px var(--shadow)}
 .bfav-i{font-size:26px;line-height:1;color:var(--brand,#0e7490)}.bfav-i svg{width:28px;height:28px}
@@ -22730,6 +22730,12 @@ function bfavAbrir() {
   m.innerHTML = bfavHTML();
 }
 function bfavCerrar(atras) { const m = document.getElementById("bfav-modal"); if (!m) return; m.remove(); BFAV.edit = false; if (!document.getElementById("rmap-modal")) document.body.classList.remove("rmap-on"); if (atras && (history.state || {}).pyaBfav) try { history.back(); } catch (_) {} }
+/* Clientes: la barra inferior sigue a la vista en «Botones favoritos»; al tocarla se cierra esta página y se abre lo elegido. */
+window.addEventListener("click", e => {
+  const b = document.getElementById("bfav-modal") && S.portal === "cliente" && e.target.closest && e.target.closest(".cli-tabs > button"); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const sel = `.cli-tabs > [data-act="${CSS.escape(b.dataset.act || "")}"]${b.dataset.t ? `[data-t="${CSS.escape(b.dataset.t)}"]` : ""}`;
+  bfavCerrar(true); setTimeout(() => { const d = b.isConnected ? b : document.querySelector(sel); if (d) d.click(); }, 60);
+}, true);
 addEventListener("popstate", () => { if (document.getElementById("bfav-modal") && !(history.state || {}).pyaBfav) bfavCerrar(false); });
 /* Administrador › barra inferior › Favoritos: los botones favoritos se despliegan hacia arriba, sobre la barra. */
 function bfavMenuCerrar() { const p = document.getElementById("bfav-pop"); if (p) p.remove(); document.querySelectorAll('[data-act="bfav-menu"]').forEach(x => x.setAttribute("aria-expanded", "false")); }
