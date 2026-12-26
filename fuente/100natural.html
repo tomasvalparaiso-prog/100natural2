@@ -15511,7 +15511,7 @@ function geoIniciar() {
     GEO.ult = c; GEO.enviado = Date.now();
     for (const p of geoMios()) S.db.doc("pedidos/" + p.id).update({ repUbic: c }).catch(() => {});
     geoPill();
-  }, er => { GEO.err = er && er.code === 1 ? "permiso" : "error"; geoParar(); geoPill(); }, { enableHighAccuracy: true, maximumAge: 15e3, timeout: 30e3 });
+  }, er => { GEO.err = er && er.code === 1 ? "permiso" : "error"; geoParar(); geoPill(); if (GEO.err === "error") setTimeout(() => { if (GEO.err === "error") { GEO.err = ""; geoPill(); } }, 20e3); else if (GEO.toque) toast("Tu teléfono tiene bloqueada la ubicación. Actívala en los ajustes del teléfono, en los permisos de la app o del navegador, y vuelve a abrir la página.", { error: true }); GEO.toque = false; }, { enableHighAccuracy: true, maximumAge: 15e3, timeout: 30e3 });
 }
 function geoParar() { if (GEO.id != null) { try { navigator.geolocation.clearWatch(GEO.id); } catch (_) {} } GEO.id = null; GEO.ok = false; }
 function geoPill() {
@@ -15523,9 +15523,9 @@ function geoPill() {
   if (!el) { el = document.createElement("button"); el.type = "button"; el.id = "geo-pill"; el.dataset.act = "geo-on"; document.body.appendChild(el); }
   const on = GEO.id != null && GEO.ok;
   el.className = "geo-pill" + (on ? " on" : GEO.err ? " err" : "");
-  el.innerHTML = on ? `📍 Ubicación en vivo` : GEO.err === "permiso" ? `📍 Ubicación bloqueada` : `📍 Compartir ubicación`;
+  el.innerHTML = on ? `📍 Ubicación en vivo` : GEO.err === "permiso" ? `⚠️ Tus clientes no ven dónde vas · Activar ubicación` : `📍 Compartir ubicación`;
 }
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#geo-pill"); if (!b) return; e.preventDefault(); GEO.err = ""; if (GEO.id != null && GEO.ok) { toast("Tu ubicación se comparte mientras tengas pedidos en camino."); return; } geoIniciar(); geoPill(); });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#geo-pill"); if (!b) return; e.preventDefault(); GEO.err = ""; if (GEO.id != null && GEO.ok) { toast("Tu ubicación se comparte mientras tengas pedidos en camino."); return; } GEO.toque = true; UBI.err = false; UBI.esp = 0; geoIniciar(); repUbicacion(); geoPill(); });
 /* Cliente: mapa con la ubicación del repartidor */
 function repUbicHTML(p) {
   if (S.portal !== "cliente" || p.estado !== "en_camino" || !p.repUbic) return "";
@@ -25131,17 +25131,24 @@ function recetaAgregar(rid) {
   toast("Productos de la receta agregados a tu pedido."); irAlCarrito();
 }
 /* Seguimiento del repartidor: el repartidor comparte su ubicación mientras lleva pedidos en camino. */
-const UBI = { watch: null, ult: 0, err: false };
+const UBI = { watch: null, ult: 0, err: false, esp: 0 };
 function repUbicacion() {
   const r = S.ses.repartidor, act = S.portal === "repartidor" && r && S.db && (S.pedidos || []).some(p => p.estado === "en_camino" && p.repartidorId === r.id);
   if (!act) { if (UBI.watch !== null) { try { navigator.geolocation.clearWatch(UBI.watch); } catch (_) {} UBI.watch = null; } return; }
-  if (UBI.watch !== null || !navigator.geolocation || UBI.err) return;
+  if (UBI.watch !== null || !navigator.geolocation || UBI.err || Date.now() < UBI.esp) return;
   UBI.watch = navigator.geolocation.watchPosition(pos => {
+    try { localStorage.setItem(GEO_LS, "1"); } catch (_) {} /* con permiso, «Ubicación en vivo» también se activa sola */
     if (Date.now() - UBI.ult < 20000) return; UBI.ult = Date.now();
     S.db.doc("rep_ubicacion/" + r.id).set({ lat: +pos.coords.latitude.toFixed(5), lng: +pos.coords.longitude.toFixed(5), en: Date.now(), nombre: r.nombre || "" }).catch(() => {});
-  }, () => { UBI.err = true; UBI.watch = null; }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+  }, er => { ubiParar(); if (er && er.code === 1) { UBI.err = true; if (!GEO.err) { GEO.err = "permiso"; geoPill(); } } else UBI.esp = Date.now() + 20000; /* sin señal: se intenta de nuevo */ }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
+function ubiParar() { if (UBI.watch !== null) { try { navigator.geolocation.clearWatch(UBI.watch); } catch (_) {} } UBI.watch = null; }
 setInterval(repUbicacion, 10000);
+/* Al volver a la app (después de usar el mapa, WhatsApp, etc.) el teléfono puede haber cortado la ubicación: se vuelve a pedir y se envía altiro. */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || S.portal !== "repartidor" || !S.ses.repartidor) return;
+  ubiParar(); UBI.err = false; UBI.esp = 0; UBI.ult = 0; geoParar(); GEO.err = ""; GEO.enviado = 0; repUbicacion(); geoPill();
+});
 /* Altura real de la barra inferior (cambia con el tamaño de letra del teléfono y la barra de gestos):
    las barras que van encima (total del pedido, «Siguiente», avisos) se ubican justo sobre ella y no quedan tapadas. */
 /* Barras inferiores fijas: la de Administrador/locales (nav.ad-barra) y la de Clientes (.cli-tabs, fija abajo en el teléfono). */
@@ -25220,7 +25227,7 @@ function aentVigilar() {
   aentRevisar();
 }
 setInterval(aentVigilar, 5000);
-const TRK = { id: "", info: null, t: null };
+const TRK = { id: "", info: null, t: null }, TRK_MAX = 15 * 60e3;
 async function trkCargar() {
   if (!TRK.id) return;
   try {
@@ -25233,7 +25240,8 @@ function trkHTML() {
   const i = TRK.info, cab = `<div class="pl-h"><b>📍 Dónde va mi pedido</b><button type="button" class="ap-cerrar" data-act="trk-cerrar" aria-label="Volver">×</button></div>`;
   if (!i) return `<div class="promo-box fid-box">${cab}<p class="muted-s">Buscando a tu repartidor…</p></div>`;
   if (i.estado && i.estado !== "en_camino") return `<div class="promo-box fid-box">${cab}${vacio(i.estado === "entregado" ? "¡Tu pedido ya fue entregado!" : "Tu pedido aún no sale a reparto", "Cuando el repartidor salga con tu pedido podrás verlo aquí.")}</div>`;
-  if (i.lat == null || i.lng == null) return `<div class="promo-box fid-box">${cab}${vacio(`${i.repartidor || "Tu repartidor"} va en camino`, "Su ubicación aparecerá aquí cuando su teléfono la comparta. Revisa en unos minutos.")}</div>`;
+  /* Una ubicación de hace más de 15 minutos (o de otro día) ya no dice dónde va el pedido: no se muestra en el mapa. */
+  if (i.lat == null || i.lng == null || !(Date.now() - Number(i.en) < TRK_MAX)) return `<div class="promo-box fid-box">${cab}${vacio(`${i.repartidor || "Tu repartidor"} va en camino${i.destino ? ` a ${i.destino}` : ""}`, "En este momento su teléfono no está compartiendo la ubicación. Aparecerá aquí sola apenas la comparta.")}</div>`;
   const lat = Number(i.lat), lng = Number(i.lng), d = 0.012, bbox = [lng - d, lat - d * 0.7, lng + d, lat + d * 0.7].join(",");
   const hace = i.en ? Math.max(0, Math.round((Date.now() - Number(i.en)) / 60000)) : null;
   return `<div class="promo-box fid-box">${cab}
