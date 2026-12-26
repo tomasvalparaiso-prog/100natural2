@@ -1091,7 +1091,7 @@ body[data-portal="repartidor"] .creado-en{display:none}
 body.banner-mini .banner-flot{margin-top:0;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box;background-position:center bottom}
 /* Banner fijo al bajar: la foto completa va en su espacio (no se agranda ni se corta para cubrir la franja de la cámara); esa franja va en verde. */
 body.banner-mini .banner-flot{background:var(--banner-url) center/100% 100% no-repeat content-box,linear-gradient(#1f5f1a,#2f6a12) padding-box}
-.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-nbtn{flex:none;align-self:center;margin:12px auto 0;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:.85rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer;position:relative;z-index:2}
+.lock{position:fixed;inset:0;z-index:200000;background:#0b2a33;display:flex;flex-direction:column;align-items:center;color:#fff;overflow:hidden;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .5s,filter .5s;overscroll-behavior:none;user-select:none;-webkit-user-select:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif}.lock-puertas{position:fixed;inset:0;z-index:200000;overflow:hidden;perspective:1100px;pointer-events:none}.lock-puertas .lock{will-change:transform;transition:none}.lock-puertas *,.lock-puertas *::before,.lock-puertas *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.lock-puertas .lock .lock-notis{margin-top:10px}.lock-puertas .lock .lock-pie{margin-top:auto}.lock-puertas .lock>.lp-som{position:absolute!important;inset:0;margin:0;z-index:9;background:#000;opacity:0}.lock.sale{transform:translateY(-100%)!important;opacity:0;filter:blur(6px)}.lock-bg{position:absolute;inset:-40px;background:var(--banner-url) center/cover no-repeat,#0f3b52;filter:blur(22px) saturate(1.35) brightness(.7);transform:scale(1.18)}.lock-aur{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 20%,rgba(34,197,94,.45),transparent 70%),radial-gradient(55% 40% at 90% 35%,rgba(14,165,233,.42),transparent 70%),radial-gradient(70% 50% at 50% 105%,rgba(13,148,136,.55),transparent 70%);mix-blend-mode:screen;animation:lockAur 18s ease-in-out infinite alternate}@keyframes lockAur{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-2%,0) scale(1.03)}}.lock::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5))}.lock>*:not(.lock-bg):not(.lock-aur){position:relative;z-index:1}.lock-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 24px 0;font-weight:600;font-size:.82rem;letter-spacing:.01em}.lock-top>span{display:flex;align-items:center;gap:6px}.lock-top svg{display:block}.lock-bat{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.lock-bat i{position:relative;width:24px;height:12px;border:1.5px solid rgba(255,255,255,.75);border-radius:4px;display:block}.lock-bat i::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}.lock-bat i b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--b,1));border-radius:1.5px;background:#fff}.lock-bat.lb-baja i b{background:#f87171}.lock-bat.lb-carga i b{background:#4ade80}.lock-reloj{text-align:center;margin-top:4.5vh;animation:lockReloj .7s cubic-bezier(.2,.8,.2,1) both}@keyframes lockReloj{from{opacity:0;transform:translateY(-10px) scale(.96)}}.lock-candado{width:22px;height:26px;margin:0 auto 8px;opacity:.95}.lock-candado .gr{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:16px 9px}.lock.abriendo .lock-candado .gr{transform:translateY(-3px) rotate(-28deg)}.lock-fecha{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.12rem;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.35)}.lock-clima{display:inline-flex;align-items:center;gap:3px;padding:1px 9px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.95rem}.lock-hora{font-size:clamp(5.2rem,27vw,8.4rem);font-weight:700;line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(0,0,0,.28))}.lock-nbtn{flex:none;align-self:center;margin:12px auto 0;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:.85rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 6px rgba(0,0,0,.3);cursor:pointer;position:relative;z-index:2}
 .lock.lock-nfull .lock-reloj,.lock.lock-nfull .lock-frase{display:none!important}
 .lock.lock-nfull .lock-notis{margin-top:calc(env(safe-area-inset-top) + 44px)!important}
 .lock.lock-nfull .lock-notis{max-height:none;flex:1 1 auto}
@@ -3780,22 +3780,27 @@ function lockSaludo(nom, d) {
   if (h >= 20) return `Buenas noches${n} 🌙`;
   return `Buena madrugada${n} 🌌`;
 }
-/* 50 fotos (Pexels, uso libre) en 9 grupos. Al abrir la app no se repite ninguna hasta haber mostrado las 50. */
-const PAISAJES_N = [4599300, 2407910, 417074, 457882, 3408744, 34530756];
+/* Fotos de Pexels (uso libre), por grupos. Al abrir la app no se repite ninguna hasta haberlas mostrado todas. */
+const PAISAJES_N = [4599300, 2407910, 417074, 457882, 3408744, 34530756, 39662208, 25858862];
 const MONTANAS = [9638234, 1366919, 1323550, 1756953, 2542009, 8051170];
-const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696];
+const AVES = [31279858, 11294414, 26631544, 38835832, 26781062, 10813696, 14810091, 731706, 35691943, 35023115, 31422623, 40483057];
 const PERRITOS = [2803294, 2803295, 7512244, 36916633, 26607799, 1254140];
-const GATITOS = [45201, 104827, 1543793, 2061057, 1741205, 2558605];
-const ANIMALES = [36649917, 16572843, 7203254, 7193043, 14014384, 32605569];
-const ISLAS = [3379736, 9394645, 9215864, 3319712, 7499418, 1456294];
+const GATITOS = [45201, 104827, 1543793, 2061057, 1741205, 2558605, 19198675];
+const ANIMALES = [36649917, 16572843, 7203254, 7193043, 14014384, 32605569, 13681319, 38391627];
+const ISLAS = [3379736, 9394645, 9215864, 3319712, 7499418, 1456294, 29901897, 4318922, 1661375, 3968102];
 const CIUDADES = [5142323, 2197889, 11104926, 1753260, 6431295, 13911273];
-const FLORES = [3524055, 6447351];
+const FLORES = [3524055, 6447351, 36582891, 27578165, 37807753, 38671528, 9039830, 6814136, 25190089, 38923938, 2529169];
+const CASCADAS = [34611698, 12430629, 12932356, 30174302, 3049314, 14027797, 29190869];
+const LAGOS = [516871, 6727906, 21424675, 13308077, 40085469, 7910160];
+const PATAGONIA = [27853097, 1684166, 12106778, 7499998, 40802279, 26627956, 29289170, 17324478];
 /* Fotos antiguas de Pexels cuyo archivo no se llama «pexels-photo-<id>». */
 const FOTO_ARCH = { 45201: "kitty-cat-kitten-pet-45201", 104827: "cat-pet-animal-domestic-104827" };
 const fotoArch = id => FOTO_ARCH[id] || "pexels-photo-" + id;
-Object.assign(NAT_SON, Object.fromEntries([...MONTANAS.map(id => [id, "montana"]), ...PERRITOS.map(id => [id, "jardin"]), ...GATITOS.map(id => [id, "jardin"]), ...ISLAS.map(id => [id, "olas"]), [5142323, "noche"], [11104926, "noche"], [13911273, "noche"], [2197889, "lago"], [1753260, "jardin"], [6431295, "jardin"]]));
-const FOTO_GRUPOS = [["Paisaje", PAISAJES_N], ["Montaña", MONTANAS], ["Aves", AVES], ["Perrito", PERRITOS], ["Gatito", GATITOS], ["Animales", ANIMALES], ["Isla", ISLAS], ["Ciudad", CIUDADES], ["Flores", FLORES]];
+Object.assign(NAT_SON, Object.fromEntries([...MONTANAS.map(id => [id, "montana"]), ...PERRITOS.map(id => [id, "jardin"]), ...GATITOS.map(id => [id, "jardin"]), ...ISLAS.map(id => [id, "olas"]), [5142323, "noche"], [11104926, "noche"], [13911273, "noche"], [2197889, "lago"], [1753260, "jardin"], [6431295, "jardin"], ...AVES.map(id => [id, "aves"]), ...FLORES.map(id => [id, "jardin"]), ...CASCADAS.map(id => [id, "cascada"]), ...LAGOS.map(id => [id, "lago"]), ...PATAGONIA.map(id => [id, "montana"]), [19198675, "jardin"], [13681319, "bosque"], [38391627, "bosque"], [39662208, "bosque"], [25858862, "laguna"]]));
+const FOTO_GRUPOS = [["Paisaje", PAISAJES_N], ["Montaña", MONTANAS], ["Aves", AVES], ["Perrito", PERRITOS], ["Gatito", GATITOS], ["Animales", ANIMALES], ["Isla", ISLAS], ["Ciudad", CIUDADES], ["Flores", FLORES], ["Cascada", CASCADAS], ["Lago", LAGOS], ["Patagonia", PATAGONIA]];
 const PAISAJES = FOTO_GRUPOS.flatMap(g => g[1]);
+/* Agregadas en diciembre de 2026: a quien ya tenía una ronda empezada se le suman a ella. */
+const FOTOS_NUEVAS = [...PAISAJES_N.slice(6), ...AVES.slice(6), ...GATITOS.slice(6), ...ANIMALES.slice(6), ...ISLAS.slice(6), ...FLORES.slice(2), ...CASCADAS, ...LAGOS, ...PATAGONIA];
 /* Fotos propias (Protector de pantalla › Agregar fotos): se guardan en este teléfono, reducidas, y entran a la rotación de la foto de bienvenida. */
 const MISF_KEY = "pya.misFotos";
 const misFotos = () => { try { return JSON.parse(localStorage.getItem(MISF_KEY) || "[]") || []; } catch (_) { return []; } };
@@ -3809,11 +3814,18 @@ function paisajeSig() {
   try { cola = JSON.parse(localStorage.getItem("pya.fotoCola") || "[]").filter(x => TODAS.includes(x)); ult = localStorage.getItem("pya.fotoUlt") || ""; } catch (_) {}
   /* Una foto propia recién agregada entra a la ronda actual. */
   try { const vistas = JSON.parse(localStorage.getItem("pya.fotoMiVista") || "[]"); for (const m of TODAS.filter(x => typeof x === "string" && !vistas.includes(x) && !cola.includes(x))) cola.unshift(m); localStorage.setItem("pya.fotoMiVista", JSON.stringify(TODAS.filter(x => typeof x === "string"))); } catch (_) {}
+  /* Las fotos que se agregan a la app entran a la ronda actual, mezcladas con las que faltan por ver. */
+  try { const con = JSON.parse(localStorage.getItem("pya.fotoCat") || "null"), nuevas = con ? PAISAJES.filter(x => !con.includes(x) && !cola.includes(x)) : cola.length ? FOTOS_NUEVAS.filter(x => !cola.includes(x)) : [];
+    for (const x of nuevas) cola.splice(Math.floor(Math.random() * (cola.length + 1)), 0, x); localStorage.setItem("pya.fotoCat", JSON.stringify(PAISAJES)); } catch (_) {}
+  let rec = []; try { rec = JSON.parse(localStorage.getItem("pya.fotoRec") || "[]"); } catch (_) {}
+  const nuevaRonda = !cola.length;
   if (!cola.length) { cola = TODAS.slice(); for (let k = cola.length - 1; k > 0; k--) { const m = Math.floor(Math.random() * (k + 1)); [cola[k], cola[m]] = [cola[m], cola[k]]; } if (String(cola[0]) === String(ult) && cola.length > 1) [cola[0], cola[1]] = [cola[1], cola[0]]; }
+  /* Al empezar otra ronda, las últimas que se vieron van al final: así pasa mucho tiempo antes de volver a ver una. */
+  if (nuevaRonda) { const r = new Set(rec.map(String)); cola = cola.filter(x => !r.has(String(x))).concat(cola.filter(x => r.has(String(x)))); }
   /* La foto que ya se mostró al abrir (anotada la vez anterior) sale primero, para que no cambie. */
   try { const p = JSON.parse(localStorage.getItem("pya.fotoPre") || "null"); if (p) { const k = cola.findIndex(x => String(x) === String(p.id)); if (k > 0) cola.unshift(cola.splice(k, 1)[0]); } } catch (_) {}
   const id = cola.shift();
-  try { localStorage.setItem("pya.fotoCola", JSON.stringify(cola)); localStorage.setItem("pya.fotoUlt", String(id)); } catch (_) {}
+  try { localStorage.setItem("pya.fotoCola", JSON.stringify(cola)); localStorage.setItem("pya.fotoUlt", String(id)); localStorage.setItem("pya.fotoRec", JSON.stringify([...rec.filter(x => String(x) !== String(id)), id].slice(-Math.floor(TODAS.length / 2)))); } catch (_) {}
   const sig = cola[0]; if (sig) setTimeout(() => { const im = new Image(); im.src = paisajeUrl(sig); }, 6000);
   /* La próxima foto (y su movimiento) queda anotada para mostrarla apenas se abra la app, antes de que cargue todo. */
   try { if (sig && !(typeof sig === "string")) localStorage.setItem("pya.fotoPre", JSON.stringify({ id: sig, u: paisajeUrlPx(sig), mv: natMov() })); else localStorage.removeItem("pya.fotoPre"); } catch (_) {}
@@ -4211,7 +4223,7 @@ function protMenuHTML() {
     <div class="pm-h"><b>Protector de pantalla</b><button type="button" class="pm-x" data-pm="cerrar" aria-label="Cerrar">✕</button></div>
     <button type="button" class="btn primario grande pm-ini" data-pm="iniciar">▶ Iniciar protector de pantalla</button>
     <h3 class="pm-t">Mis fotos de bienvenida <small>${mf.length}/${MISF_MAX}</small></h3>
-    <p class="muted-s">Las fotos que agregues salen al abrir la aplicación (junto a las 50 fotos de la app, sin repetir) y en el protector de pantalla. Se guardan solo en este teléfono.</p>
+    <p class="muted-s">Las fotos que agregues salen al abrir la aplicación (junto a las ${PAISAJES.length} fotos de la app, sin repetir) y en el protector de pantalla. Se guardan solo en este teléfono.</p>
     <label class="btn suave pm-add${mf.length >= MISF_MAX ? " dis" : ""}"><input type="file" accept="image/*" multiple hidden id="pm-file" ${mf.length >= MISF_MAX ? "disabled" : ""}>➕ Agregar fotos</label>
     ${mf.length ? `<ul class="pm-grid">${mf.map(f => `<li><div class="pm-img" style="background-image:url('${f.d}')"></div><div class="pm-acc"><button type="button" class="btn chico" data-pm="probar" data-k="${esc(f.k)}">👁 Probar</button><button type="button" class="btn chico peligro" data-pm="quitar" data-k="${esc(f.k)}" aria-label="Quitar foto">🗑</button></div></li>`).join("")}</ul>` : `<p class="muted pm-vacio">Aún no agregas fotos.</p>`}
     <button type="button" class="btn suave pm-probar" data-pm="probar-sig">👁 Probar foto de bienvenida</button>
@@ -4266,12 +4278,24 @@ function bloqBoton(g, tipo) {
   g.appendChild(b);
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bloq]"); if (!b) return; e.preventDefault(); e.stopPropagation(); bloquearPantalla(); }, true);
+/* Animación al desbloquear: la pantalla se abre en dos, como puertas. Si el teléfono pide menos movimiento, queda la salida simple hacia arriba. */
+function lockPuertas(el) {
+  try {
+    if (!el.animate || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    const D = 900, w = document.createElement("div"); w.className = "lock-puertas"; w.setAttribute("aria-hidden", "true"); w.inert = true;
+    const hojas = [0, 1].map(k => { const c = el.cloneNode(true); c.removeAttribute("id"); c.removeAttribute("role"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.style.clipPath = k ? "inset(0 0 0 50%)" : "inset(0 50% 0 0)"; c.style.transformOrigin = k ? "100% 50%" : "0 50%"; const s = document.createElement("i"); s.className = "lp-som"; c.appendChild(s); w.appendChild(c); return c; });
+    document.body.appendChild(w); el.style.visibility = "hidden";
+    hojas.forEach((c, k) => { c.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${k ? 96 : -96}deg)` }], { duration: D, easing: "cubic-bezier(.65,0,.3,1)", fill: "forwards" }); c.querySelector(".lp-som").animate([{ opacity: 0 }, { opacity: .55 }], { duration: D, fill: "forwards" }); });
+    setTimeout(() => w.remove(), D);
+  } catch (e) { console.warn("puertas", e); document.querySelectorAll(".lock-puertas").forEach(x => x.remove()); el.style.visibility = ""; }
+}
 function lockAbrir(despues) {
   try { sessionStorage.setItem("pya.dentro", "1"); } catch (_) {}
-  const el = $("#lock"); if (!el || el.classList.contains("sale")) return;
+  const el = $("#lock"); if (!el || el.classList.contains("sale-ya")) return;
   try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
   el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
-  setTimeout(() => el.classList.add("sale"), 120);
+  el.classList.add("sale-ya");
+  setTimeout(() => { lockPuertas(el); el.classList.add("sale"); }, 120);
   setTimeout(entradaBotones, 380); /* Tras deslizar: solo la animación de los botones de inicio (el «hola» va solo al abrir la app) */
   setTimeout(() => { el.remove(); document.body.classList.remove("lock-on");
     if (typeof despues === "function") despues();
