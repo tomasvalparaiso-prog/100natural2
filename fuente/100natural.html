@@ -7060,6 +7060,41 @@ function distRevisar() {
   clearTimeout(DIST.t); DIST.t = setTimeout(() => distBuscar(dir, comuna), 700);
 }
 document.addEventListener("input", e => { if (e.target && (e.target.id === "e-dir" || e.target.id === "e-comuna")) { DIST.k = ""; distRevisar(); updateCarritoUI(); } });
+/* Clientes: celebración al crear un pedido. Globos que suben y serpentinas que caen sobre la pantalla unos segundos.
+   No tapa los botones (se puede tocar a través) y se quita sola. Si el teléfono pide menos movimiento, se muestra quieta y breve. */
+function celebrarPedido() {
+  try {
+    document.querySelectorAll(".fiesta-ped").forEach(x => x.remove());
+    const W = innerWidth, H = innerHeight, esc2 = Math.min(2, devicePixelRatio || 1), cv = document.createElement("canvas"), g = cv.getContext("2d"); if (!g) return;
+    cv.className = "fiesta-ped"; cv.setAttribute("aria-hidden", "true"); cv.width = W * esc2; cv.height = H * esc2;
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99990;transition:opacity .5s"; document.body.appendChild(cv);
+    const COL = [["#ef4444", "#b91c1c"], ["#f59e0b", "#b45309"], ["#22c55e", "#15803d"], ["#0ea5e9", "#0369a1"], ["#a855f7", "#7e22ce"], ["#ec4899", "#be185d"]], az = (a, b) => a + Math.random() * (b - a), DUR = 5200, tam = Math.min(1.35, Math.max(.85, W / 420));
+    /* Cada globo se dibuja una sola vez por color y después se copia: así va fluido en teléfonos antiguos. */
+    const spr = COL.map(([c, o]) => { const k = document.createElement("canvas"), r = 34 * tam * esc2, x = k.getContext("2d"); k.width = r * 2.4; k.height = r * 3; const cx = k.width / 2, cy = r * 1.3;
+      const gr = x.createRadialGradient(cx - r * .35, cy - r * .45, r * .1, cx, cy, r * 1.25); gr.addColorStop(0, "#fff"); gr.addColorStop(.22, c); gr.addColorStop(1, o); x.fillStyle = gr;
+      x.beginPath(); x.moveTo(cx, cy + r * 1.22); x.bezierCurveTo(cx - r * .75, cy + r * .85, cx - r, cy + r * .2, cx - r, cy - r * .1); x.bezierCurveTo(cx - r, cy - r * .8, cx - r * .5, cy - r * 1.18, cx, cy - r * 1.18); x.bezierCurveTo(cx + r * .5, cy - r * 1.18, cx + r, cy - r * .8, cx + r, cy - r * .1); x.bezierCurveTo(cx + r, cy + r * .2, cx + r * .75, cy + r * .85, cx, cy + r * 1.22); x.fill();
+      x.fillStyle = o; x.beginPath(); x.moveTo(cx, cy + r * 1.16); x.lineTo(cx - r * .16, cy + r * 1.42); x.lineTo(cx + r * .16, cy + r * 1.42); x.fill(); return k; });
+    const nG = Math.round(Math.min(22, Math.max(11, W / 34))), globos = Array.from({ length: nG }, (_, i) => ({ x: (i + .5) / nG * W + az(-14, 14), s: spr[i % spr.length], e: az(.75, 1.15), t0: az(0, 1300), v: az(.24, .36), a: az(8, 22), f: az(0, 6.3) })).sort((a, b) => a.e - b.e);
+    const nS = Math.round(Math.min(26, Math.max(13, W / 28))), serp = Array.from({ length: nS }, (_, i) => ({ x: (i + .5) / nS * W + az(-12, 12), c: COL[(i * 5 + 1) % COL.length][0], l: az(90, 170) * tam, r: az(7, 12) * tam, t0: az(0, 1700), v: az(.2, .32), f: az(0, 6.3), g: az(.003, .006), an: az(3.5, 5.5) * tam }));
+    const conf = Array.from({ length: Math.round(Math.min(80, W / 8)) }, (_, i) => ({ x: az(0, W), c: COL[i % COL.length][0], t0: az(0, 2200), v: az(.16, .3), f: az(0, 6.3), w: az(5, 9), h: az(8, 13) }));
+    const cuadro = t => {
+      g.setTransform(esc2, 0, 0, esc2, 0, 0); g.clearRect(0, 0, W, H);
+      for (const c of conf) { const u = t - c.t0; if (u < 0) continue; const y = u * c.v - 20; if (y > H + 20) continue; g.save(); g.translate(c.x + Math.sin(u * .003 + c.f) * 18, y); g.rotate(u * .004 + c.f); g.scale(1, Math.cos(u * .008 + c.f)); g.fillStyle = c.c; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); g.restore(); }
+      /* Serpentina: cinta en espiral que cae girando. */
+      g.lineCap = "round"; g.lineJoin = "round";
+      for (const c of serp) { const u = t - c.t0; if (u < 0) continue; const y = u * c.v - c.l; if (y > H + 10) continue; const x0 = c.x + Math.sin(u * .0016 + c.f) * 22; g.strokeStyle = c.c; g.lineWidth = c.an; g.beginPath();
+        for (let k = 0; k <= 44; k++) { const p = k / 44, a = p * 25 + u * c.g + c.f, rr = c.r * (.55 + p * .6), px = x0 + Math.cos(a) * rr + Math.sin(p * 3 + u * .002) * 9, py = y + p * c.l + Math.sin(a) * rr * .55; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+      for (const b of globos) { const u = t - b.t0; if (u < 0) continue; const w = b.s.width / esc2 * b.e, h = b.s.height / esc2 * b.e, y = H + 20 - u * b.v * (1 + u * .00006), x = b.x + Math.sin(u * .0018 + b.f) * b.a; if (y < -h - 90) continue;
+        g.strokeStyle = "rgba(100,116,139,.75)"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y + h * .9); g.bezierCurveTo(x + Math.sin(u * .004 + b.f) * 12, y + h * .9 + 26, x - Math.sin(u * .004 + b.f) * 12, y + h * .9 + 52, x + Math.sin(u * .003 + b.f) * 6, y + h * .9 + 78); g.stroke();
+        g.save(); g.translate(x, y + h / 2); g.rotate(Math.sin(u * .0018 + b.f) * .1); g.drawImage(b.s, -w / 2, -h / 2, w, h); g.restore(); }
+    };
+    const fin = () => { cv.style.opacity = "0"; setTimeout(() => cv.remove(), 520); };
+    try { if (navigator.vibrate) navigator.vibrate([60, 50, 60]); } catch (_) {}
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) { cuadro(2100); setTimeout(fin, 2200); return; }
+    const t0 = performance.now(), paso = () => { if (!cv.isConnected) return; const t = performance.now() - t0; cuadro(t); if (t < DUR) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso); setTimeout(fin, DUR - 500);
+  } catch (e) { console.warn("celebración", e); document.querySelectorAll(".fiesta-ped").forEach(x => x.remove()); }
+}
 async function enviarPedido(btn) {
   const cli = S.ses.cliente, err = $("#err-pedido");
   err.textContent = "";
@@ -7156,9 +7191,9 @@ async function enviarPedido(btn) {
     S.misSub = "pend";
     { const [ra, rb] = rangoPeriodo(S.pendG, S.misRef); if (fecha < ra || fecha > rb) S.misRef = fecha; }
     if (!S.pedidos.some(x => x.id === id)) S.pedidos.unshift(Object.assign({ id }, doc));
-    if (cpwOn()) { CPW.fin = { id, num, fecha, horario, aviso: avisoCorte(fecha0, fecha), puntos: verPrecios() && ptsAplica() ? puntosPorTotal(doc.total) : 0, usados: Number(doc.puntosUsados) || 0 }; CPW.grupo = ""; cpwIr(5); renderListas(); return; }
+    if (cpwOn()) { CPW.fin = { id, num, fecha, horario, aviso: avisoCorte(fecha0, fecha), puntos: verPrecios() && ptsAplica() ? puntosPorTotal(doc.total) : 0, usados: Number(doc.puntosUsados) || 0 }; CPW.grupo = ""; cpwIr(5); renderListas(); celebrarPedido(); return; }
     cambiarCliTab("mis"); renderListas(); window.scrollTo({ top: 0, behavior: "smooth" });
-    toast(`Pedido N° ${num} enviado. Lo ves en Mis pedidos > Pendientes.${avisoCorte(fecha0, fecha)}`);
+    toast(`Pedido N° ${num} enviado. Lo ves en Mis pedidos > Pendientes.${avisoCorte(fecha0, fecha)}`); celebrarPedido();
   } catch (e) { err.textContent = msgError(e); }
   finally { ocupar(btn, false); }
 }
