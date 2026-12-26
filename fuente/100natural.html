@@ -18140,7 +18140,11 @@ document.addEventListener("click", e => {
 function renderImp() { const el = $("#imp-panel"); if (el) el.innerHTML = imprimirHTML(); }
 /* ---------- Pedidos redundantes ---------- */
 const RED = { ver: "prox", ok: {}, sub: false, unir: "", uniendo: false };
-const redKey = g => slug(g[0].clienteId).replace(/[^\w-]/g, "") + "_" + g[0].fechaEntrega;
+const redKey = g => slug(g[0].clienteId).replace(/[^\w-]/g, "") + "_" + g[0].fechaEntrega + (g.suf ? "_" + g.suf : "");
+/* Dirección comparable de un pedido: sin tildes, signos ni palabras como «depto», para que la misma dirección escrita distinto siga contando como igual. */
+const redDir = p => { if (p.retiro) return "retiro"; const c = rNorm(p.comuna).replace(/[^a-z]/g, ""); return (jcDir({ direccion: p.direccion, depto: p.depto }) || dirNorm({ direccion: p.direccion, depto: p.depto })).replace(/\|+$/, "") + "|" + (c === "vina" ? "vinadelmar" : c); };
+/* Cantidad de direcciones distintas registradas por el cliente (la principal, las demás y las de sus perfiles). null si aún no se cargan sus datos. */
+function redDirsReg(cid) { const c = (US.data.clientes || []).find(x => x.id === cid) || (AD.clientes || []).find(x => x.id === cid); if (!c) return null; return new Set([c, ...(Array.isArray(c.perfiles) ? c.perfiles : [])].flatMap(x => dirsCli(x)).map(redDir)).size; }
 const redFirma = g => g.map(p => p.id).sort().join(",");
 const redRevisado = g => { const o = RED.ok[redKey(g)]; return !!o && o.firma === redFirma(g); };
 function subRedOk() {
@@ -18158,7 +18162,15 @@ async function redMarcar(k, firma, valor, btn) {
 function gruposRedundantes() {
   const m = new Map();
   for (const p of S.pedidos) { if (p.estado === "cancelado" || !p.clienteId || !p.fechaEntrega) continue; const k = p.clienteId + "|" + p.fechaEntrega; if (!m.has(k)) m.set(k, []); m.get(k).push(p); }
-  return [...m.values()].filter(g => g.length > 1).map(g => g.sort((a, b) => (a.creado || 0) - (b.creado || 0))).sort((a, b) => String(b[0].fechaEntrega).localeCompare(String(a[0].fechaEntrega)));
+  /* Un cliente con más de una dirección registrada puede pedir para varias el mismo día: cada dirección se revisa por separado. */
+  const gs = [];
+  for (const g of m.values()) {
+    if (g.length < 2) continue;
+    const d = new Map(); for (const p of g) { const k = redDir(p); if (!d.has(k)) d.set(k, []); d.get(k).push(p); }
+    if (d.size < 2 || redDirsReg(g[0].clienteId) === 1) { gs.push(g); continue; }
+    for (const [k, x] of d) { x.suf = slug(k).replace(/[^\w-]/g, "").slice(0, 60); gs.push(x); }
+  }
+  return gs.filter(g => g.length > 1).map(g => g.sort((a, b) => (a.creado || 0) - (b.creado || 0))).sort((a, b) => String(b[0].fechaEntrega).localeCompare(String(a[0].fechaEntrega)));
 }
 const firmaItems = p => items(p).map(i => i.id + "x" + i.cant).sort().join(",");
 /* Unir pedidos redundantes: suma los productos de todos en el más antiguo y elimina los demás. */
@@ -18221,6 +18233,7 @@ function redTarjeta(p, iguales) {
     <div class="ped-h"><span class="cod">#${esc(codigo(p.id))}</span><b class="t">Pedido N° ${Number(p.numCliente) || "–"}</b>${pill(p.estado)}</div>
     ${origenTagHTML(p)}
     ${fechaEntregaHTML(p)}<p class="meta">Creado ${esc(fmtDia(p.creado))} a las ${fmtHora(p.creado)}${p.origen === "admin" ? " · por administrador" : p.origen === "repartidor" ? " · por repartidor" : ""}${p.solicitante ? " · pedido por " + esc(p.solicitante) : ""} · ${esc(p.horario || "")}${p.repartidorNombre ? " · Repartidor: " + esc(p.repartidorNombre) : ""}</p>${edicionesHTML(p)}
+    ${p.direccion ? `<p class="meta">📍 ${esc(dirTxt(p))}${p.comuna ? ", " + esc(p.comuna) : ""}${dirVS(p)}</p>` : ""}
     ${itemsHTML(its, false, p)}
     ${pedKgHTML(p)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
@@ -18233,7 +18246,7 @@ function redHTML() {
   subRedOk();
   const all = gruposRedundantes(), h = hoy(), todos = all.filter(g => !redRevisado(g)), rev = all.filter(redRevisado), prox = todos.filter(g => g[0].fechaEntrega >= h);
   const lista = RED.ver === "prox" ? prox : RED.ver === "rev" ? rev : todos;
-  return `<p class="muted red-intro">Aquí aparecen los clientes que tienen <b>más de un pedido para el mismo día</b> (sin contar los cancelados). Revisa si alguno se ingresó por error y edítalo o elimínalo.</p>
+  return `<p class="muted red-intro">Aquí aparecen los clientes que tienen <b>más de un pedido para el mismo día y la misma dirección</b> (sin contar los cancelados). Si el cliente tiene varias direcciones registradas y pidió para direcciones distintas, no aparece. Revisa si alguno se ingresó por error y edítalo o elimínalo.</p>
     <div class="usu-tipo tp-est red-ver" role="group" aria-label="Mostrar"><button type="button" data-act="red-ver" data-v="prox" aria-pressed="${RED.ver === "prox"}">Hoy y próximos · ${prox.length}</button><button type="button" data-act="red-ver" data-v="todo" aria-pressed="${RED.ver === "todo"}">Todos · ${todos.length}</button><button type="button" data-act="red-ver" data-v="rev" aria-pressed="${RED.ver === "rev"}">Revisados · ${rev.length}</button></div>
     <div class="lista">${lista.length ? lista.map(g => {
       const f = g.map(firmaItems), cuenta = new Map(); f.forEach(x => cuenta.set(x, (cuenta.get(x) || 0) + 1));
@@ -18243,7 +18256,7 @@ function redHTML() {
         ${redRevisado(g) ? `<div class="red-ok"><span>✓ Revisado por ${esc(RED.ok[redKey(g)].por || "administrador")} · ${esc(fmtDia(RED.ok[redKey(g)].en))}</span><button type="button" class="btn chico suave" data-act="red-ok" data-k="${esc(redKey(g))}" data-f="${esc(redFirma(g))}" data-v="0">Quitar revisión</button></div>`
           : `<button type="button" class="btn ok red-ok-btn" data-act="red-ok" data-k="${esc(redKey(g))}" data-f="${esc(redFirma(g))}" data-v="1">✓ Los pedidos están correctos</button>`}
         ${RED.unir === redKey(g) ? redUnirHTML(g) : redMismoEstado(g) ? `<button type="button" class="btn primario red-unir-btn" data-act="red-unir" data-k="${esc(redKey(g))}">🔗 Unir pedidos en uno</button>` : `<p class="muted-s red-unir-no">🔗 No se puede unir un pedido entregado con uno que aún no se entrega.</p>`}</section>`;
-    }).join("") : vacio(RED.ver === "rev" ? "Aún no hay grupos revisados" : RED.ver === "prox" ? "No hay pedidos repetidos por revisar para hoy ni para los próximos días" : "No hay pedidos repetidos por revisar", "Cuando un cliente tenga dos o más pedidos para el mismo día, aparecerán aquí.")}</div>`;
+    }).join("") : vacio(RED.ver === "rev" ? "Aún no hay grupos revisados" : RED.ver === "prox" ? "No hay pedidos repetidos por revisar para hoy ni para los próximos días" : "No hay pedidos repetidos por revisar", "Cuando un cliente tenga dos o más pedidos para el mismo día y la misma dirección, aparecerán aquí.")}</div>`;
 }
 function renderRed() { const el = $("#red-panel"); if (el) el.innerHTML = redHTML(); }
 /* Administrador › Total ventas: une Ventas totales y Ventas por producto en una sola pestaña. */
@@ -18413,7 +18426,7 @@ function asegurarAdmin() {
   if (AD.subs || !S.db) return;
   AD.subs = true;
   S.db.collection("clientes").limit(10000).onSnapshot(s => {
-    AD.clientes = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, nombre: String(x.nombre || d.id), telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), dirNombre: String(x.dirNombre || ""), dirTipo: String(x.dirTipo || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object" && v.direccion) : [], email: String(x.email || ""), tipo: String(x.tipo || ""), rut: String(x.rut || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, sinIva: !!x.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", ocultos: Array.isArray(x.ocultos) ? x.ocultos.filter(id => PROD[id]) : [], creado: Number(x.creado) || 0 }; })
+    AD.clientes = s.docs.map(d => { const x = d.data() || {}; return { id: d.id, nombre: String(x.nombre || d.id), perfiles: Array.isArray(x.perfiles) ? x.perfiles.filter(v => v && typeof v === "object") : [], telefono: String(x.telefono || ""), direccion: String(x.direccion || ""), depto: String(x.depto || ""), comuna: String(x.comuna || ""), dirNombre: String(x.dirNombre || ""), dirTipo: String(x.dirTipo || ""), direcciones: Array.isArray(x.direcciones) ? x.direcciones.filter(v => v && typeof v === "object" && v.direccion) : [], email: String(x.email || ""), tipo: String(x.tipo || ""), rut: String(x.rut || ""), precios: x.precios && typeof x.precios === "object" ? x.precios : {}, sinIva: !!x.sinIva, pagoFijo: ["Transferencia", "Efectivo", "Cheque"].includes(x.pagoFijo) ? x.pagoFijo : "", ocultos: Array.isArray(x.ocultos) ? x.ocultos.filter(id => PROD[id]) : [], creado: Number(x.creado) || 0 }; })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
     AD.cargadoC = true;
     refrescarAdmin(); reconciliarPagoFijo();
