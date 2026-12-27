@@ -4476,15 +4476,15 @@ function holaApertura(sub) {
   const cerrar = () => { if (o.classList.contains("sale")) return; o.classList.add("sale"); setTimeout(entradaBotones, 250); setTimeout(() => o.remove(), 800); };
   setTimeout(cerrar, 1900); o.addEventListener("pointerdown", cerrar);
 }
-/* Al desbloquear: la barra inferior se asoma desde abajo y la superior desde arriba, hasta quedar en su lugar. Esperan fuera de la pantalla hasta «espera» (ms). */
+/* Al desbloquear: la barra inferior se asoma desde abajo hasta quedar en su lugar (la superior no se mueve). Espera fuera de la pantalla hasta «espera» (ms). */
 function entradaBarras(espera) {
   try {
     if (matchMedia("(prefers-reduced-motion:reduce)").matches || document.body.classList.contains("barra-oculta")) return;
     const ver = q => [...document.querySelectorAll(q)].filter(b => b.animate && !b.hidden && getComputedStyle(b).position === "fixed" && b.offsetWidth > 0);
-    const mover = (b, arriba) => { const r = b.getBoundingClientRect(), abajo = r.top > innerHeight * .5; if (arriba ? r.top > innerHeight * .3 : !abajo) return; /* en horizontal puede ir a un costado */
-      const d = Math.round(arriba ? -(r.bottom + 24) : innerHeight - r.top + 24); b.animate([{ translate: `0 ${d}px` }, { translate: "0 0" }], { duration: 750, delay: espera, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }); };
+    const mover = b => { const r = b.getBoundingClientRect(); if (r.top <= innerHeight * .5) return; /* en horizontal puede ir a un costado */
+      const d = Math.round(innerHeight - r.top + 24); b.animate([{ translate: `0 ${d}px` }, { translate: "0 0" }], { duration: 750, delay: espera, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }); };
     window.pyaBarMov = Date.now() + espera + 800; /* mientras se mueven, no se mide ni se corrige su posición */
-    ver(".ad-barra,.pzz-nav,.cli2-nav,.tabs.rep-tabs.cli-tabs").forEach(b => mover(b, false)); ver(".adt-bar").forEach(b => mover(b, true));
+    ver(".ad-barra,.pzz-nav,.cli2-nav,.tabs.rep-tabs.cli-tabs").forEach(mover);
   } catch (e) { console.warn("barras", e); }
 }
 function entradaBotones() {
