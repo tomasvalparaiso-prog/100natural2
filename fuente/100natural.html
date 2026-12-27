@@ -3059,6 +3059,8 @@ const despuesCorte = () => new Date().getHours() >= horaCorte();
 const sigHabil = f => { let d = addDias(f, 1); if (parse(d).getDay() === 0) d = addDias(d, 1); return d; };
 /* Los domingos no se agendan pedidos: si la fecha cae domingo, se sugiere el lunes. */
 const esDomingo = f => !!f && /^\d{4}-\d{2}-\d{2}$/.test(f) && parse(f).getDay() === 0;
+/* El Administrador sí puede agendar en domingo (los clientes, repartidores y locales no). */
+const puedeDomingo = () => !!(S.ses && S.ses.admin) && S.portal !== "cliente";
 const MSG_DOMINGO = "No se agendan pedidos los domingos. Elige otro día de entrega.";
 const fechaSugerida = () => { const f = despuesCorte() ? sigHabil(hoy()) : hoy(); return esDomingo(f) ? addDias(f, 1) : f; };
 const ajustarFecha = f => (!f || f === hoy()) && despuesCorte() ? fechaSugerida() : f;
@@ -11704,6 +11706,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const t = e.target; if (!t || t.type !== "date" || !(t.id === "e-fecha" || t.id === "ad-fecha-e" || (t.name === "fecha" && !t.closest("#pv-ing")))) return;
   if (!esDomingo(t.value)) return;
+  if (puedeDomingo()) { toast("Ojo: " + fmtFecha(t.value, true) + " es domingo. Como administrador puedes agendarlo igual."); return; }
   t.value = addDias(t.value, 1); toast("No se agendan pedidos los domingos. Quedó para el " + fmtFecha(t.value, true) + ".");
   t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true }));
 }, true);
@@ -18909,7 +18912,7 @@ async function crearPedidoAdmin(btn) {
   if (!lista.length) { err.textContent = "Agrega al menos un producto con el botón +."; return; }
   const fecha0 = val("ad-fecha-e"), fecha = ajustarFecha(fecha0), desde = val("ad-desde").slice(0, 5), hasta = val("ad-hasta").slice(0, 5), nota = val("ad-nota");
   if (!fecha) { err.textContent = "Elige la fecha de entrega."; return; }
-  if (esDomingo(fecha)) { err.textContent = MSG_DOMINGO; return; }
+  if (esDomingo(fecha) && !puedeDomingo()) { err.textContent = MSG_DOMINGO; return; }
   if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta)) { err.textContent = "Elige el rango horario de entrega."; return; }
   if (desde < "10:00" || hasta > "18:00") { err.textContent = "El horario de entrega es de 10:00 a 18:00 hrs. Elige un rango dentro de ese horario."; return; }
   if (hasta <= desde) { err.textContent = "La hora final del rango debe ser posterior a la hora de inicio."; return; }
@@ -19194,7 +19197,7 @@ async function repGuardar(id, btn) {
   const lista = ORDEN.filter(x => f.items[x] > 0);
   if (!lista.length) return msg("Agrega al menos un producto.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fecha)) return msg("Elige la fecha de entrega.");
-  if (esDomingo(f.fecha) && f.fecha !== p0.fechaEntrega) return msg(MSG_DOMINGO);
+  if (esDomingo(f.fecha) && f.fecha !== p0.fechaEntrega && !puedeDomingo()) return msg(MSG_DOMINGO);
   if (f.fecha < hoy()) return msg("La fecha de entrega no puede ser anterior a hoy.");
   if (!/^\d{2}:\d{2}$/.test(f.hDesde) || !/^\d{2}:\d{2}$/.test(f.hHasta) || f.hHasta <= f.hDesde) return msg("Revisa el horario: la hora final debe ser posterior a la inicial.");
   if (!S.db) return msg("Conectando… intenta de nuevo en un momento.");
@@ -19692,7 +19695,7 @@ async function edGuardar(id, btn) {
   const lista = ORDEN.filter(x => f.items[x] > 0);
   if (!lista.length) return msg("El pedido debe tener al menos un producto. Si no lo quieres, elimínalo.");
   if (!f.fecha) return msg("Elige la fecha de entrega.");
-  if (esDomingo(f.fecha) && f.fecha !== ((S.pedidos.find(x => x.id === id) || {}).fechaEntrega)) return msg(MSG_DOMINGO);
+  if (esDomingo(f.fecha) && !puedeDomingo() && f.fecha !== ((S.pedidos.find(x => x.id === id) || {}).fechaEntrega)) return msg(MSG_DOMINGO);
   if (!/^\d{2}:\d{2}$/.test(f.hDesde) || !/^\d{2}:\d{2}$/.test(f.hHasta) || f.hHasta <= f.hDesde) return msg("Revisa el horario: la hora final debe ser posterior a la inicial.");
   if (!f.direccion.trim() || !f.comuna.trim()) return msg("Escribe la dirección y la comuna.");
   ocupar(btn, true, "Guardando…");
