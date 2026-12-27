@@ -4423,6 +4423,7 @@ function lockAbrir(despues) {
   el.classList.add("abriendo"); clearInterval(LOCK.t); clearInterval(LOCK.tn);
   el.classList.add("sale-ya");
   const dur = lockSalida(el); if (!dur) setTimeout(() => el.classList.add("sale"), 120);
+  entradaBarras(dur ? Math.round(dur * .55) : 380);
   setTimeout(entradaBotones, dur ? Math.round(dur * .4) : 380); /* Tras deslizar: solo la animación de los botones de inicio (el «hola» va solo al abrir la app) */
   setTimeout(() => { el.remove(); document.body.classList.remove("lock-on");
     if (typeof despues === "function") despues();
@@ -4474,6 +4475,17 @@ function holaApertura(sub) {
   document.body.appendChild(o);
   const cerrar = () => { if (o.classList.contains("sale")) return; o.classList.add("sale"); setTimeout(entradaBotones, 250); setTimeout(() => o.remove(), 800); };
   setTimeout(cerrar, 1900); o.addEventListener("pointerdown", cerrar);
+}
+/* Al desbloquear: la barra inferior se asoma desde abajo y la superior desde arriba, hasta quedar en su lugar. Esperan fuera de la pantalla hasta «espera» (ms). */
+function entradaBarras(espera) {
+  try {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches || document.body.classList.contains("barra-oculta")) return;
+    const ver = q => [...document.querySelectorAll(q)].filter(b => b.animate && !b.hidden && getComputedStyle(b).position === "fixed" && b.offsetWidth > 0);
+    const mover = (b, arriba) => { const r = b.getBoundingClientRect(), abajo = r.top > innerHeight * .5; if (arriba ? r.top > innerHeight * .3 : !abajo) return; /* en horizontal puede ir a un costado */
+      const d = Math.round(arriba ? -(r.bottom + 24) : innerHeight - r.top + 24); b.animate([{ translate: `0 ${d}px` }, { translate: "0 0" }], { duration: 750, delay: espera, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }); };
+    window.pyaBarMov = Date.now() + espera + 800; /* mientras se mueven, no se mide ni se corrige su posición */
+    ver(".ad-barra,.pzz-nav,.cli2-nav,.tabs.rep-tabs.cli-tabs").forEach(b => mover(b, false)); ver(".adt-bar").forEach(b => mover(b, true));
+  } catch (e) { console.warn("barras", e); }
 }
 function entradaBotones() {
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -7974,7 +7986,7 @@ function pagxAplicar() {
 }
 setInterval(() => { try { pagxAplicar(); } catch (_) {} }, 700);
 /* Administrador: los puntos de página quedan fijos abajo, justo encima de la barra inferior. */
-function pagxFijo() { document.querySelectorAll(".pagx-fijo").forEach(pagxFijo1); }
+function pagxFijo() { if (Date.now() < (window.pyaBarMov || 0)) return; document.querySelectorAll(".pagx-fijo").forEach(pagxFijo1); }
 function pagxFijo1(d) { const b = [...document.querySelectorAll(".ad-barra, .cli-tabs")].find(x => { const cs = getComputedStyle(x); return cs.position === "fixed" && cs.display !== "none" && cs.visibility !== "hidden" && x.getBoundingClientRect().height > 0; }); const r = b && b.getBoundingClientRect(); const bot = r && r.top < innerHeight && r.top > innerHeight * 0.5 ? innerHeight - r.top + 8 : 16; d.style.bottom = `calc(${Math.round(bot)}px + ${r ? "0px" : "env(safe-area-inset-bottom)"})`; }
 setInterval(pagxFijo, 400); window.addEventListener("scroll", () => requestAnimationFrame(pagxFijo), { passive: true });
 new MutationObserver(() => { clearTimeout(PAGX.t); PAGX.t = setTimeout(() => { try { pagxAplicar(); } catch (_) {} }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -25243,7 +25255,9 @@ document.addEventListener("visibilitychange", () => {
    las barras que van encima (total del pedido, «Siguiente», avisos) se ubican justo sobre ella y no quedan tapadas. */
 /* Barras inferiores fijas: la de Administrador/locales (nav.ad-barra) y la de Clientes (.cli-tabs, fija abajo en el teléfono). */
 const barrasInf = () => [...document.querySelectorAll("nav.ad-barra, .cli-tabs")].filter(b => { const cs = getComputedStyle(b); return cs.position === "fixed" && cs.display !== "none" && b.offsetHeight > 0; });
+const barMov = () => Date.now() < (window.pyaBarMov || 0); /* barras entrando al desbloquear */
 function barraInfMedir() {
+  if (barMov()) return;
   const b = barrasInf()[0], root = document.documentElement;
   if (!b) { root.style.removeProperty("--bi-h"); return; }
   const r = b.getBoundingClientRect(); if (!r.height) return;
@@ -25253,7 +25267,7 @@ addEventListener("resize", barraInfMedir); setInterval(barraInfMedir, 800);
 /* Si en algún momento la pantalla visible es más baja que la página (barras del sistema que aparecen al deslizar, pantalla completa),
    la barra inferior sube justo lo necesario para verse completa; cuando vuelve a caber, regresa a su lugar. Sin márgenes extra. */
 function barraInfDentro() {
-  const vv = window.visualViewport; if (!vv) return;
+  const vv = window.visualViewport; if (!vv || barMov()) return;
   const fondo = vv.offsetTop + vv.height;
   barrasInf().forEach(b => {
     const prev = parseFloat(b.dataset.sube || "0") || 0;
