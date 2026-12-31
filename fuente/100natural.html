@@ -5487,7 +5487,7 @@ const pdfBase = c => { const m = "ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎ
 function pdfAncho(t, size, bold) { const W = PDF_WN[bold ? "b" : "n"]; let w = 0; for (const ch of pdfWin(t)) { const c = pdfBase(ch).charCodeAt(0); w += c >= 32 && c <= 126 ? W[c - 32] : 556; } return w * size / 1000; }
 function pdfCorta(t, size, bold, max) { t = String(t ?? ""); if (pdfAncho(t, size, bold) <= max) return t; while (t.length > 1 && pdfAncho(t + "…", size, bold) > max) t = t.slice(0, -1); return t + "…"; }
 function pdfLineas(t, size, bold, max) { const out = []; let cur = ""; for (const w of String(t ?? "").split(/\s+/)) { const tryS = cur ? cur + " " + w : w; if (pdfAncho(tryS, size, bold) <= max || !cur) cur = tryS; else { out.push(cur); cur = w; } } if (cur) out.push(cur); return out; }
-function pdfNuevo() {
+function pdfNuevo(titulo) {
   const H = 842, pages = []; let ops = [];
   const esc2 = t => pdfWin(t).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   const rgb = c => { const h = String(c || "#000").replace("#", ""); return [0, 2, 4].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(" "); };
@@ -5505,7 +5505,7 @@ function pdfNuevo() {
       objs[2] = `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`;
       objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
       objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
-      pages.forEach((p, i) => { const pie = `BT /F1 8 Tf 0.45 0.45 0.45 rg 40 24 Td (${esc2("100% Natural · Estado de cuenta · página " + (i + 1) + " de " + n)}) Tj ET`; const body = p.concat([pie]).join("\n");
+      pages.forEach((p, i) => { const pie = `BT /F1 8 Tf 0.45 0.45 0.45 rg 40 24 Td (${esc2("100% Natural · " + (titulo || "Estado de cuenta") + " · página " + (i + 1) + " de " + n)}) Tj ET`; const body = p.concat([pie]).join("\n");
         objs[5 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`;
         objs[6 + i * 2] = `<< /Length ${body.length} >>\nstream\n${body}\nendstream`; });
       let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"; const off = [];
@@ -11463,7 +11463,7 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "td-s
 
 
 /* ---------- Administrador › Repartidores › Informe pagos en efectivo: por mes y repartidor, con envío por WhatsApp a cada uno ---------- */
-const IEF = { ref: hoy(), ab: {}, cp: "" };
+const IEF = { ref: hoy(), ab: {}, oc: "", wa: null };
 function iefDatos() {
   const [a, b] = rangoPeriodo("mes", IEF.ref), m = new Map(), us = US.data.repartidores || [];
   for (const u of us) m.set(u.id, { id: u.id, nom: nomOk(u.nombre || u.id), tel: u.telefono || "", ps: [], t: 0, r: 0 });
@@ -11475,36 +11475,63 @@ function iefDatos() {
   for (const g of m.values()) { g.ps.sort((x, y) => fEntRep(x).localeCompare(fEntRep(y)) || (x.entregado || 0) - (y.entregado || 0)); g.dias = new Map(); for (const p of g.ps) { const f = fEntRep(p); if (!g.dias.has(f)) g.dias.set(f, []); g.dias.get(f).push(p); } }
   return { a, b, mes: cap(etiquetaPeriodo("mes", a, b)), curso: b >= hoy() && a <= hoy(), gs: [...m.values()].sort((x, y) => y.t - x.t || x.nom.localeCompare(y.nom, "es")) };
 }
-const iefSum = ps => ps.reduce((t, p) => t + (Number(p.total) || 0), 0), iefDia = f => { const [, m, d] = f.split("-"); return `${d}/${m}`; };
-/* Texto del informe para WhatsApp. Con muchos pedidos va solo el total de cada día, para que el mensaje no quede cortado. */
-function iefTxt(D, g) {
-  const largo = g.ps.length > 60, n = k => `${fmtN(k)} ${k === 1 ? "pedido" : "pedidos"}`;
-  return [`💵 *Informe de pagos en efectivo*`, `*${D.mes}* · 100% Natural`, `Repartidor: ${g.nom}`, "", `*Total en efectivo: ${clp(g.t)}* (${n(g.ps.length)})`, `✅ Rendido: ${clp(g.r)}`, `⏳ Por rendir: ${clp(g.t - g.r)}`, "", "*Detalle por día*",
-    ...[...g.dias].flatMap(([f, ps]) => [`📅 ${iefDia(f)}: *${clp(iefSum(ps))}*${largo ? ` (${n(ps.length)})` : ""}`, ...(largo ? [] : ps.map(p => `   • ${p.clienteNombre || "Cliente"} #${codigo(p.id)}: ${clp(p.total)}${p.pagoRep || p.pagoAdmin ? "" : " (por rendir)"}`))]),
-    ...(D.curso ? ["", `Informe al ${fmtFecha(hoy())}; el mes aún no termina.`] : [])].join("\n");
+const iefSum = ps => ps.reduce((t, p) => t + (Number(p.total) || 0), 0);
+/* Informe en PDF: resumen del mes y tabla con cada pedido, agrupado por día. */
+function iefPDF(D, g) {
+  const d = pdfNuevo("Informe de pagos en efectivo"), X0 = 40, X1 = 555, G = "#1f5a12", NAR = "#c2410c", GR = "#6b7280", pe = g.t - g.r, n = k => `${fmtN(k)} ${k === 1 ? "pedido" : "pedidos"}`, ok = p => p.pagoRep || p.pagoAdmin;
+  d.texto(X0, 52, "100% Natural", { size: 24, bold: true, color: G }); d.texto(X0, 68, "Agua purificada · Papas naturales", { size: 9.5, color: GR });
+  d.texto(X1, 50, "INFORME DE PAGOS EN EFECTIVO", { size: 13, bold: true, color: "#111827", align: "right" }); d.texto(X1, 66, D.mes, { size: 10.5, bold: true, color: GR, align: "right" });
+  d.rect(X0, 80, X1 - X0, 3, G); d.rect(X0, 100, X1 - X0, 42, "#f5f6f3");
+  [["REPARTIDOR", g.nom, X0 + 12, 200], ["PERÍODO", D.mes, 280, 130], ["EMITIDO", new Date().toLocaleDateString("es-CL"), 430, 115]].forEach(([t, v, x, w]) => { d.texto(x, 116, t, { size: 7.5, bold: true, color: GR }); d.texto(x, 131, pdfCorta(v, 10.5, true, w), { size: 10.5, bold: true }); });
+  const nr = g.ps.filter(ok).length, col = (X1 - X0) / 3;
+  [["TOTAL EN EFECTIVO", clp(g.t), n(g.ps.length), "#111827"], ["RENDIDO", clp(g.r), n(nr), G], ["POR RENDIR", clp(pe), n(g.ps.length - nr), NAR]].forEach(([t, v, sub, c], k) => { const x = X0 + k * col + (k ? 14 : 0); if (k) d.linea(X0 + k * col, 160, X0 + k * col, 210, "#d1d5db", 0.8); d.texto(x, 170, t, { size: 7.5, bold: true, color: GR }); d.texto(x, 193, v, { size: 19, bold: true, color: c }); d.texto(x, 207, sub, { size: 8, color: GR }); });
+  d.rect(X0, 226, X1 - X0, 24, pe > 0 ? "#fff4ec" : "#e9f2e1"); d.rect(X0, 226, 3, 24, pe > 0 ? NAR : G); d.texto(X0 + 12, 242, pe > 0 ? `Efectivo por rendir: ${clp(pe)}` : "Todo el efectivo está rendido.", { size: 10, bold: true, color: pe > 0 ? NAR : G });
+  d.y = 268; const FIN = 790, cab = () => { d.rect(X0, d.y, X1 - X0, 20, G); [["Pedido", X0 + 8], ["Cliente", 100], ["Dirección", 255], ["Monto", 475, "right"], ["Estado", X1 - 8, "right"]].forEach(([t, x, al]) => d.texto(x, d.y + 13.5, t, { size: 8, bold: true, color: "#ffffff", align: al })); d.y += 20; }, cabe = h => { if (d.y + h > FIN) { d.pagina(); d.y = 50; cab(); } };
+  cab();
+  for (const [f, ps] of g.dias) {
+    cabe(38); d.rect(X0, d.y, X1 - X0, 19, "#e9f2e1"); d.texto(X0 + 8, d.y + 13, cap(fmtFecha(f)), { size: 9.5, bold: true, color: G }); d.texto(475, d.y + 13, clp(iefSum(ps)), { size: 9.5, bold: true, color: G, align: "right" }); d.texto(X1 - 8, d.y + 13, n(ps.length), { size: 8, color: GR, align: "right" }); d.y += 19;
+    for (const p of ps) { cabe(19); const r = ok(p); d.texto(X0 + 8, d.y + 13, "#" + codigo(p.id), { size: 9 }); d.texto(100, d.y + 13, pdfCorta(p.clienteNombre || "Cliente", 9, true, 148), { size: 9, bold: true }); d.texto(255, d.y + 13, pdfCorta([p.direccion, nomComuna(p.comuna || "")].filter(Boolean).join(", "), 8.5, false, 155), { size: 8.5, color: GR }); d.texto(475, d.y + 13, clp(p.total), { size: 9, bold: true, align: "right" }); d.texto(X1 - 8, d.y + 13, r ? "Rendido" : "Por rendir", { size: 9, color: r ? G : NAR, align: "right" }); d.y += 19; d.linea(X0, d.y, X1, d.y, "#e5e7eb", 0.4); }
+  }
+  cabe(24); d.rect(X0, d.y, X1 - X0, 1.5, "#111827"); d.texto(X0 + 8, d.y + 16, `Total · ${n(g.ps.length)}`, { size: 10, bold: true }); d.texto(475, d.y + 16, clp(g.t), { size: 10, bold: true, align: "right" }); d.y += 32;
+  if (d.y + 14 > FIN + 10) { d.pagina(); d.y = 50; } d.texto(X0, d.y + 6, `Pedidos entregados y pagados en efectivo, según su fecha de entrega.${D.curso ? ` Informe al ${fmtFecha(hoy())}: el mes aún no termina.` : ""}`, { size: 8, color: GR });
+  const sl = t => rNorm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return { bytes: d.bytes(), nombre: `pagos-efectivo-${sl(g.nom)}-${sl(D.mes)}.pdf`, txt: `Hola ${g.nom.split(" ")[0]}, te envío el informe de tus pagos en efectivo de ${D.mes.toLowerCase()}: ${clp(g.t)} en ${n(g.ps.length)}.` };
+}
+/* Abre el menú de compartir del teléfono con el PDF. Si no se puede (computador), lo guarda en las descargas y deja el enlace al WhatsApp del repartidor. */
+async function iefEnviar(id) {
+  if (IEF.oc) return; const D = iefDatos(), g = D.gs.find(x => x.id === id); if (!g || !g.ps.length) return;
+  IEF.oc = id; IEF.wa = null; renderListas();
+  try {
+    const { bytes, nombre, txt } = iefPDF(D, g), file = typeof File === "function" ? new File([bytes], nombre, { type: "application/pdf" }) : null; let listo = false;
+    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Informe de pagos en efectivo", text: txt }); listo = true; } } catch (e) { if (e && e.name === "AbortError") listo = true; }
+    if (!listo) {
+      const dl = await claude.use("downloads").catch(() => null);
+      if (!dl) toast("Este navegador no permite guardar el PDF desde aquí.");
+      else try { await dl.save({ filename: nombre, data: new Blob([bytes], { type: "application/pdf" }) }); IEF.wa = { id, url: `https://wa.me/${waNum(g.tel)}?text=${encodeURIComponent(txt)}`, nombre }; toast("PDF guardado en tus descargas."); }
+      catch (e) { if (!e || e.code !== "declined") toast(e && e.code === "rate_limited" ? "Ya hay una descarga esperando tu confirmación." : "No se pudo guardar el PDF."); }
+    }
+  } catch (e) { console.warn("pdf", e); toast("No se pudo crear el PDF."); }
+  IEF.oc = ""; renderListas();
 }
 function iefHTML() {
   if (!S.cargado) return vacio("Cargando pedidos…", "Un momento.");
   subUsuarios(); const D = iefDatos(), con = D.gs.filter(g => g.ps.length), sin = D.gs.filter(g => !g.ps.length), T = con.reduce((t, g) => t + g.t, 0), R = con.reduce((t, g) => t + g.r, 0), N = con.reduce((t, g) => t + g.ps.length, 0);
-  return `<div class="ief"><h2 class="nv-h">🧾 Informe pagos en efectivo</h2><p class="muted-s">Pedidos entregados y pagados en efectivo en el mes, por repartidor. Envía a cada uno su informe por WhatsApp.</p>
+  return `<div class="ief"><h2 class="nv-h">🧾 Informe pagos en efectivo</h2><p class="muted-s">Pedidos entregados y pagados en efectivo en el mes, por repartidor. Envía a cada uno su informe en PDF.</p>
     <div class="ploc-nav"><button type="button" class="btn suave ico-btn" data-act="ief-mover" data-d="-1" aria-label="Mes anterior">‹</button><div class="ploc-lbl"><b>${esc(D.mes)}</b>${D.curso ? `<small class="muted-s"> · mes en curso</small>` : ""}</div><button type="button" class="btn suave ico-btn" data-act="ief-mover" data-d="1" aria-label="Mes siguiente" ${D.b >= hoy() ? "disabled" : ""}>›</button></div>
     <div class="ploc-res efe-res"><div class="ploc-tt"><small>Total en efectivo</small><b>${clp(T)}</b><span>${fmtN(N)} ${N === 1 ? "pedido" : "pedidos"}</span></div><div><small>Rendido / recibido</small><b class="ok-t">${clp(R)}</b></div><div><small>Por rendir</small><b class="pend-t">${clp(T - R)}</b></div></div>
-    ${con.map(g => { const w = waNum(g.tel), x = encodeURIComponent(iefTxt(D, g)), ab = !!IEF.ab[g.id];
+    ${con.map(g => { const ab = !!IEF.ab[g.id];
       return `<section class="ief-c"><div class="ief-h"><b>🛵 ${esc(g.nom)}</b><span>${fmtN(g.ps.length)} ${g.ps.length === 1 ? "pedido" : "pedidos"}</span><strong>${clp(g.t)}</strong></div>
         <p class="ief-r"><span class="ok-t">✅ Rendido ${clp(g.r)}</span><span class="pend-t">⏳ Por rendir ${clp(g.t - g.r)}</span></p>
-        <div class="ief-a"><a class="btn ok" href="https://wa.me/${w}?text=${x}" target="_blank" rel="noopener">📲 Enviar informe a ${esc(g.nom.split(" ")[0])}</a><button type="button" class="btn suave" data-act="ief-copiar" data-id="${esc(g.id)}">${IEF.cp === g.id ? "✓ Copiado" : "Copiar"}</button><button type="button" class="btn suave" data-act="ief-ver" data-id="${esc(g.id)}" aria-expanded="${ab}">${ab ? "Ocultar detalle" : "Ver detalle"}</button></div>
-        ${w ? `<p class="muted-s">Se abre WhatsApp con el informe listo para el ${esc(g.tel)}.</p>` : `<p class="muted-s">Sin teléfono registrado: WhatsApp te pedirá elegir el contacto.</p>`}
+        <div class="ief-a"><button type="button" class="btn ok" data-act="ief-pdf" data-id="${esc(g.id)}" ${IEF.oc ? "disabled" : ""}>${IEF.oc === g.id ? "Preparando PDF…" : `📄 Enviar PDF a ${esc(g.nom.split(" ")[0])}`}</button><button type="button" class="btn suave" data-act="ief-ver" data-id="${esc(g.id)}" aria-expanded="${ab}">${ab ? "Ocultar detalle" : "Ver detalle"}</button></div>
+        ${IEF.wa && IEF.wa.id === g.id ? `<p class="muted-s">📥 Guardado como <b>${esc(IEF.wa.nombre)}</b>. <a href="${esc(IEF.wa.url)}" target="_blank" rel="noopener">Abrir WhatsApp de ${esc(g.nom.split(" ")[0])}</a> y adjunta el archivo.</p>` : `<p class="muted-s">Elige WhatsApp y luego a ${esc(g.nom)}${g.tel ? ` (${esc(g.tel)})` : ""}.</p>`}
         ${ab ? [...g.dias].map(([f, ps]) => `<h3 class="sec efe-dia">${esc(cap(fmtFecha(f)))} <small>${clp(iefSum(ps))}</small></h3><ul class="efe-lista">${ps.map(p => `<li><div><b>${esc(p.clienteNombre || "Cliente")}</b><small>#${esc(codigo(p.id))} · ${esc(p.direccion || "")}${p.comuna ? ", " + esc(nomComuna(p.comuna)) : ""}</small></div><span class="efe-m"><b>${clp(p.total)}</b><em class="${p.pagoRep || p.pagoAdmin ? "ok" : ""}">${p.pagoRep || p.pagoAdmin ? "Rendido" : "Por rendir"}</em></span></li>`).join("")}</ul>`).join("") : ""}</section>`; }).join("") || vacio("Sin pagos en efectivo", "No hay pedidos entregados pagados en efectivo en este mes.")}
     ${con.length && sin.length ? `<p class="muted-s">Sin pagos en efectivo este mes: ${esc(sin.map(g => g.nom).join(", "))}.</p>` : ""}</div>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest('[data-act^="ief-"]'); if (!b || !S.ses.admin) return; const a = b.dataset.act, id = b.dataset.id;
-  if (a === "ief-mover") { IEF.ref = moverPeriodo("mes", IEF.ref, Number(b.dataset.d)); IEF.ab = {}; }
+  if (a === "ief-mover") { IEF.ref = moverPeriodo("mes", IEF.ref, Number(b.dataset.d)); IEF.ab = {}; IEF.wa = null; }
   else if (a === "ief-ver") IEF.ab[id] = !IEF.ab[id];
-  else if (a === "ief-copiar") {
-    const D = iefDatos(), g = D.gs.find(x => x.id === id); if (!g) return;
-    try { await navigator.clipboard.writeText(iefTxt(D, g)); IEF.cp = id; setTimeout(() => { IEF.cp = ""; if (S.repTab === "infefe") renderListas(); }, 2500); } catch (_) { toast("No se pudo copiar el informe."); }
-  }
+  else if (a === "ief-pdf") { iefEnviar(id); return; }
   renderListas();
 });
 /* ---------- Repartidores › Pago en efectivo: pedidos entregados pagados en efectivo, por día/semana/mes/año ---------- */
@@ -15480,7 +15507,7 @@ function nvPanelVentasHTML() {
 /* Administrador › Sistema › «Últimos botones»: los 20 botones agregados más recientemente a 100% Natural, del más nuevo al más antiguo.
    Al agregar un botón nuevo, se suma arriba de esta lista. l = sección de Administrador que se abre con «Abrir». */
 const ULT_BOTONES = [
-  { f: "2026-12-31", i: "🧾", n: "Informe pagos en efectivo", d: "Administrador › Repartidores", x: "Efectivo del mes por repartidor, para enviarle a cada uno su informe por WhatsApp." },
+  { f: "2026-12-31", i: "🧾", n: "Informe pagos en efectivo", d: "Administrador › Repartidores", x: "Efectivo del mes por repartidor, para enviarle a cada uno su informe en PDF." },
   { f: "2026-12-24", i: "👯", n: "Usuarios repetidos", d: "Administrador › Lista clientes", l: "capt", x: "Junta en un solo usuario los pedidos de un cliente que tiene dos cuentas." },
   { f: "2026-12-22", i: "⚡", n: "Pedidos prioritarios", d: "Administrador › Pedidos", l: "prior", x: "Todos los pedidos con prioridad que aún no se entregan, por fecha y horario." },
   { f: "2026-12-22", i: "📤", n: "Compartir pedido (en Buscar pedido y al crear)", d: "Administrador › Buscar pedido y Crear pedido", l: "bus", x: "Comparte la imagen del pedido desde los resultados o apenas se crea." },
