@@ -10880,8 +10880,47 @@ function adminPagosRepHTML() {
   const reps = [...mm.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
   if (!reps.length) return vacio("Aún no hay entregas de repartidores", "Cuando un repartidor entregue pedidos, aquí verás su pago de kilos extras.");
   if (!mm.has(S.mpRep)) S.mpRep = reps[0][0];
-  return `<div class="rep-botones rep-filtro" role="group" aria-label="Elegir repartidor">${reps.map(([id, n]) => `<button type="button" data-act="mp-rep" data-r="${esc(id)}" aria-pressed="${S.mpRep === id}">${ICO.rep}<span>${esc(n)}</span></button>`).join("")}</div>${misPagosHTML(S.mpRep, mm.get(S.mpRep), true)}`;
+  return `<div class="rep-botones rep-filtro" role="group" aria-label="Elegir repartidor">${reps.map(([id, n]) => `<button type="button" data-act="mp-rep" data-r="${esc(id)}" aria-pressed="${S.mpRep === id}">${ICO.rep}<span>${esc(n)}</span></button>`).join("")}</div>${pagosMesHTML(S.mpRep, mm.get(S.mpRep))}`;
 }
+/* Administrador: el pago reparto extra se ve por mes. El cálculo sigue siendo semanal; cada semana va en el mes en que termina (domingo). */
+function pagosMesHTML(u, nom) {
+  subRepPagos();
+  if (!S.cargado) return vacio("Cargando entregas…", "Un momento.");
+  if (!S.mpMes) S.mpMes = addDias(lunesDe(hoy()), 6);
+  const mes = S.mpMes.slice(0, 7), mesHoy = addDias(lunesDe(hoy()), 6).slice(0, 7), nomMes = m => cap(etiquetaPeriodo("mes", m + "-01", m + "-01")), sum = (ws, k) => ws.reduce((t, w) => t + w[k], 0), nSem = n => `${n} ${n === 1 ? "semana" : "semanas"}`;
+  const meses = new Map();
+  for (const l of [...new Set(S.pedidos.filter(p => p.estado === "entregado" && p.repartidorId === u).map(fEntRep).filter(Boolean).map(lunesDe))].sort().reverse()) {
+    const w = semanaRep(u, l), m = w.fin.slice(0, 7); w.pag = w.pago > 0 && estadoRepPago(u, l, w.pago).pagado;
+    if (!meses.has(m)) meses.set(m, []); meses.get(m).push(w);
+  }
+  const debe = ws => sum(ws.filter(w => !w.pag), "pago"), ws = meses.get(mes) || [], pago = sum(ws, "pago"), pe = debe(ws), otros = [...meses].filter(([m, x]) => m !== mes && debe(x) > 0);
+  return `<div class="sem-nav">
+      <button class="btn suave ico-btn" data-act="mpm-mover" data-d="-1" aria-label="Mes anterior">‹</button>
+      <div class="sem-nav-t"><small>${mes === mesHoy ? "Este mes" : "Mes"}</small><b>${esc(nomMes(mes))}</b></div>
+      <button class="btn suave ico-btn" data-act="mpm-mover" data-d="1" aria-label="Mes siguiente" ${mes >= mesHoy ? "disabled" : ""}>›</button>
+    </div>
+    ${mes === mesHoy ? "" : `<button class="btn suave sem-hoy" data-act="mpm-ir" data-m="${mesHoy}">Volver a este mes</button>`}
+    ${otros.length ? `<div class="otras"><span>Otros meses con pago pendiente:</span>${otros.map(([m, x]) => `<button class="chip" data-act="mpm-ir" data-m="${m}">${esc(nomMes(m))} · ${clp(debe(x))}</button>`).join("")}</div>` : ""}
+    <div class="pay-hero">
+      <span class="eyebrow-s">Pago reparto extra · ${esc(nomMes(mes))}</span>
+      <b class="pay-total">${clp(pago)}</b>
+      <p class="muted">${!ws.length ? "Sin entregas en este mes." : !pago ? `${nSem(ws.length)} con entregas, ninguna pasó de ${fmtN(UMBRAL_KG_SEM)} kg.` : `Pagado: <b>${clp(pago - pe)}</b> · Pendiente: <b>${clp(pe)}</b>`}</p>
+    </div>
+    ${ws.length ? `<div class="tiles3">
+      <div><span>Entregas</span><b>${fmtN(sum(ws, "n"))}</b><small>pedidos</small></div>
+      <div><span>Agua</span><b>${fmtL(sum(ws, "lt"))}</b><small>litros = kg</small></div>
+      <div><span>Papas</span><b>${fmtL(sum(ws, "kgp"))}</b><small>kg</small></div>
+    </div>
+    <h3 class="sec">Semanas del mes</h3>${ws.map(w => `<article class="ped rp-card"><div class="ped-h"><b class="t">${esc(semCorta(w.lunes, w.fin))}${w.fin >= hoy() ? " · en curso" : ""}</b><span class="saldo-p">${clp(w.pago)}</span></div>
+      <p class="muted">${fmtL(w.kg)} kg repartidos: ${fmtL(w.lt)} L agua · ${fmtL(w.kgp)} kg papas</p>
+      <p class="muted">${w.extra ? [w.xlt ? `${fmtL(w.xlt)} L agua extra × ${clp(PAGO_LT_AGUA)} = ${clp(w.pagoLt)}` : "", w.xkg ? `${fmtL(w.xkg)} kg papas extra × ${clp(PAGO_KG_PAPA)} = ${clp(w.pagoKg)}` : ""].filter(Boolean).join("<br>") : `Sin extra: ${w.fin >= hoy() ? "faltan" : "faltaron"} ${fmtL(UMBRAL_KG_SEM - w.kg)} kg para llegar a ${fmtN(UMBRAL_KG_SEM)}.`}</p>
+      ${w.pago > 0 ? repPagoDiaHTML(u, nom, w.lunes, w.pago, false, true) : ""}</article>`).join("")}` : ""}
+    ${meses.size ? `<h3 class="sec">Todos los meses</h3>
+    <div class="tbl-wrap"><table class="tbl tbl-con sem-tbl"><thead><tr><th>Mes</th><th class="r">Kilos</th><th class="r">Pago extra</th></tr></thead>
+      <tbody>${[...meses].map(([m, x]) => `<tr class="${m === mes ? "sem-on" : ""}" data-act="mpm-ir" data-m="${m}" role="button" tabindex="0"><td>${esc(nomMes(m))}<small class="con-pen">${nSem(x.length)}${debe(x) ? ` · pendiente ${clp(debe(x))}` : sum(x, "pago") ? " · pagado" : ""}</small></td><td class="r">${fmtL(sum(x, "kg"))}</td><td class="r"><b>${sum(x, "pago") ? clp(sum(x, "pago")) : "—"}</b></td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="muted nota-disp">El pago extra se calcula por semana (lunes a domingo): lo que pasa de ${fmtN(UMBRAL_KG_SEM)} kg se paga a ${clp(PAGO_LT_AGUA)} por litro de agua y ${clp(PAGO_KG_PAPA)} por kilo de papas. Una semana que cruza dos meses se cuenta en el mes en que termina.</p>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest('[data-act^="mpm-"]'); if (!b) return; S.mpMes = b.dataset.act === "mpm-ir" ? b.dataset.m + "-01" : moverPeriodo("mes", S.mpMes.slice(0, 7) + "-01", Number(b.dataset.d)); renderListas(); });
 function misPagosHTML(me, nomRep, adm) {
   subRepPagos();
   S.mpPer = "semana"; /* El pago reparto extra siempre se ve por semana (lunes a domingo). */
