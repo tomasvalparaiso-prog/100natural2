@@ -3194,7 +3194,7 @@ let tT;
 const TOAST_ERR = /no se pudo|no pud|error|otro repartidor|ya no existe|cancel[oó]|sin conexi|sin internet|no tienes|no hay|falta|revisa|intenta de nuevo|permiso|lleno|llenó/i;
 function toast(m, op) {
   if (S.portal === "repartidor" && !(op && op.error) && !TOAST_ERR.test(String(m || ""))) return;
-  const t = $("#toast"); t.textContent = m; t.classList.add("on");
+  const t = $("#toast"); t.toggleAttribute("data-con-precio", !!(op && op.precio)); t.textContent = m; t.classList.add("on");
   clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), Math.max(3400, String(m).length * 60));
 }
 function msgError(e) {
@@ -10541,7 +10541,7 @@ function ticoHTML(lista, me, modo) {
   const cant = p => { let kg = 0, lt = 0; for (const i of items(p)) { const f = (PROD[i.id] || {}).fam; if (f === "papa") kg += kgDe(i); else if (f === "agua") lt += kgEntrega(i); } return [kg ? fmtL(kg) + " kg" : "", lt ? fmtL(lt) + " L" : ""].filter(Boolean).join(" · "); };
   /* Ícono: círculo de color según lo que lleva (🥔 papas · 💧 agua · ambos), y una franja de color según la sección. */
   const famC = p => { const i = ico(p); return i === "🥔💧" ? "mix" : i === "💧" ? "agua" : i === "🥔" ? "papa" : "otro"; };
-  const frente = p => `<span class="tico-band" aria-hidden="true"></span><span class="tico-c f-${famC(p)}" aria-hidden="true"><span class="tico-i">${ico(p)}</span></span>${esPrio(p) ? `<span class="tico-p" aria-label="Prioritario">⚡</span>` : ""}<b>${esc(String(p.clienteNombre || "Cliente").split(" ").slice(0, 2).join(" "))}</b><span class="tico-cod">#${esc(codigo(p.id))}${p.fechaEntrega && p.fechaEntrega !== hoy() ? " · " + esc(pzFY(p.fechaEntrega)) : ""}</span>${cant(p) ? `<span class="tico-q">${esc(cant(p))}</span>` : ""}${modo === "ent" && p.pago ? `<span class="tico-q pg">${/transf/i.test(p.pago) ? "🏦" : "💵"} ${esc(p.pago)}</span>` : ""}`;
+  const frente = p => `<span class="tico-band" aria-hidden="true"></span><span class="tico-c f-${famC(p)}" aria-hidden="true"><span class="tico-i">${ico(p)}</span></span>${esPrio(p) ? `<span class="tico-p" aria-label="Prioritario">⚡</span>` : ""}<b>${esc(String(p.clienteNombre || "Cliente").split(" ").slice(0, 2).join(" "))}</b><span class="tico-cod">#${esc(codigo(p.id))}${p.fechaEntrega && p.fechaEntrega !== hoy() ? " · " + esc(pzFY(p.fechaEntrega)) : ""}</span>${cant(p) ? `<span class="tico-q">${esc(cant(p))}</span>` : ""}${cobroEf(p) === "cobrar" ? `<span class="tico-q cob" data-con-precio>💵${cobroMonto(p) || " Cobrar"}</span>` : ""}${modo === "ent" && p.pago ? `<span class="tico-q pg">${/transf/i.test(p.pago) ? "🏦" : "💵"} ${esc(p.pago)}</span>` : ""}`;
   const tit = p => esc((p.clienteNombre || "Cliente") + " · " + (p.direccion || ""));
   const tile = p => {
     if (modo === "tomar") return `<button type="button" class="tico${esPrio(p) ? " prio" : ""}" data-act="tico-tomar" data-id="${esc(p.id)}" title="${tit(p)}" aria-label="Tomar pedido de ${esc(p.clienteNombre || "Cliente")}">${frente(p)}</button>`;
@@ -10549,7 +10549,7 @@ function ticoHTML(lista, me, modo) {
     const gir = TICO.giro === p.id, fijo = !repPagoEditable(p) && pagoListo(p);
     return `<div class="tico-flip${gir ? " girado" : ""}${esPrio(p) ? " prio" : ""}" data-id="${esc(p.id)}"><div class="tico-in">
       <button type="button" class="tico tico-fr" data-act="tico-girar" data-id="${esc(p.id)}" title="${tit(p)}" aria-label="Entregar pedido de ${esc(p.clienteNombre || "Cliente")}: elegir forma de pago"${gir ? " tabindex=\"-1\" aria-hidden=\"true\"" : ""}>${frente(p)}</button>
-      <div class="tico tico-bk" role="group" aria-label="Forma de pago"${gir ? "" : " inert aria-hidden=\"true\""}><small>#${esc(codigo(p.id))} · ¿Cómo pagó?</small>
+      <div class="tico tico-bk" role="group" aria-label="Forma de pago"${gir ? "" : " inert aria-hidden=\"true\""}><small>#${esc(codigo(p.id))} · ¿Cómo pagó?</small>${cobroEf(p) === "cobrar" ? `<span class="tico-cob" data-con-precio>💵 Cobra${cobroMonto(p)} antes de entregar</span>` : ""}
         ${fijo ? `<span class="tico-fijo">🔒 ${esc(p.pago || "Pago confirmado")}</span><button type="button" class="tico-pg" data-act="tico-pago" data-id="${esc(p.id)}" data-v="">✅ Entregar</button>`
           : [["Efectivo", "💵"], ["Transferencia", "🏦"]].map(([v, e]) => `<button type="button" class="tico-pg" data-act="tico-pago" data-id="${esc(p.id)}" data-v="${v}" aria-label="${v}">${e} ${v === "Transferencia" ? "Transf." : v}</button>`).join("")}
         <button type="button" class="tico-x" data-act="tico-girar" data-id="${esc(p.id)}" aria-label="Volver">↩</button></div></div></div>`;
@@ -11635,6 +11635,17 @@ async function chicharra(id, b) {
   } catch (e) { console.warn("chicharra", e); toast("No se pudo avisar al cliente. Intenta de nuevo.", { error: true }); }
   ocupar(b, false); const y = window.scrollY; renderListas(); window.scrollTo(0, y);
 }
+/* Repartidor: el pedido se paga en efectivo y hay que cobrarlo antes de entregar. Devuelve "cobrar", "listo" (ya lo registró) o "".
+   Vale lo que definió el administrador; si no, lo comprobado por el sistema, lo que eligió el cliente o la forma de pago del pedido. */
+const cobroEf = p => {
+  if (!p || S.portal !== "repartidor" || (p.estado !== "pendiente" && p.estado !== "en_camino") || p.pagoAdmin) return "";
+  const r = pagoTipoRep(p) || (p.pagoRep ? "Efectivo" : ""); if (r) return /efectivo/i.test(r) ? "listo" : "";
+  return /efectivo/i.test(pagoTipoAdm(p) || pagoTipoSis(p) || pagoTipoCli(p) || p.pago || "") ? "cobrar" : "";
+};
+const cobroMonto = p => Number(p.total) > 0 ? " " + clp(p.total) : "";
+const cobroEfHTML = p => { const c = p.estado === "en_camino" ? cobroEf(p) : ""; return !c ? "" : c === "listo"
+  ? `<div class="cobra-ef ok" data-con-precio><span aria-hidden="true">✅</span><div><b>Efectivo recibido:${cobroMonto(p)}</b><small>Ya puedes entregar el pedido.</small></div></div>`
+  : `<div class="cobra-ef" role="note" data-con-precio><span aria-hidden="true">💵</span><div><b>Cobra${cobroMonto(p)} en efectivo</b><small>Recibe el dinero antes de entregar el pedido.</small></div></div>`; };
 function comandaHTML(p, me, conFecha) {
   const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${p.direccion}, ${p.comuna}`);
   let acc = "";
@@ -11658,7 +11669,7 @@ function comandaHTML(p, me, conFecha) {
     ${pedKgHTML(p)}
     ${bidonesPedidoHTML(p, true)}
     ${p.nota ? `<p class="nota"><b>Nota</b>${esc(p.nota)}</p>` : ""}
-    <p class="pago-rep ${p.pago === "Efectivo" ? "ef" : p.pago ? "tr" : "ni"}"><span>Pago</span><b>${p.pago === "Efectivo" ? "Efectivo · cobrar al entregar" : p.pago ? esc(p.pago) : "No indicado"}</b></p>${repPagoTipoHTML(p)}${repPagoSelHTML(p)}
+    <p class="pago-rep ${p.pago === "Efectivo" ? "ef" : p.pago ? "tr" : "ni"}"><span>Pago</span><b>${p.pago === "Efectivo" ? "Efectivo · cobrar antes de entregar" : p.pago ? esc(p.pago) : "No indicado"}</b></p>${repPagoTipoHTML(p)}${repPagoSelHTML(p)}
     ${S.portal !== "repartidor" && esEfectivo(p) && (p.estado === "en_camino" || p.estado === "entregado") ? `<div class="cobro-rep">
       <span class="ver ${p.pagoCliente ? "ok" : ""}">${p.pagoCliente ? "✓" : "○"} Cliente</span><span class="ver ${segOk(p) ? "ok" : ""}">${segOk(p) ? "✓" : "○"} Repartidor${p.pagoRepPor ? " · " + esc(p.pagoRepPor) : ""}</span>
       ${segOk(p) ? `<span class="estado-txt">${pagado(p) ? "Pago en efectivo confirmado" : "Cobro confirmado · falta que confirme el cliente"}</span>`
@@ -11666,6 +11677,7 @@ function comandaHTML(p, me, conFecha) {
     </div>` : ""}
     ${msgRepHTML(p, me)}
     ${delPedHTML(p)}
+    ${p.repartidorId === me ? cobroEfHTML(p) : ""}
     <div class="ped-f"><span class="tot">${(n => `${n} ${n === 1 ? "producto" : "productos"}`)(items(p).reduce((a, i) => a + (Number(i.cant) || 0), 0))}</span><div class="acciones">${prioBtnHTML(p)}${acc}</div></div>
   </article>`;
 }
@@ -11880,7 +11892,7 @@ async function accionRep(act, id, btn) {
       conReintento(() => S.db.doc("avisos_push/camino_" + id + "_" + Date.now().toString(36)).set({ tipo: "en_camino", pedido: id, por: r.nombre || "", en: Date.now() })).catch(() => {});
       /* Se queda en la misma lista (el pedido sale de «Por tomar» sin mover la pantalla). */
       RPC.fin = Date.now();
-      if (S.portal === "repartidor") { const y = window.scrollY; renderListas(); window.scrollTo(0, y); }
+      if (S.portal === "repartidor") { const y = window.scrollY; renderListas(); window.scrollTo(0, y); const pe = S.pedidos.find(x => x.id === id); if (cobroEf(pe) === "cobrar") toast(`💵 Pedido #${codigo(id)}: cobra${cobroMonto(pe)} en efectivo antes de entregarlo.`, { error: true, precio: true }); }
       else { irAComanda(id, "mios", d.fechaEntrega); toast(`Pedido #${codigo(id)} tomado. Está en En camino.`); }
     } else if (act === "entregar") {
       const tE = Date.now();
@@ -21508,7 +21520,7 @@ document.addEventListener("click", e => {
     setTimeout(() => { if (b.isConnected && b.dataset.conf) { delete b.dataset.conf; b.textContent = txt; b.classList.remove("conf-ent"); } }, 5000);
   }
   else if (a === "entregar" && !pagoListo((S.pedidos || []).find(x => x.id === id))) {
-    toast("Primero marca la forma de pago: efectivo o transferencia.");
+    { const pe = (S.pedidos || []).find(x => x.id === id); toast(cobroEf(pe) === "cobrar" ? `💵 Antes de entregar, cobra${cobroMonto(pe)} en efectivo y marca «Efectivo».` : "Primero marca la forma de pago: efectivo o transferencia.", { error: cobroEf(pe) === "cobrar", precio: true }); }
     const sel = document.querySelector(`[data-act="rep-pago"][data-id="${CSS.escape(id)}"]`), g = sel && sel.closest(".rp-sel");
     if (g) { g.scrollIntoView({ block: "center", behavior: "smooth" }); g.classList.remove("rp-alerta"); void g.offsetWidth; g.classList.add("rp-alerta"); }
   }
@@ -26943,7 +26955,8 @@ body.bq-on{overflow:hidden}.bq-top{display:flex;align-items:center;justify-conte
 .tico-c.f-papa{background:linear-gradient(145deg,#fde68a,#f59e0b)}.tico-c.f-agua{background:linear-gradient(145deg,#bae6fd,#0ea5e9)}.tico-c.f-mix{background:linear-gradient(135deg,#fde68a 0 50%,#bae6fd 50% 100%)}.tico-c.f-otro{background:linear-gradient(145deg,#e2e8f0,#94a3b8)}
 .tico-c.f-mix .tico-i{font-size:1.15rem;letter-spacing:-2px}
 .tico-cod{font-size:.7rem;font-weight:700;opacity:.65;letter-spacing:.02em}
-.tico-q{display:inline-block;margin-top:1px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent);color:inherit;font-size:.72rem;font-weight:700}.tico-q.pg{background:rgba(34,197,94,.14)}
+.tico-q{display:inline-block;margin-top:1px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent);color:inherit;font-size:.72rem;font-weight:700}.tico-q.pg{background:rgba(34,197,94,.14)}.tico-grid .tico-q.cob{position:absolute;top:10px;left:6px;margin:0;padding:3px 8px;background:#c2410c;color:#fff;font-size:.74rem;z-index:1}.tico-cob{font-size:.74rem;font-weight:800;line-height:1.15;color:#9a3412}
+.cobra-ef{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#c2410c;color:#fff}.cobra-ef>span{font-size:1.7rem;line-height:1}.cobra-ef b{display:block;font-size:1.12rem;line-height:1.2}.cobra-ef small{display:block;margin-top:2px;font-size:.86rem;color:inherit}.cobra-ef.ok{background:#166534}
 .tico-grid .tico.prio{border-color:#ef4444}.tico-grid .tico.prio .tico-band{background:repeating-linear-gradient(45deg,#ef4444 0 6px,#f87171 6px 12px)}
 .tico-p{top:8px!important;right:6px;font-size:1rem}
 .tico-grid.m-cam .tico-fr::after{content:"Toca para entregar";position:absolute;bottom:0;left:0;right:0;padding:3px 0;font-size:.62rem;font-weight:700;color:#fff;background:var(--tc);letter-spacing:.02em}.tico-grid.m-cam .tico-fr{padding-bottom:22px}
